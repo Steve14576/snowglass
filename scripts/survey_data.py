@@ -3,13 +3,20 @@ from pathlib import Path
 import hashlib
 import json
 import math
+import os
 
 import numpy as np
 from gguf.quants import dequantize, GGML_QUANT_SIZES
 
 ROOT = Path(__file__).resolve().parent.parent
-TOPO = ROOT / 'prototype/data/qwen35_9b.topo.json'
-FILES = {'text': ROOT/'data/gguf/Qwen3.5-9B-Q4_K_M.gguf', 'vision': ROOT/'data/gguf/mmproj-BF16.gguf'}
+
+# 路径与源文件可用环境变量覆盖：这是工具，不能把某一台机器上的文件位置写死。
+# 不设变量时行为与原来完全一致（默认值不变）。
+TOPO = Path(os.environ.get('SNOWGLASS_TOPO') or ROOT / 'prototype/data/qwen35_9b.topo.json')
+FILES = {
+    'text': Path(os.environ.get('SNOWGLASS_GGUF') or ROOT / 'data/gguf/Qwen3.5-9B-Q4_K_M.gguf'),
+    'vision': Path(os.environ.get('SNOWGLASS_MMPROJ') or ROOT / 'data/gguf/mmproj-BF16.gguf'),
+}
 LAYERS = {'full': [3,15,31], 'gdn': [0,16,30], 'vision': [0,13,26]}
 
 

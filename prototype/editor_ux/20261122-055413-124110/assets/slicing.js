@@ -30,8 +30,11 @@
       $('slice-scope').disabled=!!this.active;
       $('view-prepare').disabled=!!this.active;$('view-preview').disabled=!!this.active;
       const s=this.summary(),badge=$('slice-state');
-      badge.textContent=this.active?'计算任务进行中':`${s.ready}/${s.total} 块统计匹配`+(s.ready<s.total?' · 待切片':'');
-      badge.classList.toggle('warning',s.ready<s.total);
+      // 0/0 不是"没有数据"，而是"当前范围里没有可切片的功能块"（例如选中为空）。
+      // 全局状态看左侧模型卡的"雪花"行，不要用这个徽标去推断整个模型。
+      const scopeName=scope==='selected'?'选中范围':'全模型';
+      badge.textContent=this.active?'计算任务进行中':(s.total===0?`${scopeName}没有可切片的功能块`:`${s.ready}/${s.total} 块统计匹配`+(s.ready<s.total?' · 待切片':''));
+      badge.classList.toggle('warning',s.total===0||s.ready<s.total);
     }
     async api(path,body){
       const response=await fetch('/api/slice1/'+path,{cache:'no-store',method:body?'POST':'GET',
@@ -93,15 +96,24 @@
         $('slice-cancel').hidden=false;
         if(['complete','partial','cancelled','failed','interrupted'].includes(status.state)){
           const id=this.active;this.active=null;$('slice-cancel').hidden=true;
-          if(status.manifest_url){
-            const manifest=await this.api('jobs/'+id+'/manifest');
-            if(manifest.blocks.length){this.install(manifest,id);await this.callbacks.dataChanged(status.state==='complete');}
-            if(status.state==='complete'){
-              this.callbacks.message(`一级切片完成：${manifest.blocks.length} 块，${status.total} 张量；复用 ${status.reused||0}。`);
-              await this.callbacks.preview();
-            }else this.callbacks.message(`任务${status.state==='cancelled'?'已取消':'部分完成'}：成功块已保留；再次执行会校验后复用。`);
-          }else this.callbacks.message('任务未完成：'+(status.error||status.stage)+'；旧结果保留。');
-          this.callbacks.hideProgress();this.render();return;
+          // 终态清理必须放 finally：拉 manifest 或 install 一旦抛错，
+          // 以前会直接跳到 catch、跳过 hideProgress，而 active 已置空不再轮询，
+          // 页面就永久停在进度条上（取消后最明显）。
+          try{
+            if(status.manifest_url){
+              const manifest=await this.api('jobs/'+id+'/manifest');
+              if(manifest.blocks.length){this.install(manifest,id);await this.callbacks.dataChanged(status.state==='complete');}
+              if(status.state==='complete'){
+                this.callbacks.message(`一级切片完成：${manifest.blocks.length} 块，${status.total} 张量；复用 ${status.reused||0}。`);
+                await this.callbacks.preview();
+              }else this.callbacks.message(`任务${status.state==='cancelled'?'已取消':'部分完成'}：成功块已保留；再次执行会校验后复用。`);
+            }else this.callbacks.message('任务未完成：'+(status.error||status.stage)+'；旧结果保留。');
+          }catch(e){
+            this.callbacks.message('任务已结束但结果未能载入：'+e.message+'；已完成张量已保留，下次切片会复用。');
+          }finally{
+            this.callbacks.hideProgress();this.render();
+          }
+          return;
         }
       }catch(e){
         this.errors++;this.callbacks.message('任务连接中断：'+e.message+'；计算不因页面断线而停止，正在重连。');

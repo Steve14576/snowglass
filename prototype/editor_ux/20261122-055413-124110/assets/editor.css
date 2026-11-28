@@ -22,6 +22,14 @@ button.active{border-color:hsl(var(--accent));color:hsl(var(--accent))}
 select,input[type=number],input[type=search]{font-size:11px;letter-spacing:-.01em}
 kbd{font:10px/1 ui-monospace,Consolas,monospace;border:1px solid hsl(var(--border));border-radius:3px;padding:0 3px;margin-left:3px;color:hsl(var(--muted))}
 
+/* 当前模型卡：结构来自拓扑，雪花来自切片缓存。两者分开显示，
+   避免"有排布却没数据"看起来像矛盾的误解。 */
+.model-card{padding:7px 8px 6px;border-bottom:1px solid hsl(var(--border));background:hsl(var(--surface)/.3)}
+.model-card h2{font-size:11px;font-weight:600;letter-spacing:-.02em;margin:0 0 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.model-card .mc-row{display:flex;gap:8px;justify-content:space-between;font-size:10px;line-height:1.5;color:hsl(var(--muted))}
+.model-card .mc-row b{font-weight:500;color:hsl(var(--ink));text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.model-card .mc-row.dim b{color:hsl(var(--warning))}
+
 /* 顶栏：文件在左，切片在右 */
 .app-header{
   display:flex;align-items:center;gap:8px;padding:0 8px;
@@ -64,7 +72,7 @@ kbd{font:10px/1 ui-monospace,Consolas,monospace;border:1px solid hsl(var(--borde
 }
 .workspace>*{min-width:0}
 #sidebar{
-  display:grid;grid-template-rows:var(--tree-height) 5px minmax(180px,1fr);
+  display:grid;grid-template-rows:auto var(--tree-height) 5px minmax(180px,1fr);
   background:hsl(var(--panel));border-right:1px solid hsl(var(--border));
   min-height:0;min-width:0;
 }

@@ -32,6 +32,8 @@ ROOT = Path(__file__).resolve().parents[1]
 STORE = ROOT / 'out/slices'
 DEFAULT_GRID = [16, 16, 32]
 CHANNELS = ('full', 'feature', 'residual', 'rowcol')
+# 算法版本：只有算法语义改变时才手动 bump。它是缓存的“配方代号”。
+CORE_VERSION = 'slice1.v1'
 ORIGINAL_POOL = d.pooled
 ORIGINAL_REDUCE = m.stream_reduce
 
@@ -85,7 +87,10 @@ def make_plan(request, topo=None):
         raise ValueError('请选择至少一个真实权重功能块')
     by_id = {b['id']: b for b in topo['blocks']}
     blocks, tasks, seen = [], {}, set()
-    core = {p.name: d.sha(p) for p in (Path(__file__), Path(d.__file__), Path(m.__file__), Path(processing.__file__))}
+    # 计入算法模块（本文件 / 数学 / 预处理），**不**计入 survey_data：
+    # 它只是路径与配置常量，把它算进签名会让"改工具以便跑更多模型"误使全部缓存失效。
+    core = {'algorithm': CORE_VERSION, **{p.name: d.sha(p) for p in (
+        Path(__file__), Path(m.__file__), Path(processing.__file__))}}
     topology_sha = d.sha(d.TOPO)
     for item in entries:
         if not isinstance(item, dict) or not {'id','grid'} <= set(item) or set(item)-{'id','grid','source','convention','diagnostics'} or item['id'] not in by_id or item['id'] in seen:

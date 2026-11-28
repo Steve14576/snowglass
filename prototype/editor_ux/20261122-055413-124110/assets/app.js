@@ -40,6 +40,39 @@
     const observed=()=>selected.length===1&&selected[0]==='global'?preview:selected;
     const snapshot=()=>({...model.snapshot(),slice:slicing?.snapshot(),view:{selected:selected.slice(),preview:preview.slice(),isolate:scene.isolate,exposure:scene.exposure,camera:scene.camera.position.toArray(),target:scene.orbit.target.toArray(),open:[...tree.open]}});
     const safe=fn=>{try{return fn();}catch(e){message(e.message);}};
+    // 模型卡：结构（拓扑）与数据（雪花缓存）分开说，避免"有排布没数据"被误认为矛盾。
+    function renderModelCard(){
+      const el=$('model-card');if(!el)return;
+      const meta=topo.model||{},blocks=topo.blocks||[];
+      const params=blocks.reduce((sum,b)=>sum+(b.params||0),0);
+      // 量化取文件名的标签（Q4_K_M 这种），不能数张量：视觉塔大量 F32 会把文本侧 Q4_K 盖过去。
+      const quant=(()=>{
+        const hit=/(Q\d+(?:_K(?:_[SML])?|_\d+)?|IQ\d+_\w+|BF16|F16|F32)/i.exec(meta.name||'');
+        if(hit)return hit[1].toUpperCase();
+        const counts=new Map();
+        for(const b of topo.blocks||[])for(const t of b.tensors||[]){if(t.file!=='text'||!t.qtype)continue;counts.set(t.qtype,(counts.get(t.qtype)||0)+1);}
+        return [...counts.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0]||'—';
+      })();
+      const have=data.manifest?.blocks?.length||0;
+      const fmt=n=>n>=1e8?`${(n/1e8).toFixed(1)} 亿`:n>=1e4?`${(n/1e4).toFixed(1)} 万`:`${n}`;
+      const arch=[meta.architecture||'未知',`${meta.n_layers??'?'} 层`];
+      if(meta.vision_layers)arch.push(`视觉 ${meta.vision_layers} 层`);
+      const rows=[
+        ['架构',arch.join(' · ')],
+        ['规模',`${blocks.length} 块 · ${meta.tensor_count??'?'} 张量`],
+        ['参数',`${fmt(params)} · ${quant}`],
+        ['雪花',`${have} / ${blocks.length} 块已有统计`],
+      ];
+      if(provenance?.topology_sha256)rows.push(['拓扑',(provenance.generated_by||'—')+' · '+provenance.topology_sha256.slice(0,8)]);
+      el.textContent='';
+      const title=document.createElement('h2');title.textContent=meta.name||'未命名模型';title.title=title.textContent;el.append(title);
+      for(const [key,value] of rows){
+        const row=document.createElement('div');row.className='mc-row'+(key==='雪花'&&have<blocks.length?' dim':'');
+        const k=document.createElement('span');k.textContent=key;
+        const v=document.createElement('b');v.textContent=value;v.title=value;
+        row.append(k,v);el.append(row);
+      }
+    }
     async function refreshData(){
       const token=++serial,isPreview=viewMode==='preview',current=()=>token===serial&&isPreview===(viewMode==='preview');
       const sourceIds=isPreview?[...data.groups.keys()]:model.leaves(observed());
@@ -273,13 +306,13 @@
     });
     try{const stored=localStorage.getItem(storageKey)||localStorage.getItem(legacyStorageKey);if(stored){const doc=UXCoordinates.prepare(JSON.parse(stored));bootDoc=doc;model.validate(doc);model.restore(doc);selected=(doc.view?.selected||selected).filter(id=>model.nodes.has(id));preview=(doc.view?.preview||preview).filter(id=>model.nodes.has(id));scene.isolate=doc.view?.isolate??false;scene.exposure=doc.view?.exposure??1;$('exposure').value=scene.exposure;$('exposure-out').textContent=scene.exposure.toFixed(2);const iso=$('isolate-view');iso.classList.toggle('active',scene.isolate);iso.setAttribute('aria-checked',String(scene.isolate));}}catch(e){message('自动保存不兼容，保留文件并用新工程启动：'+e.message);}
     slicing=new UXSlicing(model,data,{selected:()=>selected,view:()=>viewMode,message,confirm:confirmAction,progress:showProgress,hideProgress,
-      dataChanged:async(autoPreview)=>{++serial;scene.progressive.clear();inspector.render();tree.render();renderIdentity();
+      dataChanged:async(autoPreview)=>{++serial;scene.progressive.clear();inspector.render();tree.render();renderIdentity();renderModelCard();
         clearTimeout(saveTimer);saveTimer=setTimeout(()=>localStorage.setItem(storageKey,JSON.stringify(snapshot())),400);
         if(!autoPreview)await refreshData();},preview:async()=>{await enterPreview();}});
     window.uxEditor={model,data,scene,tree,inspector,slicing,select,get selected(){return selected;},get results(){return results;},get viewMode(){return viewMode;},get previewStatus(){return {...scene.progressive.status(),load:{...previewLoad}};},refreshData,refresh,group,ungroup,reparent,getProject:snapshot,renderIdentity,
       loadProject:async doc=>{doc=UXCoordinates.prepare(doc);model.load(doc);await slicing.restore(doc);restoreCamera(doc);select(['work']);},mapping:ids=>data.mapping(ids.length===1&&ids[0]==='global'?['work']:ids,model),saveAnnotations,storageKey};
     await slicing.initialize(bootDoc);
-    $('coverage').textContent='已有统计可预览 · 一级切片须显式确认';renderViewState();select(selected);mode('translate');scene.fit(['work']);if(bootDoc){restoreCamera(bootDoc);try{localStorage.setItem(storageKey,JSON.stringify(snapshot()));}catch(e){message('新坐标自动保存失败，请保存工程文件：'+e.message);}}
+    $('coverage').textContent='已有统计可预览 · 一级切片须显式确认';renderModelCard();renderViewState();select(selected);mode('translate');scene.fit(['work']);if(bootDoc){restoreCamera(bootDoc);try{localStorage.setItem(storageKey,JSON.stringify(snapshot()));}catch(e){message('新坐标自动保存失败，请保存工程文件：'+e.message);}}
   }catch(e){
     message('启动失败：'+e.message);console.error(e);
     bootFail('启动失败',e.message,

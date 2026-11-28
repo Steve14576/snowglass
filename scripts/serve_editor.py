@@ -7,6 +7,7 @@ import argparse
 import functools
 import ipaddress
 import json
+import os
 import secrets
 import socket
 import subprocess
@@ -17,10 +18,17 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-import slice1
-
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE = ROOT / 'prototype/editor_ux/20261122-055413-124110'
+
+# 切片与前端的拓扑必须是同一份：结果的 topology_sha 要和页面加载的 topology.json 对得上，
+# 否则算完交回前端会被判“与当前拓扑不匹配”。必须在 import 之前设定——
+# survey_data 在模块加载时就读取这个环境变量，之后再改模块属性不生效。
+_served_topo = BUNDLE / 'data/topology.json'
+if _served_topo.exists():
+    os.environ.setdefault('SNOWGLASS_TOPO', str(_served_topo))
+
+import slice1  # noqa: E402  （必须排在环境变量之后）
 
 
 class Jobs:
@@ -68,11 +76,28 @@ class Jobs:
             raise FileNotFoundError('任务不存在')
         return job
 
+    @staticmethod
+    def tail_error(job):
+        """取 process.log 里最后一条非 JSON 输出，当作崩溃原因。"""
+        try:
+            lines = (job / 'process.log').read_text(encoding='utf-8', errors='replace').strip().splitlines()
+        except OSError:
+            return ''
+        for line in reversed(lines[-10:]):
+            text = line.strip()
+            if text and not text.startswith('{'):
+                return text[:300]
+        return ''
+
     def status(self, ident):
         job = self.path(ident)
         result = slice1.read_json(job / 'status.json')
         if result['state'] in ('running', 'queued') and (self.job is None or self.job.name != ident or not self.active()):
-            result = {**result, 'state': 'interrupted', 'stage': '任务进程已退出；再次切片可复用已完成张量'}
+            # 子进程崩了要把日志里的真原因带出来。否则界面只说"进程已退出"，
+            # 而真因可能是代码已更新、服务需要重启，使用者只能瞎猜。
+            reason = self.tail_error(job)
+            stage = f'任务进程已退出：{reason}' if reason else '任务进程已退出；再次切片可复用已完成张量'
+            result = {**result, 'state': 'interrupted', 'stage': stage}
         return result
 
     def cancel(self, ident):
@@ -149,6 +174,7 @@ class Handler(SimpleHTTPRequestHandler):
             if path == '/api/slice1/capabilities':
                 self.send_json({'kind': 'snowglass.slice1-service.v1', 'token': self.jobs.token,
                                 'active': self.jobs.active(), 'recipe': 'on-demand-v1', 'default_grid': slice1.DEFAULT_GRID,
+                                'pid': os.getpid(), 'topology': str(slice1.d.TOPO),
                                                                 'sources': list(slice1.CHANNELS), 'conventions': ['gguf','hf'], 'optional_diagnostics': True})
             elif path == '/api/slice1/jobs':
                 self.send_json(self.jobs.listing())
@@ -197,6 +223,7 @@ class Handler(SimpleHTTPRequestHandler):
             path = urlsplit(self.path).path
             if path == '/api/slice1/plan':
                 plan = slice1.make_plan(request)
+                print(f"plan 拓扑：{slice1.d.TOPO}  sha={plan.get('topology_sha256', '?')[:16]}", flush=True)
                 self.send_json({k: plan[k] for k in ('request', 'block_count', 'tensor_count', 'signature', 'recipe', 'note')})
             elif path == '/api/slice1/start':
                 self.send_json(self.jobs.start(request), 202)
@@ -239,6 +266,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', type=int, default=8128)
     args = parser.parse_args()
+    # 启动时把实际使用的拓扑写进日志，避免“以为改了其实没生效”的猜谜。
+    print('切片拓扑：' + str(slice1.d.TOPO), flush=True)
     jobs = Jobs()
     handler = functools.partial(Handler, bundle=BUNDLE, jobs=jobs, port=args.port)
     servers = [ThreadingHTTPServer(('127.0.0.1', args.port), handler)]

@@ -1,0 +1,9 @@
+{"job": "E:\\E_Vault\\CC_Formed_Projs2\\snowglass\\out\\slices\\jobs\\slice-20261129-052819-581291"}
+Traceback (most recent call last):
+  File "E:\E_Vault\CC_Formed_Projs2\snowglass\scripts\slice1.py", line 389, in <module>
+    main()
+  File "E:\E_Vault\CC_Formed_Projs2\snowglass\scripts\slice1.py", line 384, in main
+    run_job(folder)
+  File "E:\E_Vault\CC_Formed_Projs2\snowglass\scripts\slice1.py", line 250, in run_job
+    raise ValueError('源文件、拓扑或计算核心已变化，请建立新任务')
+ValueError: 源文件、拓扑或计算核心已变化，请建立新任务

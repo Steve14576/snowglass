@@ -36,7 +36,10 @@
       for(let i=0;i<this.topo.model.n_layers;i++)add('layer-'+i,'layer','L'+String(i).padStart(2,'0'),'text');
       for(let i=0;i<this.topo.model.vision_layers;i++)add('vlayer-'+i,'layer','V'+String(i).padStart(2,'0'),'vision');
       for(const b of this.topo.blocks){const parent=b.id.startsWith('V')?(Number.isInteger(b.vlayer)?'vlayer-'+b.vlayer:'vision'):(Number.isInteger(b.layer)?'layer-'+b.layer:'text');add(b.id,'block',b.label,parent,b.id);}
-      add('mtp','block','MTP · 权重未收录','text','mtp');add('annotations','annotationRoot','标注','project');
+      // MTP 空框只在拓扑声明了它时才建：这是可选结构，不是每个架构都有。
+      // 无条件创建会出现“节点存在、几何不存在”的 block，layout 不给它 bases，取世界矩阵时直接崩。
+      if((this.topo.geometry_only||[]).some(b=>b.id==='mtp'))add('mtp','block','MTP · 权重未收录','text','mtp');
+      add('annotations','annotationRoot','标注','project');
       const g=add('ghost-1','ghost','参照毛坯 1','refs');g.data={shape:'box',dims:[25,80,25],radius:12.5,height:80,margin:2.5};this.primaryGhost=g.id;this.rebase();
     }
     rebase(){

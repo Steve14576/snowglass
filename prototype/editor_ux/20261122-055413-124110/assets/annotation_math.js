@@ -36,7 +36,11 @@
     const vision=members[0].tower==='vision',prefix=vision?'V':'L';
     if(members.length===1)return members[0].name.slice(0,80);
     if(layers.length===1&&Number.isInteger(layers[0])){
-      const layer=layers[0],type=vision?'视觉层':model.topo.model.layer_types[layer]==='full_attention'?'Full Attention':'Gated DeltaNet';
+      // 层类型优先读 model.layer_types，缺了就回退 topology.layers[].type/kind。
+      // 不能直接下标：外部生成的拓扑若没带该字段，下标会抛错，整个生成入口都点不了。
+      const types=model.topo.model&&model.topo.model.layer_types,meta=model.topo.layers&&model.topo.layers[layers[0]];
+      const full=Array.isArray(types)?types[layers[0]]==='full_attention':!!(meta&&(meta.type==='full_attention'||meta.kind==='full'));
+      const layer=layers[0],type=vision?'视觉层':full?'Full Attention':'Gated DeltaNet';
       return prefix+String(layer).padStart(2,'0')+' · '+type;
     }
     if(names.length===1){const range=layers.filter(Number.isInteger).sort((a,b)=>a-b);return (names[0]+' · '+prefix+range[0]+'–'+prefix+range[range.length-1]).slice(0,80);}
