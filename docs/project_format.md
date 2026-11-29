@@ -30,16 +30,20 @@ snowglass/
     sessions/<uuid>/        未保存工程的临时落脚处
   projects/
     hello.snowglass/        一个工程（目录，名字带后缀）
-      project.json          唯一的工程定义文件
-      blocks/
-        tray-1.l1.bin       盘 1 的一级块云
-        tray-1.l1.json      上一行的头：网格、块数、范围、签名、算法版本
-        tray-1.l2.bin       盘 1 的二级块云（可选）
-        tray-1.l2.json
+      project.json          工程定义：元数据 + document 快照
+      topology.json         模型结构（模型级，多盘共用）
+      manifest.json         切片清单（每个 tensor 带 url）
+      provenance.json       指纹与来源
+      tensors/*.json        一级块云（当前：每张量一个文件）
       export/               导出产物（只读交付物，不参与编辑）
-        tray-1.3mf
-        tray-1.obj
 ```
+
+**实现现状（与目标结构的差别）**
+
+- 工程目录当前是**扁平**的（拓扑/清单/块云都在工程根），因为只会有一个盘。
+- 要做多盘时再拆成 `blocks/tray-N/`；那时 `manifest.json` 也按盘一份。
+- 块云当前仍是 JSON（每张量一个文件，共 761 个 / 81.6 MB），二进制 + `uint8` 是下一轮。
+- `GGUF` 库实际仍在 `data/gguf/`（未搬到 `models/`）；`sources` 里写的是相对工程根的 `../../data/gguf/...`，搬库时只需改 `search_roots`。
 
 三条硬规矩：
 
@@ -256,5 +260,5 @@ tray-1.l1.bin    cells × 1 字节（灰度量化到 0–255，行优先，格�
 
 1. 盘的毛坯尺寸已定（25 × 25 × 80 mm，可雕区 20 × 20 × 75 mm，见 `decisions.md` 默认值表）；一个工程默认建几个盘、新建工程是否自动建盘，待定。
 2. 块云用 `uint8` 量化是否需要保留 float 原值（建议不保留）。
-3. 另存为默认不复制块云——能接受「副本依赖原工程的块云」吗。
+3. 另存为默认**复制块云**（同盘复制，秒级），因为验收要求「改其中一份不影响另一份」；只复制 project.json 会让副本依赖原工程。
 4. 导出物是否需要进入 zip 交付包（建议进）。

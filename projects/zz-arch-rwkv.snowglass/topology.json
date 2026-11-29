@@ -1,0 +1,5542 @@
+{
+ "schema_version": 2,
+ "config": {
+  "source": "gguf_only"
+ },
+ "model": {
+  "name": "rwkv7-0.1B-g1-iq3_xxs",
+  "architecture": "rwkv7",
+  "n_layers": 12,
+  "vision_layers": 0,
+  "vision_architecture": null,
+  "tensor_count": 342,
+  "layer_types": [
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention"
+  ]
+ },
+ "coverage": {
+  "status": "verified",
+  "text_tensors": 342,
+  "vision_tensors": 0,
+  "source": "gguf_header_only"
+ },
+ "policy": {
+  "layout_reference": "real_config4.2",
+  "unit_mm": 1,
+  "residual_rod": false,
+  "profile": "generic",
+  "source": "gguf_only",
+  "config_used": false
+ },
+ "sources": {
+  "text": {
+   "path": "data/gguf/arch_probe/rwkv7-0.1B-g1-iq3_xxs.gguf",
+   "path_kind": "project_relative",
+   "size": 116895456,
+   "mtime_ns": 1795953455447134900
+  }
+ },
+ "layers": [
+  {
+   "index": 0,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 1,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 2,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 3,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 4,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 5,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 6,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 7,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 8,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 9,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 10,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 11,
+   "kind": "full",
+   "type": "full_attention"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "embed",
+   "group": "end",
+   "slot": "embed",
+   "role": "embed",
+   "label": "Token Embedding",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "token_embd.weight",
+     "shape": [
+      65536,
+      768
+     ],
+     "qtype": "Q5_K",
+     "params": 50331648,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "token_embd_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "token_embd_norm.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 50333184
+  },
+  {
+   "id": "L00.norm1",
+   "layer": 0,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.0.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.attn_norm.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L00.mixer.rkv",
+   "layer": 0,
+   "slot": "mixer",
+   "order": 0,
+   "role": "time_rkv",
+   "label": "TimeMix · R/K/V 投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.0.time_mix_key.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.time_mix_receptance.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.time_mix_value.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.time_mix_k_a.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.time_mix_k_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.time_mix_r_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.time_mix_v0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.time_mix_v1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.time_mix_v2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1870848
+  },
+  {
+   "id": "L00.mixer.decay",
+   "layer": 0,
+   "slot": "mixer",
+   "order": 1,
+   "role": "time_decay",
+   "label": "TimeMix · 衰减 / 更新",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.0.time_mix_a0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.time_mix_a1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.time_mix_a2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.time_mix_w0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.time_mix_w1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.time_mix_w2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 198144
+  },
+  {
+   "id": "L00.mixer.gate",
+   "layer": 0,
+   "slot": "mixer",
+   "order": 2,
+   "role": "time_gate",
+   "label": "TimeMix · 门控 / 内层 Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.0.time_mix_g1.weight",
+     "shape": [
+      128,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.time_mix_g2.weight",
+     "shape": [
+      768,
+      128
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.time_mix_lerp_fused.weight",
+     "shape": [
+      6,
+      1,
+      1,
+      768
+     ],
+     "qtype": "F32",
+     "params": 4608,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.time_mix_ln.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.time_mix_ln.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 202752
+  },
+  {
+   "id": "L00.mixer.out",
+   "layer": 0,
+   "slot": "mixer",
+   "order": 3,
+   "role": "time_out",
+   "label": "TimeMix · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.0.time_mix_output.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 589824
+  },
+  {
+   "id": "L00.norm2",
+   "layer": 0,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.0.attn_norm_2.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.attn_norm_2.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L00.key",
+   "layer": 0,
+   "slot": "ffn",
+   "order": 0,
+   "role": "channel_key",
+   "label": "ChannelMix · Key",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.0.channel_mix_key.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.channel_mix_lerp_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2360064
+  },
+  {
+   "id": "L00.value",
+   "layer": 0,
+   "slot": "ffn",
+   "order": 1,
+   "role": "channel_value",
+   "label": "ChannelMix · Value",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.0.channel_mix_value.weight",
+     "shape": [
+      768,
+      3072
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L01.norm1",
+   "layer": 1,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.1.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.attn_norm.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L01.mixer.rkv",
+   "layer": 1,
+   "slot": "mixer",
+   "order": 0,
+   "role": "time_rkv",
+   "label": "TimeMix · R/K/V 投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.1.time_mix_key.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.time_mix_receptance.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.time_mix_value.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.time_mix_k_a.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.time_mix_k_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.time_mix_r_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.time_mix_v0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.time_mix_v1.weight",
+     "shape": [
+      32,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.time_mix_v2.weight",
+     "shape": [
+      768,
+      32
+     ],
+     "qtype": "BF16",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1821696
+  },
+  {
+   "id": "L01.mixer.decay",
+   "layer": 1,
+   "slot": "mixer",
+   "order": 1,
+   "role": "time_decay",
+   "label": "TimeMix · 衰减 / 更新",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.1.time_mix_a0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.time_mix_a1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.time_mix_a2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.time_mix_w0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.time_mix_w1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.time_mix_w2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 198144
+  },
+  {
+   "id": "L01.mixer.gate",
+   "layer": 1,
+   "slot": "mixer",
+   "order": 2,
+   "role": "time_gate",
+   "label": "TimeMix · 门控 / 内层 Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.1.time_mix_g1.weight",
+     "shape": [
+      128,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.time_mix_g2.weight",
+     "shape": [
+      768,
+      128
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.time_mix_lerp_fused.weight",
+     "shape": [
+      6,
+      1,
+      1,
+      768
+     ],
+     "qtype": "F32",
+     "params": 4608,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.time_mix_ln.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.time_mix_ln.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 202752
+  },
+  {
+   "id": "L01.mixer.out",
+   "layer": 1,
+   "slot": "mixer",
+   "order": 3,
+   "role": "time_out",
+   "label": "TimeMix · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.1.time_mix_output.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 589824
+  },
+  {
+   "id": "L01.norm2",
+   "layer": 1,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.1.attn_norm_2.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.attn_norm_2.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L01.key",
+   "layer": 1,
+   "slot": "ffn",
+   "order": 0,
+   "role": "channel_key",
+   "label": "ChannelMix · Key",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.1.channel_mix_key.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.channel_mix_lerp_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2360064
+  },
+  {
+   "id": "L01.value",
+   "layer": 1,
+   "slot": "ffn",
+   "order": 1,
+   "role": "channel_value",
+   "label": "ChannelMix · Value",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.1.channel_mix_value.weight",
+     "shape": [
+      768,
+      3072
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L02.norm1",
+   "layer": 2,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.2.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.attn_norm.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L02.mixer.rkv",
+   "layer": 2,
+   "slot": "mixer",
+   "order": 0,
+   "role": "time_rkv",
+   "label": "TimeMix · R/K/V 投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.2.time_mix_key.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.time_mix_receptance.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.time_mix_value.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.time_mix_k_a.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.time_mix_k_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.time_mix_r_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.time_mix_v0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.time_mix_v1.weight",
+     "shape": [
+      32,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.time_mix_v2.weight",
+     "shape": [
+      768,
+      32
+     ],
+     "qtype": "BF16",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1821696
+  },
+  {
+   "id": "L02.mixer.decay",
+   "layer": 2,
+   "slot": "mixer",
+   "order": 1,
+   "role": "time_decay",
+   "label": "TimeMix · 衰减 / 更新",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.2.time_mix_a0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.time_mix_a1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.time_mix_a2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.time_mix_w0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.time_mix_w1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.time_mix_w2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 198144
+  },
+  {
+   "id": "L02.mixer.gate",
+   "layer": 2,
+   "slot": "mixer",
+   "order": 2,
+   "role": "time_gate",
+   "label": "TimeMix · 门控 / 内层 Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.2.time_mix_g1.weight",
+     "shape": [
+      128,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.time_mix_g2.weight",
+     "shape": [
+      768,
+      128
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.time_mix_lerp_fused.weight",
+     "shape": [
+      6,
+      1,
+      1,
+      768
+     ],
+     "qtype": "F32",
+     "params": 4608,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.time_mix_ln.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.time_mix_ln.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 202752
+  },
+  {
+   "id": "L02.mixer.out",
+   "layer": 2,
+   "slot": "mixer",
+   "order": 3,
+   "role": "time_out",
+   "label": "TimeMix · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.2.time_mix_output.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 589824
+  },
+  {
+   "id": "L02.norm2",
+   "layer": 2,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.2.attn_norm_2.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.attn_norm_2.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L02.key",
+   "layer": 2,
+   "slot": "ffn",
+   "order": 0,
+   "role": "channel_key",
+   "label": "ChannelMix · Key",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.2.channel_mix_key.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.channel_mix_lerp_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2360064
+  },
+  {
+   "id": "L02.value",
+   "layer": 2,
+   "slot": "ffn",
+   "order": 1,
+   "role": "channel_value",
+   "label": "ChannelMix · Value",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.2.channel_mix_value.weight",
+     "shape": [
+      768,
+      3072
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L03.norm1",
+   "layer": 3,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.3.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.attn_norm.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L03.mixer.rkv",
+   "layer": 3,
+   "slot": "mixer",
+   "order": 0,
+   "role": "time_rkv",
+   "label": "TimeMix · R/K/V 投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.3.time_mix_key.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.time_mix_receptance.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.time_mix_value.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.time_mix_k_a.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.time_mix_k_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.time_mix_r_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.time_mix_v0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.time_mix_v1.weight",
+     "shape": [
+      32,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.time_mix_v2.weight",
+     "shape": [
+      768,
+      32
+     ],
+     "qtype": "BF16",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1821696
+  },
+  {
+   "id": "L03.mixer.decay",
+   "layer": 3,
+   "slot": "mixer",
+   "order": 1,
+   "role": "time_decay",
+   "label": "TimeMix · 衰减 / 更新",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.3.time_mix_a0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.time_mix_a1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.time_mix_a2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.time_mix_w0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.time_mix_w1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.time_mix_w2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 198144
+  },
+  {
+   "id": "L03.mixer.gate",
+   "layer": 3,
+   "slot": "mixer",
+   "order": 2,
+   "role": "time_gate",
+   "label": "TimeMix · 门控 / 内层 Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.3.time_mix_g1.weight",
+     "shape": [
+      128,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.time_mix_g2.weight",
+     "shape": [
+      768,
+      128
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.time_mix_lerp_fused.weight",
+     "shape": [
+      6,
+      1,
+      1,
+      768
+     ],
+     "qtype": "F32",
+     "params": 4608,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.time_mix_ln.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.time_mix_ln.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 202752
+  },
+  {
+   "id": "L03.mixer.out",
+   "layer": 3,
+   "slot": "mixer",
+   "order": 3,
+   "role": "time_out",
+   "label": "TimeMix · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.3.time_mix_output.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 589824
+  },
+  {
+   "id": "L03.norm2",
+   "layer": 3,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.3.attn_norm_2.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.attn_norm_2.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L03.key",
+   "layer": 3,
+   "slot": "ffn",
+   "order": 0,
+   "role": "channel_key",
+   "label": "ChannelMix · Key",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.3.channel_mix_key.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.channel_mix_lerp_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2360064
+  },
+  {
+   "id": "L03.value",
+   "layer": 3,
+   "slot": "ffn",
+   "order": 1,
+   "role": "channel_value",
+   "label": "ChannelMix · Value",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.3.channel_mix_value.weight",
+     "shape": [
+      768,
+      3072
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L04.norm1",
+   "layer": 4,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.4.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.attn_norm.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L04.mixer.rkv",
+   "layer": 4,
+   "slot": "mixer",
+   "order": 0,
+   "role": "time_rkv",
+   "label": "TimeMix · R/K/V 投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.4.time_mix_key.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.time_mix_receptance.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.time_mix_value.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.time_mix_k_a.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.time_mix_k_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.time_mix_r_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.time_mix_v0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.time_mix_v1.weight",
+     "shape": [
+      32,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.time_mix_v2.weight",
+     "shape": [
+      768,
+      32
+     ],
+     "qtype": "BF16",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1821696
+  },
+  {
+   "id": "L04.mixer.decay",
+   "layer": 4,
+   "slot": "mixer",
+   "order": 1,
+   "role": "time_decay",
+   "label": "TimeMix · 衰减 / 更新",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.4.time_mix_a0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.time_mix_a1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.time_mix_a2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.time_mix_w0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.time_mix_w1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.time_mix_w2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 198144
+  },
+  {
+   "id": "L04.mixer.gate",
+   "layer": 4,
+   "slot": "mixer",
+   "order": 2,
+   "role": "time_gate",
+   "label": "TimeMix · 门控 / 内层 Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.4.time_mix_g1.weight",
+     "shape": [
+      128,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.time_mix_g2.weight",
+     "shape": [
+      768,
+      128
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.time_mix_lerp_fused.weight",
+     "shape": [
+      6,
+      1,
+      1,
+      768
+     ],
+     "qtype": "F32",
+     "params": 4608,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.time_mix_ln.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.time_mix_ln.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 202752
+  },
+  {
+   "id": "L04.mixer.out",
+   "layer": 4,
+   "slot": "mixer",
+   "order": 3,
+   "role": "time_out",
+   "label": "TimeMix · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.4.time_mix_output.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 589824
+  },
+  {
+   "id": "L04.norm2",
+   "layer": 4,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.4.attn_norm_2.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.attn_norm_2.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L04.key",
+   "layer": 4,
+   "slot": "ffn",
+   "order": 0,
+   "role": "channel_key",
+   "label": "ChannelMix · Key",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.4.channel_mix_key.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.channel_mix_lerp_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2360064
+  },
+  {
+   "id": "L04.value",
+   "layer": 4,
+   "slot": "ffn",
+   "order": 1,
+   "role": "channel_value",
+   "label": "ChannelMix · Value",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.4.channel_mix_value.weight",
+     "shape": [
+      768,
+      3072
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L05.norm1",
+   "layer": 5,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.5.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.attn_norm.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L05.mixer.rkv",
+   "layer": 5,
+   "slot": "mixer",
+   "order": 0,
+   "role": "time_rkv",
+   "label": "TimeMix · R/K/V 投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.5.time_mix_key.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.time_mix_receptance.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.time_mix_value.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.time_mix_k_a.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.time_mix_k_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.time_mix_r_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.time_mix_v0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.time_mix_v1.weight",
+     "shape": [
+      32,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.time_mix_v2.weight",
+     "shape": [
+      768,
+      32
+     ],
+     "qtype": "BF16",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1821696
+  },
+  {
+   "id": "L05.mixer.decay",
+   "layer": 5,
+   "slot": "mixer",
+   "order": 1,
+   "role": "time_decay",
+   "label": "TimeMix · 衰减 / 更新",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.5.time_mix_a0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.time_mix_a1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.time_mix_a2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.time_mix_w0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.time_mix_w1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.time_mix_w2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 198144
+  },
+  {
+   "id": "L05.mixer.gate",
+   "layer": 5,
+   "slot": "mixer",
+   "order": 2,
+   "role": "time_gate",
+   "label": "TimeMix · 门控 / 内层 Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.5.time_mix_g1.weight",
+     "shape": [
+      128,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.time_mix_g2.weight",
+     "shape": [
+      768,
+      128
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.time_mix_lerp_fused.weight",
+     "shape": [
+      6,
+      1,
+      1,
+      768
+     ],
+     "qtype": "F32",
+     "params": 4608,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.time_mix_ln.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.time_mix_ln.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 202752
+  },
+  {
+   "id": "L05.mixer.out",
+   "layer": 5,
+   "slot": "mixer",
+   "order": 3,
+   "role": "time_out",
+   "label": "TimeMix · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.5.time_mix_output.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 589824
+  },
+  {
+   "id": "L05.norm2",
+   "layer": 5,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.5.attn_norm_2.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.attn_norm_2.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L05.key",
+   "layer": 5,
+   "slot": "ffn",
+   "order": 0,
+   "role": "channel_key",
+   "label": "ChannelMix · Key",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.5.channel_mix_key.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.channel_mix_lerp_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2360064
+  },
+  {
+   "id": "L05.value",
+   "layer": 5,
+   "slot": "ffn",
+   "order": 1,
+   "role": "channel_value",
+   "label": "ChannelMix · Value",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.5.channel_mix_value.weight",
+     "shape": [
+      768,
+      3072
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L06.norm1",
+   "layer": 6,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.6.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.attn_norm.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L06.mixer.rkv",
+   "layer": 6,
+   "slot": "mixer",
+   "order": 0,
+   "role": "time_rkv",
+   "label": "TimeMix · R/K/V 投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.6.time_mix_key.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.time_mix_receptance.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.time_mix_value.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.time_mix_k_a.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.time_mix_k_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.time_mix_r_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.time_mix_v0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.time_mix_v1.weight",
+     "shape": [
+      32,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.time_mix_v2.weight",
+     "shape": [
+      768,
+      32
+     ],
+     "qtype": "BF16",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1821696
+  },
+  {
+   "id": "L06.mixer.decay",
+   "layer": 6,
+   "slot": "mixer",
+   "order": 1,
+   "role": "time_decay",
+   "label": "TimeMix · 衰减 / 更新",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.6.time_mix_a0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.time_mix_a1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.time_mix_a2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.time_mix_w0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.time_mix_w1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.time_mix_w2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 198144
+  },
+  {
+   "id": "L06.mixer.gate",
+   "layer": 6,
+   "slot": "mixer",
+   "order": 2,
+   "role": "time_gate",
+   "label": "TimeMix · 门控 / 内层 Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.6.time_mix_g1.weight",
+     "shape": [
+      128,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.time_mix_g2.weight",
+     "shape": [
+      768,
+      128
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.time_mix_lerp_fused.weight",
+     "shape": [
+      6,
+      1,
+      1,
+      768
+     ],
+     "qtype": "F32",
+     "params": 4608,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.time_mix_ln.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.time_mix_ln.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 202752
+  },
+  {
+   "id": "L06.mixer.out",
+   "layer": 6,
+   "slot": "mixer",
+   "order": 3,
+   "role": "time_out",
+   "label": "TimeMix · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.6.time_mix_output.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 589824
+  },
+  {
+   "id": "L06.norm2",
+   "layer": 6,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.6.attn_norm_2.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.attn_norm_2.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L06.key",
+   "layer": 6,
+   "slot": "ffn",
+   "order": 0,
+   "role": "channel_key",
+   "label": "ChannelMix · Key",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.6.channel_mix_key.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.channel_mix_lerp_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2360064
+  },
+  {
+   "id": "L06.value",
+   "layer": 6,
+   "slot": "ffn",
+   "order": 1,
+   "role": "channel_value",
+   "label": "ChannelMix · Value",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.6.channel_mix_value.weight",
+     "shape": [
+      768,
+      3072
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L07.norm1",
+   "layer": 7,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.7.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.attn_norm.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L07.mixer.rkv",
+   "layer": 7,
+   "slot": "mixer",
+   "order": 0,
+   "role": "time_rkv",
+   "label": "TimeMix · R/K/V 投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.7.time_mix_key.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.time_mix_receptance.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.time_mix_value.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.time_mix_k_a.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.time_mix_k_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.time_mix_r_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.time_mix_v0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.time_mix_v1.weight",
+     "shape": [
+      32,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.time_mix_v2.weight",
+     "shape": [
+      768,
+      32
+     ],
+     "qtype": "BF16",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1821696
+  },
+  {
+   "id": "L07.mixer.decay",
+   "layer": 7,
+   "slot": "mixer",
+   "order": 1,
+   "role": "time_decay",
+   "label": "TimeMix · 衰减 / 更新",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.7.time_mix_a0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.time_mix_a1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.time_mix_a2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.time_mix_w0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.time_mix_w1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.time_mix_w2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 198144
+  },
+  {
+   "id": "L07.mixer.gate",
+   "layer": 7,
+   "slot": "mixer",
+   "order": 2,
+   "role": "time_gate",
+   "label": "TimeMix · 门控 / 内层 Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.7.time_mix_g1.weight",
+     "shape": [
+      128,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.time_mix_g2.weight",
+     "shape": [
+      768,
+      128
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.time_mix_lerp_fused.weight",
+     "shape": [
+      6,
+      1,
+      1,
+      768
+     ],
+     "qtype": "F32",
+     "params": 4608,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.time_mix_ln.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.time_mix_ln.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 202752
+  },
+  {
+   "id": "L07.mixer.out",
+   "layer": 7,
+   "slot": "mixer",
+   "order": 3,
+   "role": "time_out",
+   "label": "TimeMix · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.7.time_mix_output.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 589824
+  },
+  {
+   "id": "L07.norm2",
+   "layer": 7,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.7.attn_norm_2.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.attn_norm_2.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L07.key",
+   "layer": 7,
+   "slot": "ffn",
+   "order": 0,
+   "role": "channel_key",
+   "label": "ChannelMix · Key",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.7.channel_mix_key.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.channel_mix_lerp_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2360064
+  },
+  {
+   "id": "L07.value",
+   "layer": 7,
+   "slot": "ffn",
+   "order": 1,
+   "role": "channel_value",
+   "label": "ChannelMix · Value",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.7.channel_mix_value.weight",
+     "shape": [
+      768,
+      3072
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L08.norm1",
+   "layer": 8,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.8.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.attn_norm.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L08.mixer.rkv",
+   "layer": 8,
+   "slot": "mixer",
+   "order": 0,
+   "role": "time_rkv",
+   "label": "TimeMix · R/K/V 投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.8.time_mix_key.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.time_mix_receptance.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.time_mix_value.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.time_mix_k_a.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.time_mix_k_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.time_mix_r_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.time_mix_v0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.time_mix_v1.weight",
+     "shape": [
+      32,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.time_mix_v2.weight",
+     "shape": [
+      768,
+      32
+     ],
+     "qtype": "BF16",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1821696
+  },
+  {
+   "id": "L08.mixer.decay",
+   "layer": 8,
+   "slot": "mixer",
+   "order": 1,
+   "role": "time_decay",
+   "label": "TimeMix · 衰减 / 更新",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.8.time_mix_a0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.time_mix_a1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.time_mix_a2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.time_mix_w0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.time_mix_w1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.time_mix_w2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 198144
+  },
+  {
+   "id": "L08.mixer.gate",
+   "layer": 8,
+   "slot": "mixer",
+   "order": 2,
+   "role": "time_gate",
+   "label": "TimeMix · 门控 / 内层 Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.8.time_mix_g1.weight",
+     "shape": [
+      128,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.time_mix_g2.weight",
+     "shape": [
+      768,
+      128
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.time_mix_lerp_fused.weight",
+     "shape": [
+      6,
+      1,
+      1,
+      768
+     ],
+     "qtype": "F32",
+     "params": 4608,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.time_mix_ln.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.time_mix_ln.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 202752
+  },
+  {
+   "id": "L08.mixer.out",
+   "layer": 8,
+   "slot": "mixer",
+   "order": 3,
+   "role": "time_out",
+   "label": "TimeMix · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.8.time_mix_output.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 589824
+  },
+  {
+   "id": "L08.norm2",
+   "layer": 8,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.8.attn_norm_2.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.attn_norm_2.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L08.key",
+   "layer": 8,
+   "slot": "ffn",
+   "order": 0,
+   "role": "channel_key",
+   "label": "ChannelMix · Key",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.8.channel_mix_key.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.channel_mix_lerp_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2360064
+  },
+  {
+   "id": "L08.value",
+   "layer": 8,
+   "slot": "ffn",
+   "order": 1,
+   "role": "channel_value",
+   "label": "ChannelMix · Value",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.8.channel_mix_value.weight",
+     "shape": [
+      768,
+      3072
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L09.norm1",
+   "layer": 9,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.9.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.attn_norm.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L09.mixer.rkv",
+   "layer": 9,
+   "slot": "mixer",
+   "order": 0,
+   "role": "time_rkv",
+   "label": "TimeMix · R/K/V 投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.9.time_mix_key.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.time_mix_receptance.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.time_mix_value.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.time_mix_k_a.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.time_mix_k_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.time_mix_r_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.time_mix_v0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.time_mix_v1.weight",
+     "shape": [
+      32,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.time_mix_v2.weight",
+     "shape": [
+      768,
+      32
+     ],
+     "qtype": "BF16",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1821696
+  },
+  {
+   "id": "L09.mixer.decay",
+   "layer": 9,
+   "slot": "mixer",
+   "order": 1,
+   "role": "time_decay",
+   "label": "TimeMix · 衰减 / 更新",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.9.time_mix_a0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.time_mix_a1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.time_mix_a2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.time_mix_w0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.time_mix_w1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.time_mix_w2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 198144
+  },
+  {
+   "id": "L09.mixer.gate",
+   "layer": 9,
+   "slot": "mixer",
+   "order": 2,
+   "role": "time_gate",
+   "label": "TimeMix · 门控 / 内层 Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.9.time_mix_g1.weight",
+     "shape": [
+      128,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.time_mix_g2.weight",
+     "shape": [
+      768,
+      128
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.time_mix_lerp_fused.weight",
+     "shape": [
+      6,
+      1,
+      1,
+      768
+     ],
+     "qtype": "F32",
+     "params": 4608,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.time_mix_ln.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.time_mix_ln.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 202752
+  },
+  {
+   "id": "L09.mixer.out",
+   "layer": 9,
+   "slot": "mixer",
+   "order": 3,
+   "role": "time_out",
+   "label": "TimeMix · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.9.time_mix_output.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 589824
+  },
+  {
+   "id": "L09.norm2",
+   "layer": 9,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.9.attn_norm_2.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.attn_norm_2.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L09.key",
+   "layer": 9,
+   "slot": "ffn",
+   "order": 0,
+   "role": "channel_key",
+   "label": "ChannelMix · Key",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.9.channel_mix_key.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.channel_mix_lerp_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2360064
+  },
+  {
+   "id": "L09.value",
+   "layer": 9,
+   "slot": "ffn",
+   "order": 1,
+   "role": "channel_value",
+   "label": "ChannelMix · Value",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.9.channel_mix_value.weight",
+     "shape": [
+      768,
+      3072
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L10.norm1",
+   "layer": 10,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.10.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.attn_norm.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L10.mixer.rkv",
+   "layer": 10,
+   "slot": "mixer",
+   "order": 0,
+   "role": "time_rkv",
+   "label": "TimeMix · R/K/V 投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.10.time_mix_key.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.time_mix_receptance.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.time_mix_value.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.time_mix_k_a.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.time_mix_k_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.time_mix_r_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.time_mix_v0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.time_mix_v1.weight",
+     "shape": [
+      32,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.time_mix_v2.weight",
+     "shape": [
+      768,
+      32
+     ],
+     "qtype": "BF16",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1821696
+  },
+  {
+   "id": "L10.mixer.decay",
+   "layer": 10,
+   "slot": "mixer",
+   "order": 1,
+   "role": "time_decay",
+   "label": "TimeMix · 衰减 / 更新",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.10.time_mix_a0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.time_mix_a1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.time_mix_a2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.time_mix_w0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.time_mix_w1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.time_mix_w2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 198144
+  },
+  {
+   "id": "L10.mixer.gate",
+   "layer": 10,
+   "slot": "mixer",
+   "order": 2,
+   "role": "time_gate",
+   "label": "TimeMix · 门控 / 内层 Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.10.time_mix_g1.weight",
+     "shape": [
+      128,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.time_mix_g2.weight",
+     "shape": [
+      768,
+      128
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.time_mix_lerp_fused.weight",
+     "shape": [
+      6,
+      1,
+      1,
+      768
+     ],
+     "qtype": "F32",
+     "params": 4608,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.time_mix_ln.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.time_mix_ln.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 202752
+  },
+  {
+   "id": "L10.mixer.out",
+   "layer": 10,
+   "slot": "mixer",
+   "order": 3,
+   "role": "time_out",
+   "label": "TimeMix · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.10.time_mix_output.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 589824
+  },
+  {
+   "id": "L10.norm2",
+   "layer": 10,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.10.attn_norm_2.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.attn_norm_2.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L10.key",
+   "layer": 10,
+   "slot": "ffn",
+   "order": 0,
+   "role": "channel_key",
+   "label": "ChannelMix · Key",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.10.channel_mix_key.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.channel_mix_lerp_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2360064
+  },
+  {
+   "id": "L10.value",
+   "layer": 10,
+   "slot": "ffn",
+   "order": 1,
+   "role": "channel_value",
+   "label": "ChannelMix · Value",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.10.channel_mix_value.weight",
+     "shape": [
+      768,
+      3072
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L11.norm1",
+   "layer": 11,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.11.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.attn_norm.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L11.mixer.rkv",
+   "layer": 11,
+   "slot": "mixer",
+   "order": 0,
+   "role": "time_rkv",
+   "label": "TimeMix · R/K/V 投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.11.time_mix_key.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.time_mix_receptance.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.time_mix_value.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.time_mix_k_a.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.time_mix_k_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.time_mix_r_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.time_mix_v0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.time_mix_v1.weight",
+     "shape": [
+      32,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.time_mix_v2.weight",
+     "shape": [
+      768,
+      32
+     ],
+     "qtype": "BF16",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1821696
+  },
+  {
+   "id": "L11.mixer.decay",
+   "layer": 11,
+   "slot": "mixer",
+   "order": 1,
+   "role": "time_decay",
+   "label": "TimeMix · 衰减 / 更新",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.11.time_mix_a0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.time_mix_a1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.time_mix_a2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "BF16",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.time_mix_w0.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.time_mix_w1.weight",
+     "shape": [
+      64,
+      768
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.time_mix_w2.weight",
+     "shape": [
+      768,
+      64
+     ],
+     "qtype": "F32",
+     "params": 49152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 198144
+  },
+  {
+   "id": "L11.mixer.gate",
+   "layer": 11,
+   "slot": "mixer",
+   "order": 2,
+   "role": "time_gate",
+   "label": "TimeMix · 门控 / 内层 Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.11.time_mix_g1.weight",
+     "shape": [
+      128,
+      768
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.time_mix_g2.weight",
+     "shape": [
+      768,
+      128
+     ],
+     "qtype": "BF16",
+     "params": 98304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.time_mix_lerp_fused.weight",
+     "shape": [
+      6,
+      1,
+      1,
+      768
+     ],
+     "qtype": "F32",
+     "params": 4608,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.time_mix_ln.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.time_mix_ln.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 202752
+  },
+  {
+   "id": "L11.mixer.out",
+   "layer": 11,
+   "slot": "mixer",
+   "order": 3,
+   "role": "time_out",
+   "label": "TimeMix · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.11.time_mix_output.weight",
+     "shape": [
+      768,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 589824,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 589824
+  },
+  {
+   "id": "L11.norm2",
+   "layer": 11,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.11.attn_norm_2.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.attn_norm_2.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L11.key",
+   "layer": 11,
+   "slot": "ffn",
+   "order": 0,
+   "role": "channel_key",
+   "label": "ChannelMix · Key",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.11.channel_mix_key.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.channel_mix_lerp_k.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2360064
+  },
+  {
+   "id": "L11.value",
+   "layer": 11,
+   "slot": "ffn",
+   "order": 1,
+   "role": "channel_value",
+   "label": "ChannelMix · Value",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.11.channel_mix_value.weight",
+     "shape": [
+      768,
+      3072
+     ],
+     "qtype": "IQ3_XXS",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "final_norm",
+   "group": "end",
+   "slot": "final_norm",
+   "role": "norm",
+   "label": "Final Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "output_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "output_norm.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "lm_head",
+   "group": "end",
+   "slot": "lm_head",
+   "role": "lm_head",
+   "label": "LM Head",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "output.weight",
+     "shape": [
+      65536,
+      768
+     ],
+     "qtype": "Q5_K",
+     "params": 50331648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 50331648
+  }
+ ],
+ "geometry_only": [],
+ "topology_id": "c821b23c5a30298a0bc9d037248cbd556469b74c5dcdeea0f9af70cb5145b3cd"
+}

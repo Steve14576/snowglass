@@ -1,0 +1,5511 @@
+{
+ "schema_version": 2,
+ "config": {
+  "source": "gguf_only"
+ },
+ "model": {
+  "name": "tinyllama-1.1b-chat-v1.0.Q2_K",
+  "architecture": "llama",
+  "n_layers": 22,
+  "vision_layers": 0,
+  "vision_architecture": null,
+  "tensor_count": 201,
+  "layer_types": [
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention"
+  ]
+ },
+ "coverage": {
+  "status": "verified",
+  "text_tensors": 201,
+  "vision_tensors": 0,
+  "source": "gguf_header_only"
+ },
+ "policy": {
+  "layout_reference": "real_config4.2",
+  "unit_mm": 1,
+  "residual_rod": false,
+  "profile": "generic",
+  "source": "gguf_only",
+  "config_used": false
+ },
+ "sources": {
+  "text": {
+   "path": "data/gguf/arch_probe/tinyllama-1.1b-chat-v1.0.Q2_K.gguf",
+   "path_kind": "project_relative",
+   "size": 483116416,
+   "mtime_ns": 1795953544184404900
+  }
+ },
+ "layers": [
+  {
+   "index": 0,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 1,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 2,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 3,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 4,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 5,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 6,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 7,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 8,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 9,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 10,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 11,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 12,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 13,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 14,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 15,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 16,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 17,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 18,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 19,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 20,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 21,
+   "kind": "full",
+   "type": "full_attention"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "embed",
+   "group": "end",
+   "slot": "embed",
+   "role": "embed",
+   "label": "Token Embedding",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "token_embd.weight",
+     "shape": [
+      32000,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 65536000,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 65536000
+  },
+  {
+   "id": "L00.attn_norm",
+   "layer": 0,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.0.attn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L00.mixer.q",
+   "layer": 0,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.0.attn_q.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L00.mixer.k",
+   "layer": 0,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.0.attn_k.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L00.mixer.v",
+   "layer": 0,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.0.attn_v.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L00.mixer.o",
+   "layer": 0,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.0.attn_output.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L00.ffn_norm",
+   "layer": 0,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.0.ffn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L00.gate",
+   "layer": 0,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.0.ffn_gate.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L00.up",
+   "layer": 0,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.0.ffn_up.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L00.down",
+   "layer": 0,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.0.ffn_down.weight",
+     "shape": [
+      2048,
+      5632
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L01.attn_norm",
+   "layer": 1,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.1.attn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L01.mixer.q",
+   "layer": 1,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.1.attn_q.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L01.mixer.k",
+   "layer": 1,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.1.attn_k.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L01.mixer.v",
+   "layer": 1,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.1.attn_v.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L01.mixer.o",
+   "layer": 1,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.1.attn_output.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L01.ffn_norm",
+   "layer": 1,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.1.ffn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L01.gate",
+   "layer": 1,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.1.ffn_gate.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L01.up",
+   "layer": 1,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.1.ffn_up.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L01.down",
+   "layer": 1,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.1.ffn_down.weight",
+     "shape": [
+      2048,
+      5632
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L02.attn_norm",
+   "layer": 2,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.2.attn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L02.mixer.q",
+   "layer": 2,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.2.attn_q.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L02.mixer.k",
+   "layer": 2,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.2.attn_k.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L02.mixer.v",
+   "layer": 2,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.2.attn_v.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L02.mixer.o",
+   "layer": 2,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.2.attn_output.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L02.ffn_norm",
+   "layer": 2,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.2.ffn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L02.gate",
+   "layer": 2,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.2.ffn_gate.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L02.up",
+   "layer": 2,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.2.ffn_up.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L02.down",
+   "layer": 2,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.2.ffn_down.weight",
+     "shape": [
+      2048,
+      5632
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L03.attn_norm",
+   "layer": 3,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.3.attn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L03.mixer.q",
+   "layer": 3,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.3.attn_q.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L03.mixer.k",
+   "layer": 3,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.3.attn_k.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L03.mixer.v",
+   "layer": 3,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.3.attn_v.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L03.mixer.o",
+   "layer": 3,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.3.attn_output.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L03.ffn_norm",
+   "layer": 3,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.3.ffn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L03.gate",
+   "layer": 3,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.3.ffn_gate.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L03.up",
+   "layer": 3,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.3.ffn_up.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L03.down",
+   "layer": 3,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.3.ffn_down.weight",
+     "shape": [
+      2048,
+      5632
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L04.attn_norm",
+   "layer": 4,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.4.attn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L04.mixer.q",
+   "layer": 4,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.4.attn_q.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L04.mixer.k",
+   "layer": 4,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.4.attn_k.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L04.mixer.v",
+   "layer": 4,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.4.attn_v.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L04.mixer.o",
+   "layer": 4,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.4.attn_output.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L04.ffn_norm",
+   "layer": 4,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.4.ffn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L04.gate",
+   "layer": 4,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.4.ffn_gate.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L04.up",
+   "layer": 4,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.4.ffn_up.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L04.down",
+   "layer": 4,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.4.ffn_down.weight",
+     "shape": [
+      2048,
+      5632
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L05.attn_norm",
+   "layer": 5,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.5.attn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L05.mixer.q",
+   "layer": 5,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.5.attn_q.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L05.mixer.k",
+   "layer": 5,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.5.attn_k.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L05.mixer.v",
+   "layer": 5,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.5.attn_v.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L05.mixer.o",
+   "layer": 5,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.5.attn_output.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L05.ffn_norm",
+   "layer": 5,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.5.ffn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L05.gate",
+   "layer": 5,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.5.ffn_gate.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L05.up",
+   "layer": 5,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.5.ffn_up.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L05.down",
+   "layer": 5,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.5.ffn_down.weight",
+     "shape": [
+      2048,
+      5632
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L06.attn_norm",
+   "layer": 6,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.6.attn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L06.mixer.q",
+   "layer": 6,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.6.attn_q.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L06.mixer.k",
+   "layer": 6,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.6.attn_k.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L06.mixer.v",
+   "layer": 6,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.6.attn_v.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L06.mixer.o",
+   "layer": 6,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.6.attn_output.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L06.ffn_norm",
+   "layer": 6,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.6.ffn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L06.gate",
+   "layer": 6,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.6.ffn_gate.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L06.up",
+   "layer": 6,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.6.ffn_up.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L06.down",
+   "layer": 6,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.6.ffn_down.weight",
+     "shape": [
+      2048,
+      5632
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L07.attn_norm",
+   "layer": 7,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.7.attn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L07.mixer.q",
+   "layer": 7,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.7.attn_q.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L07.mixer.k",
+   "layer": 7,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.7.attn_k.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L07.mixer.v",
+   "layer": 7,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.7.attn_v.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L07.mixer.o",
+   "layer": 7,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.7.attn_output.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L07.ffn_norm",
+   "layer": 7,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.7.ffn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L07.gate",
+   "layer": 7,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.7.ffn_gate.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L07.up",
+   "layer": 7,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.7.ffn_up.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L07.down",
+   "layer": 7,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.7.ffn_down.weight",
+     "shape": [
+      2048,
+      5632
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L08.attn_norm",
+   "layer": 8,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.8.attn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L08.mixer.q",
+   "layer": 8,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.8.attn_q.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L08.mixer.k",
+   "layer": 8,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.8.attn_k.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L08.mixer.v",
+   "layer": 8,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.8.attn_v.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L08.mixer.o",
+   "layer": 8,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.8.attn_output.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L08.ffn_norm",
+   "layer": 8,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.8.ffn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L08.gate",
+   "layer": 8,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.8.ffn_gate.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L08.up",
+   "layer": 8,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.8.ffn_up.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L08.down",
+   "layer": 8,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.8.ffn_down.weight",
+     "shape": [
+      2048,
+      5632
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L09.attn_norm",
+   "layer": 9,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.9.attn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L09.mixer.q",
+   "layer": 9,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.9.attn_q.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L09.mixer.k",
+   "layer": 9,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.9.attn_k.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L09.mixer.v",
+   "layer": 9,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.9.attn_v.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L09.mixer.o",
+   "layer": 9,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.9.attn_output.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L09.ffn_norm",
+   "layer": 9,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.9.ffn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L09.gate",
+   "layer": 9,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.9.ffn_gate.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L09.up",
+   "layer": 9,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.9.ffn_up.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L09.down",
+   "layer": 9,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.9.ffn_down.weight",
+     "shape": [
+      2048,
+      5632
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L10.attn_norm",
+   "layer": 10,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.10.attn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L10.mixer.q",
+   "layer": 10,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.10.attn_q.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L10.mixer.k",
+   "layer": 10,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.10.attn_k.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L10.mixer.v",
+   "layer": 10,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.10.attn_v.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L10.mixer.o",
+   "layer": 10,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.10.attn_output.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L10.ffn_norm",
+   "layer": 10,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.10.ffn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L10.gate",
+   "layer": 10,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.10.ffn_gate.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L10.up",
+   "layer": 10,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.10.ffn_up.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L10.down",
+   "layer": 10,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.10.ffn_down.weight",
+     "shape": [
+      2048,
+      5632
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L11.attn_norm",
+   "layer": 11,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.11.attn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L11.mixer.q",
+   "layer": 11,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.11.attn_q.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L11.mixer.k",
+   "layer": 11,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.11.attn_k.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L11.mixer.v",
+   "layer": 11,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.11.attn_v.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L11.mixer.o",
+   "layer": 11,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.11.attn_output.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L11.ffn_norm",
+   "layer": 11,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.11.ffn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L11.gate",
+   "layer": 11,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.11.ffn_gate.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L11.up",
+   "layer": 11,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.11.ffn_up.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L11.down",
+   "layer": 11,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.11.ffn_down.weight",
+     "shape": [
+      2048,
+      5632
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L12.attn_norm",
+   "layer": 12,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.12.attn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L12.mixer.q",
+   "layer": 12,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.12.attn_q.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L12.mixer.k",
+   "layer": 12,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.12.attn_k.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L12.mixer.v",
+   "layer": 12,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.12.attn_v.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L12.mixer.o",
+   "layer": 12,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.12.attn_output.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L12.ffn_norm",
+   "layer": 12,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.12.ffn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L12.gate",
+   "layer": 12,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.12.ffn_gate.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L12.up",
+   "layer": 12,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.12.ffn_up.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L12.down",
+   "layer": 12,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.12.ffn_down.weight",
+     "shape": [
+      2048,
+      5632
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L13.attn_norm",
+   "layer": 13,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.13.attn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L13.mixer.q",
+   "layer": 13,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.13.attn_q.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L13.mixer.k",
+   "layer": 13,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.13.attn_k.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L13.mixer.v",
+   "layer": 13,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.13.attn_v.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L13.mixer.o",
+   "layer": 13,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.13.attn_output.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L13.ffn_norm",
+   "layer": 13,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.13.ffn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L13.gate",
+   "layer": 13,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.13.ffn_gate.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L13.up",
+   "layer": 13,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.13.ffn_up.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L13.down",
+   "layer": 13,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.13.ffn_down.weight",
+     "shape": [
+      2048,
+      5632
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L14.attn_norm",
+   "layer": 14,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.14.attn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L14.mixer.q",
+   "layer": 14,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.14.attn_q.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L14.mixer.k",
+   "layer": 14,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.14.attn_k.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L14.mixer.v",
+   "layer": 14,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.14.attn_v.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L14.mixer.o",
+   "layer": 14,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.14.attn_output.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L14.ffn_norm",
+   "layer": 14,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.14.ffn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L14.gate",
+   "layer": 14,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.14.ffn_gate.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L14.up",
+   "layer": 14,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.14.ffn_up.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L14.down",
+   "layer": 14,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.14.ffn_down.weight",
+     "shape": [
+      2048,
+      5632
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L15.attn_norm",
+   "layer": 15,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.15.attn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L15.mixer.q",
+   "layer": 15,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.15.attn_q.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L15.mixer.k",
+   "layer": 15,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.15.attn_k.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L15.mixer.v",
+   "layer": 15,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.15.attn_v.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L15.mixer.o",
+   "layer": 15,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.15.attn_output.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L15.ffn_norm",
+   "layer": 15,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.15.ffn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L15.gate",
+   "layer": 15,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.15.ffn_gate.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L15.up",
+   "layer": 15,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.15.ffn_up.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L15.down",
+   "layer": 15,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.15.ffn_down.weight",
+     "shape": [
+      2048,
+      5632
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L16.attn_norm",
+   "layer": 16,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.16.attn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L16.mixer.q",
+   "layer": 16,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.16.attn_q.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L16.mixer.k",
+   "layer": 16,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.16.attn_k.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L16.mixer.v",
+   "layer": 16,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.16.attn_v.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L16.mixer.o",
+   "layer": 16,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.16.attn_output.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L16.ffn_norm",
+   "layer": 16,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.16.ffn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L16.gate",
+   "layer": 16,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.16.ffn_gate.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L16.up",
+   "layer": 16,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.16.ffn_up.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L16.down",
+   "layer": 16,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.16.ffn_down.weight",
+     "shape": [
+      2048,
+      5632
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L17.attn_norm",
+   "layer": 17,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.17.attn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L17.mixer.q",
+   "layer": 17,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.17.attn_q.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L17.mixer.k",
+   "layer": 17,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.17.attn_k.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L17.mixer.v",
+   "layer": 17,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.17.attn_v.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L17.mixer.o",
+   "layer": 17,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.17.attn_output.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L17.ffn_norm",
+   "layer": 17,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.17.ffn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L17.gate",
+   "layer": 17,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.17.ffn_gate.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L17.up",
+   "layer": 17,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.17.ffn_up.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L17.down",
+   "layer": 17,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.17.ffn_down.weight",
+     "shape": [
+      2048,
+      5632
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L18.attn_norm",
+   "layer": 18,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.18.attn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L18.mixer.q",
+   "layer": 18,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.18.attn_q.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L18.mixer.k",
+   "layer": 18,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.18.attn_k.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L18.mixer.v",
+   "layer": 18,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.18.attn_v.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L18.mixer.o",
+   "layer": 18,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.18.attn_output.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L18.ffn_norm",
+   "layer": 18,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.18.ffn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L18.gate",
+   "layer": 18,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.18.ffn_gate.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L18.up",
+   "layer": 18,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.18.ffn_up.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L18.down",
+   "layer": 18,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.18.ffn_down.weight",
+     "shape": [
+      2048,
+      5632
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L19.attn_norm",
+   "layer": 19,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.19.attn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L19.mixer.q",
+   "layer": 19,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.19.attn_q.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L19.mixer.k",
+   "layer": 19,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.19.attn_k.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L19.mixer.v",
+   "layer": 19,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.19.attn_v.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L19.mixer.o",
+   "layer": 19,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.19.attn_output.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L19.ffn_norm",
+   "layer": 19,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.19.ffn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L19.gate",
+   "layer": 19,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.19.ffn_gate.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L19.up",
+   "layer": 19,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.19.ffn_up.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L19.down",
+   "layer": 19,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.19.ffn_down.weight",
+     "shape": [
+      2048,
+      5632
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L20.attn_norm",
+   "layer": 20,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.20.attn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L20.mixer.q",
+   "layer": 20,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.20.attn_q.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L20.mixer.k",
+   "layer": 20,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.20.attn_k.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L20.mixer.v",
+   "layer": 20,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.20.attn_v.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L20.mixer.o",
+   "layer": 20,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.20.attn_output.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L20.ffn_norm",
+   "layer": 20,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.20.ffn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L20.gate",
+   "layer": 20,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.20.ffn_gate.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L20.up",
+   "layer": 20,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.20.ffn_up.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L20.down",
+   "layer": 20,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.20.ffn_down.weight",
+     "shape": [
+      2048,
+      5632
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L21.attn_norm",
+   "layer": 21,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.21.attn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L21.mixer.q",
+   "layer": 21,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.21.attn_q.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L21.mixer.k",
+   "layer": 21,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.21.attn_k.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q2_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L21.mixer.v",
+   "layer": 21,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.21.attn_v.weight",
+     "shape": [
+      256,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 524288,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 524288
+  },
+  {
+   "id": "L21.mixer.o",
+   "layer": 21,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.21.attn_output.weight",
+     "shape": [
+      2048,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 4194304,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4194304
+  },
+  {
+   "id": "L21.ffn_norm",
+   "layer": 21,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.21.ffn_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "L21.gate",
+   "layer": 21,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.21.ffn_gate.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L21.up",
+   "layer": 21,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.21.ffn_up.weight",
+     "shape": [
+      5632,
+      2048
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "L21.down",
+   "layer": 21,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.21.ffn_down.weight",
+     "shape": [
+      2048,
+      5632
+     ],
+     "qtype": "Q3_K",
+     "params": 11534336,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 11534336
+  },
+  {
+   "id": "final_norm",
+   "group": "end",
+   "slot": "final_norm",
+   "role": "norm",
+   "label": "Final Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "output_norm.weight",
+     "shape": [
+      2048
+     ],
+     "qtype": "F32",
+     "params": 2048,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2048
+  },
+  {
+   "id": "lm_head",
+   "group": "end",
+   "slot": "lm_head",
+   "role": "lm_head",
+   "label": "LM Head",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "output.weight",
+     "shape": [
+      32000,
+      2048
+     ],
+     "qtype": "Q6_K",
+     "params": 65536000,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 65536000
+  }
+ ],
+ "geometry_only": [],
+ "topology_id": "6bac6e578c65dc8bb42c8ea4b1c7f08e07bd4a271a089d62985018d7eaa18ba9"
+}

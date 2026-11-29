@@ -219,7 +219,7 @@ projects/hello.snowglass/    project.json + blocks/ + export/
 
 **文件操作语义**
 - 保存：只写 `project.json`（几十 KB）；参数变了把相关块云标 `stale`，不重写块云。
-- 另存为：新目录 + 复制 `project.json`；默认不复制块云与 `export/`。
+- 另存为：新目录 + `project.json` + **块云一起复制**（同盘复制秒级，约 81 MB）；`export/` 不复制。这样两份工程真正互不影响。
 - 自动保存：同一套路径，只写 `project.json`。localStorage 降为崩溃兜底，不再当工程本体。
 - 导出：只写 `export/` 并追加一条记录，不改切片状态。
 - 未保存工程落在 `cache/sessions/<uuid>/`，点保存时**移动**（不是复制）到 `projects/`；不保存关闭则清理。
@@ -345,6 +345,87 @@ projects/hello.snowglass/    project.json + blocks/ + export/
 - 块云二进制化与 `uint8` 量化。
 - 多盘界面与自动排盘。
 - 工程文件锁、外部修改检测、最近文件列表。
+
+### 阶段 6 实施记录（2026-11-29）
+
+已实施并验证：
+- `scripts/projects.py`：工程的创建/打开/保存/另存为/列表、`sources` 定位与回退、旧发布产物导入（`--import-name`）、`sources` 重写（`--refresh-sources`）。
+- `scripts/serve_editor.py`：`ProjectState`（当前工程）、`GET /api/project|/api/projects|/api/models`、`/p/*` 只读工程资源、`POST /api/project/{new,open,save,save-as,ingest}`、`POST /api/models/fetch`（HuggingFace 下载，先写 `.part` 再改名）、`--project` 启动参数；启动时自动打开最近修改的工程。
+- 切片链路：`Jobs` 前先由 `ProjectState._sync_slicer()` 把 `d.TOPO` / `d.FILES` 与子进程环境变量指向**当前工程**；任务完成后由前端调 `/api/project/ingest` 把 result.json 并入工程（否则刷新即丢）。
+- 前端：启动不再硬编码 `data/*.json`，改问 `/api/project`；顶栏新增「新建 / 打开 / 保存 / 另存为」与工程名（未保存带 `*`）；新建对话框支持本地已有模型、手填路径、HuggingFace 拉取三种来源；切换工程整页重载。
+- `scripts/run_model.py`：`publish()` 目标从 `bundle/data` 改为工程目录，只替换 topology/manifest/tensors，不碰 `project.json`；新增 `--project`。
+
+验收结果：`tests/test_project_flow.py` 17/17 通过（工程就绪、保存写回、另存为带块云且不依赖原工程、切回、页面载入、顶栏工程名、369 块、页内保存、无脚本错误）；`run_model --no-slice --project zz-runmodel-test` 输出结构正确（临时工程已删）。
+
+**架构兼容性探针（2026-11-29）**：从 HuggingFace 拉了三个非 Qwen 的激进量化小模型到 `data/gguf/arch_probe/`（独立目录，不混进主模型下拉），用同一套「本地新建」流程生成工程并打开：
+
+| 模型 | arch | 块 | 张量 | 结果 |
+|---|---|---|---|---|
+| RWKV7 0.1B iq3_xxs | rwkv7 | 42 | 342 | 42/42 有几何 |
+| Mamba 130M Q2_K | mamba | 50 | 242 | 50/50 |
+| TinyLlama 1.1B Q2_K | llama | 69 | 201 | 69/69 |
+
+过程中修了两个通用化缺陷：
+1. `build_topology_gguf.Builder.add` 未保证 block id 唯一（RWKV 的 `top.output_norm` 撞名两次），前端按 id 建节点时互相覆盖，表现成「块数对了但少 2 个几何」。已加重名后缀，并在 `check()` 里加 id 唯一断言。
+2. `layout.js` 只认 `norm1/mixer/norm2/ffn` 四槽，generic 拓扑会一个块都不画（`add()` 有 undefined 守卫，所以不报错、只是空场景，更隐。）。已加通用排布分支：行=层、列=层内按 slot 名排序、无层块单独一行；两路共用 `finish()` 收尾。
+
+验证脚本：`tests/test_arch_probe.py`（3/3）；Qwen 原路径回归 `tests/test_project_flow.py` 仍 17/17，说明通用分支未影响原配方。
+
+三个探针工程（`zz-arch-*`）与模型文件保留在本地，便于复看。
+
+**通用拓扑四槽化（11-29 二轮）**：对比 `real_config4.2.html` 发现，除 Qwen 外的模型看起来“缺块”。
+
+先定性：**不是解析问题**。RWKV 42 块 = 342 张量 = `model_tensor_count`，一个没丢。问题是分组：每层只有 3 块，`channel_mix_*` 与 `time_mix_*` 共 24 个张量被塞进同一个 `other`。
+
+改为与 layout 相同的**四槽结构**（不是纯前缀分组）：
+- 槽位只有 `norm1 / mixer / norm2 / ffn / other`，槽内再按语义拆块。
+- 槽内拆分：TimeMix → `decay / rkv / gate / time`；ChannelMix → `key / value`；attn → `q / k / v / o`（qkv 合并）；SSM → `in / ssm / out`；FFN → `gate / up / down`。
+- 无层张量先按名字合并 weight/bias，再识别 `embed / final_norm / lm_head`。注意 GGUF 里是 `token_embd`（缩写），正则必须含 `embd`，否则 embedding 永远落不到起始槽。
+- `layout.js` 四槽配方末尾给“未覆盖块”兜底几何；否则 `model.bases` 缺条目，`world()` 会在 `reading 'matrix'` 上崩（与之前 mtp 那个同类）。
+
+结果：RWKV 42 → **112**、Mamba 50 → **98**、Llama 69 → **201**；`test_arch_probe` 3/3（bases == blocks）；Qwen 原路径 `test_project_flow` 仍 17/17。
+
+代价：`zz-arch-rwkv` 重建后 tensors 被清空（块 id 变了），要看雪花需重新点一级切片。
+
+**架构表（11-29 三轮）：去掉最后的代码分叉**
+
+原来的问题是：`qwen35` 有一段专用函数，新架构另走 `generic`——相当于“后台偷偷用另一套配方”，加模型必须改代码。现在改成：
+
+- 文本塔只走一条路：`spec = ARCH_SPECS.get(arch)`，有就按表生成，没有就**通用零解释分组**。`profile` 参数不再影响文本塔（只用于视觉塔与 policy 字段，policy 不能改否则 topology_sha 会变）。
+- 表里每条 = 槽位 + 子组 + 标签 + 折叠 + **张量名正则**。加新架构 = 加一条数据。
+- 已登记：`qwen35`（full / gdn 两分支）、`rwkv7`、`mamba`、`llama`。
+
+**等价关**：qwen35 迁入表后，重新生成的 `topology.json` 与现有工程**逐字节相同**（276013 字节，sha `ac432fe115e7`）。这一步不做，全部现有工程与切片缓存会失效。
+
+两个实现坑：
+1. `is_linear_layer()` 把 Mamba 误判成线性层（因为张量名以 `ssm` 开头），而 Mamba 表只有 `full` 分支 → mixer 一个没生成，216 个张量未吸收。修法：**表里没有 gdn 分支时一律按 full 处理**。
+2. `check()` 用 `raise SystemExit` 报告断言失败（CLI 需要非零退出码），但 `except Exception` 接不住它 → 新建事务不回滚、留下半成品目录，且服务端直接断开连接、客户端看不到原因。修法：回滚改 `except BaseException`；`prepare_project` 把 `SystemExit` 转成 `ValueError`。
+
+结果：RWKV 99 块（12 层×8+3）、Mamba 98（24×4+2）、Llama 201（22×9+3）；`test_arch_probe` 3/3；`test_project_flow` 17/17。
+
+尚未覆盖：**视觉塔仍是内建配方**（表只管文本塔）；表外架构仍走通用分组（会显式报“未登记”）。
+
+### 事故与修复（2026-11-29 晚）
+
+现象：页面启动报 `/p/topology.json HTTP 404`。
+
+根因不是浏览器，而是**当前工程被切到了一个没有拓扑的空壳**：在「新建」对话框里把 `mmproj-BF16.gguf`（视觉塔，arch=clip，没有层）当主模型选了，工程名默认取文件名，于是建出一个空工程并切了过去。同时 `_sync_slicer()` 在工程无拓扑时直接 return，`slice1.d.TOPO` 还停在上一个工程——就算此时点切片，也会拿 A 的拓扑去切 B 的权重。
+
+修复四条：
+1. `POST /api/project/new` 先读每个 GGUF 的 architecture，clip/vit 直接拒绝并提示“视觉塔请填到视觉塔一栏”。
+2. 新建事务化：`prepare_project` 失败则**删掉半成品目录、退回原工程**，不留空壳、不污染当前工程。
+3. `_sync_slicer()` 在无拓扑时**清空** `slice1.d.TOPO` 与 `FILES`；`/api/slice1/plan` 与 `/start` 前置检查，无拓扑直接 409。
+4. 启动默认工程改为「记住上次打开的」（`cache/last_project.txt`），其次「有块云的最近工程」，不再按修改时间盲猜。
+
+验证：mmproj 新建被拒且**不留目录**、当前工程不变；`/p/topology.json` 200（276013 字节）；`tests/test_project_flow.py` 17/17。
+
+另外发现：`zz-arch-rwkv` 工程里有 342 个真切片产物（约 33 MB），说明 RWKV 的一级切片实际跑通过一次。之前“切片没跑过 RWKV”的担心已被证伪一半（只验了能切，未验数值）。
+
+已知未做 / 待接：
+- 页面里切片后写工程需要“点在页面上切片”才能验；本轮验证的是 `ingest` 接口本身（用已有完整 job 回灌，761/369 一致）。
+- `status.total` 被 worker 写成 248320（token_embd 行数）的老 bug 仍在，会让任务标 `partial`。
+- 未保存工程仍走 localStorage，`cache/sessions/<uuid>/` 尚未接入（新建时直接落盘）。
+- 文件锁、外部修改检测、最近文件、`Ctrl+S` 快捷键未做。
 
 ## 待定
 

@@ -39,7 +39,41 @@ function layout() {
     groupWidths(width,items,gap).forEach((w,i)=>{add(items[i],[cursor+w/2,y,0],[w,h,depth]);cursor += w+gap;});
   }
   const headH = Math.max(1.4,2.5*sq);
-  add(blockById.embed,[0,-H/2-headH/2-1.2,0],[14,headH,depth*1.15]);
+  // 没有 ffn 槽位的架构（如 Mamba-1）只有左半边柱体（norm1 + mixer），
+  // 起止块如果仍按 x=0 居中，整个模型看起来就“歪”在左侧。
+  const hasFFN = topo.blocks.some(b => b.slot === "ffn");
+  const CX = hasFFN ? 0 : (RECIPE.norm1X + RECIPE.mixerStart + RECIPE.mixerWidth) / 2;
+  // 拓扑不是 Qwen 的四槽（未知架构走 generic 配方）时，不假设每层有几块：
+  // 行=层，列=该层内按 slot 名排序的块；无层的块（embedding / 输出）单独一行放下方。
+  if (!topo.blocks.some(b => b.slot === "mixer")) {
+    const byLayer = new Map(), ends = [];
+    for (const b of topo.blocks) {
+      if (Number.isInteger(b.layer)) {
+        if (!byLayer.has(b.layer)) byLayer.set(b.layer, []);
+        byLayer.get(b.layer).push(b);
+      } else ends.push(b);
+    }
+    const keys = [...byLayer.keys()].sort((a, b) => a - b);
+    const rows = Math.max(1, keys.length);
+    const cols = Math.max(1, ...keys.map(k => byLayer.get(k).length));
+    const gapX = .5, blockW = Math.min(4.5, (26 - gapX * (cols - 1)) / cols);
+    const gpitch = Math.max(.9, 18 / rows), gH = rows * gpitch;
+    keys.forEach((key, i) => {
+      const y = -gH / 2 + (i + .5) * gpitch;
+      const items = byLayer.get(key).slice().sort((a, b) => String(a.slot).localeCompare(String(b.slot)));
+      const width = items.length * blockW + Math.max(0, items.length - 1) * gapX;
+      items.forEach((b, j) => add(b, [-width / 2 + j * (blockW + gapX) + blockW / 2, y, 0],
+        [blockW, Math.min(1.1, gpitch * .66), depth]));
+    });
+    if (ends.length) {
+      const ew = Math.min(12, (26 - gapX * (ends.length - 1)) / ends.length);
+      const etotal = ends.length * ew + (ends.length - 1) * gapX;
+      ends.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+      ends.forEach((b, j) => add(b, [-etotal / 2 + j * (ew + gapX) + ew / 2, -gH / 2 - 2.4, 0], [ew, 1.3, depth]));
+    }
+    return finish(gH, gpitch);
+  }
+  add(blockById.embed,[CX,-H/2-headH/2-1.2,0],[14,headH,depth*1.15]);
   for (let i=0;i<c.n_layers;i++) {
     const y = -H/2+(i+.5)*pitch, items = topo.blocks.filter(b=>b.layer===i);
     add(items.find(b=>b.slot==="norm1"),[-10.2,y,0],[.65,h,depth*.6]);
@@ -47,8 +81,8 @@ function layout() {
     add(items.find(b=>b.slot==="norm2"),[-.55,y,0],[.65,h,depth*.6]);
     group(items.filter(b=>b.slot==="ffn"),RECIPE.ffnStart,RECIPE.ffnWidth,RECIPE.ffnGap,y);
   }
-  add(blockById.final_norm,[0,H/2+.85,0],[6.5,Math.max(.4,.6*sq),depth*.6]);
-  add(blockById.lm_head,[0,H/2+headH/2+1.8,0],[14,headH,depth*1.15]);
+  add(blockById.final_norm,[CX,H/2+.85,0],[6.5,Math.max(.4,.6*sq),depth*.6]);
+  add(blockById.lm_head,[CX,H/2+headH/2+1.8,0],[14,headH,depth*1.15]);
   if(topo.geometry_only.some(b=>b.id==="mtp")) add({id:"mtp",role:"mtp",label:"MTP · 权重未收录",tensors:[],params:0},
     [10.5,H/2+headH/2+1.8,0],[4.2,headH*.85,depth*.9],"mtp");
   if(P.vision&&c.vision_layers) {
@@ -62,11 +96,24 @@ function layout() {
     }
   }
   // 槽位尺度独立于间隙；实际外沿可内缩，不推动邻居或改层节距。
-  const slotBounds = new THREE.Box3(); solids.forEach(s=>{
-    const slotM=s.anchor.clone().multiply(new THREE.Matrix4().makeScale(...s.slot.size));
-    for(const x of [-.5,.5])for(const y of [-.5,.5])for(const z of [-.5,.5])slotBounds.expandByPoint(new THREE.Vector3(x,y,z).applyMatrix4(slotM));
-  });
-  return {solids,warns,H,pitch,bounds:boundsOf(solids),slotBounds,overlaps:[]};
+  // 抽成函数是因为通用排布分支要提前返回，两路必须用同一套收尾计算。
+  function finish(H, pitch) {
+    const slotBounds = new THREE.Box3(); solids.forEach(s=>{
+      const slotM=s.anchor.clone().multiply(new THREE.Matrix4().makeScale(...s.slot.size));
+      for(const x of [-.5,.5])for(const y of [-.5,.5])for(const z of [-.5,.5])slotBounds.expandByPoint(new THREE.Vector3(x,y,z).applyMatrix4(slotM));
+    });
+    return {solids,warns,H,pitch,bounds:boundsOf(solids),slotBounds,overlaps:[]};
+  }
+  // 专用配方只覆盖四槽与起止块。其余块（例如 RWKV 多出来的 token_embd_norm）
+  // 必须也拿到几何：model.bases 缺条目时，world() 会在 reading 'matrix' 上崩。
+  const placed = new Set(solids.map(s => s.id));
+  const rest = topo.blocks.filter(b => !placed.has(b.id));
+  if (rest.length) {
+    const row = Math.min(1.15, 16 / Math.max(1, rest.length));
+    rest.forEach((b, i) => add(b, [26, -8 + i * row, 0], [6.5, Math.min(1.0, row * .8), depth * .8]));
+    warns.push(rest.length + ' 个块不在四槽配方内，已排在右侧杂项列（' + rest.map(b => b.id).slice(0, 4).join('、') + '…）');
+  }
+  return finish(H, pitch);
 }
 
 /* ============================================================

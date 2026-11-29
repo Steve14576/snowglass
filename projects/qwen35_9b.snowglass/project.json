@@ -2,7 +2,7 @@
  "kind": "snowglass.project.v1",
  "name": "qwen35_9b",
  "created_at": "2026-11-29T19:40:20",
- "modified_at": "2026-11-29T19:44:49",
+ "modified_at": "2026-11-29T21:15:55",
  "models": [
   {
    "id": "m1",
@@ -43,7 +43,7 @@
     "m1"
    ],
    "slice": {
-    "level1": "none",
+    "level1": "ready",
     "level2": "none"
    }
   }

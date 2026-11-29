@@ -1,0 +1,17 @@
+{
+ "project": "zz-arch-llama",
+ "source_run": null,
+ "topology_sha256": "2f9a16416ab5efea70b468d8b09a63459379ca9150815e0a30fd99c34d91cfa0",
+ "manifest_sha256": "ecf08e2583cd000fa02cc768660dc73aad40ba515223c1e04661c3a33c17a29b",
+ "sources": {
+  "text": {
+   "path": "data/gguf/arch_probe/tinyllama-1.1b-chat-v1.0.Q2_K.gguf",
+   "path_kind": "project_relative",
+   "size": 483116416,
+   "mtime_ns": 1795953544184404900
+  }
+ },
+ "generated_by": "serve_editor.prepare_project",
+ "created_at": "2026-11-29T20:59:59",
+ "degrade": "未命中已知配方，按张量名前缀分组（块数与 Qwen 布局不同，属正常降级）"
+}

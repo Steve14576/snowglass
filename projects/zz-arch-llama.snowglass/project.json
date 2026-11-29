@@ -1,0 +1,54 @@
+{
+ "kind": "snowglass.project.v1",
+ "name": "zz-arch-llama",
+ "created_at": "2026-11-29T20:59:56",
+ "modified_at": "2026-11-29T20:59:56",
+ "models": [
+  {
+   "id": "m1",
+   "name": "tinyllama-1.1b-chat-v1.0.Q2_K",
+   "sources": {
+    "text": {
+     "path": "../../data/gguf/arch_probe/tinyllama-1.1b-chat-v1.0.Q2_K.gguf",
+     "path_kind": "project_relative",
+     "size": 483116416,
+     "mtime_ns": 1795953544184404900
+    }
+   },
+   "tray": "tray-1"
+  }
+ ],
+ "trays": [
+  {
+   "id": "tray-1",
+   "name": "盘 1",
+   "stock_mm": [
+    25,
+    25,
+    80
+   ],
+   "carvable_mm": [
+    20,
+    20,
+    75
+   ],
+   "safe_margin_mm": 2.5,
+   "models": [
+    "m1"
+   ],
+   "slice": {
+    "level1": "none",
+    "level2": "none"
+   }
+  }
+ ],
+ "search_roots": [
+  "data/gguf"
+ ],
+ "display_unit": "mm",
+ "document": {
+  "kind": "snowglass.ux-document.v1",
+  "nodes": [],
+  "view": {}
+ }
+}

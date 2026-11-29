@@ -236,6 +236,25 @@ def list_projects() -> list[dict]:
     return found
 
 
+LAST = ROOT / "cache" / "last_project.txt"
+
+
+def remember(project: "Project") -> None:
+    """记住最后一次打开的工程。重启后按它恢复，而不是按修改时间猜。"""
+    try:
+        LAST.parent.mkdir(parents=True, exist_ok=True)
+        LAST.write_text(project.name, encoding="utf-8")
+    except OSError:
+        pass
+
+
+def last_name() -> str | None:
+    try:
+        return LAST.read_text(encoding="utf-8").strip() or None
+    except OSError:
+        return None
+
+
 def list_models() -> list[dict]:
     found = []
     if MODELS.is_dir():

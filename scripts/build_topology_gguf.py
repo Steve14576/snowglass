@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from collections import defaultdict
 from pathlib import Path
 
@@ -128,7 +129,15 @@ class Builder:
         tensors = [t for t in (self.take(n, block_id) for n in names) if t]
         if not tensors:
             return
-        block = {"id": block_id, **kw, "tensors": tensors, "params": sum(t["params"] for t in tensors)}
+        # id 必须唯一：generic 配方按前缀聚合时，不同张量可能落到同一个 tag
+        # （RWKV 的 output_norm 就撞了两次）。重名会让前端按 id 建节点时互相覆盖，
+        # 表现成“块数对了但少几个几何”。
+        taken = {b["id"] for b in self.blocks}
+        unique, suffix = block_id, 2
+        while unique in taken:
+            unique = f"{block_id}_{suffix}"
+            suffix += 1
+        block = {"id": unique, **kw, "tensors": tensors, "params": sum(t["params"] for t in tensors)}
         self.blocks.append(block)
 
     def uncovered(self) -> list[str]:
@@ -156,53 +165,9 @@ def is_linear_layer(roles: dict[str, str]) -> bool:
 
 # ---------------------------------------------------------------- profiles
 
-def profile_qwen35_text(builder: Builder, layers: dict[int, dict[str, str]]) -> list[dict]:
-    """复刻 build_topology_qwen35.py 的文本八块切分，用于等价验收。"""
-    declared = []
-    builder.add("embed", ["token_embd.weight"], group="end", slot="embed", role="embed",
-                label="Token Embedding", fold=FOLD_ASPECT)
-    for i in sorted(layers):
-        roles = layers[i]
-        p = f"blk.{i}."
-        tag = f"L{i:02d}"
-        full = not is_linear_layer(roles)
-        declared.append({"index": i, "kind": "full" if full else "gdn",
-                         "type": "full_attention" if full else "linear_attention"})
-        builder.add(f"{tag}.attn_norm", [p + "attn_norm.weight"], layer=i, slot="norm1", role="norm",
-                    label="Input RMSNorm", fold=FOLD_1D)
-        if full:
-            # 注意：旧脚本按 HF config 的 attn_output_gate 判 Q 是否带门控；这里按张量事实判，
-            # 因此标签可能与旧结果不同，差异会在比对里如实列出。
-            gated = any(r.startswith("attn_gate") for r in roles)
-            groups = [
-                ([p + "attn_q.weight", p + "attn_q_norm.weight"], "Q / Gate" if gated else "Q", "attn_q"),
-                ([p + "attn_k.weight", p + "attn_v.weight", p + "attn_k_norm.weight"], "K / V", "attn_k"),
-                ([p + "attn_output.weight"], "输出投影", "attn_o"),
-            ]
-        else:
-            groups = [
-                ([p + "attn_qkv.weight"], "输入投影 q / k / v", "gdn_q"),
-                ([p + "attn_gate.weight", p + "ssm_alpha.weight", p + "ssm_beta.weight",
-                  p + "ssm_conv1d.weight", p + "ssm_a", p + "ssm_dt.bias", p + "ssm_norm.weight"],
-                 "门控 / Conv / 递推控制", "gdn_ctrl"),
-                ([p + "ssm_out.weight"], "输出投影", "gdn_out"),
-            ]
-        for j, (names, label, role) in enumerate(groups):
-            builder.add(f"{tag}.mix{j}", names, layer=i, slot="mixer", order=j, role=role,
-                        label=("Full Attention · " if full else "Gated DeltaNet · ") + label,
-                        fold=FOLD_PER_TENSOR)
-        builder.add(f"{tag}.post_norm", [p + "post_attention_norm.weight"], layer=i, slot="norm2", role="norm",
-                    label="Post RMSNorm", fold=FOLD_1D)
-        for j, part in enumerate(("gate", "up", "down")):
-            builder.add(f"{tag}.{part}", [p + f"ffn_{part}.weight"], layer=i, slot="ffn", order=j,
-                        role="mlp_" + part, label="MLP · " + part, fold=FOLD_ASPECT)
-    builder.add("final_norm", ["output_norm.weight"], group="end", slot="final_norm", role="norm",
-                label="Final RMSNorm", fold=FOLD_1D)
-    # 是否共享词表：GGUF 里若没有 output.weight 就是绑定词表，不单独立块。
-    if "output.weight" in (builder.tensors.items if builder.tensors else {}):
-        builder.add("lm_head", ["output.weight"], group="end", slot="lm_head", role="lm_head",
-                    label="LM Head", fold=FOLD_ASPECT)
-    return declared
+# qwen35 的文本配方已迁到 ARCH_SPECS["qwen35"]。这里不再保留任何按架构分叉的代码：
+# 文本一律走“查表 → 表外 generic”，
+# 视觉塔目前仍是两个内建配方（ARCH_SPECS 尚未覆盖视觉塔）。
 
 
 def profile_qwen35_vision(builder: Builder, layers: dict[int, dict[str, str]]) -> None:
@@ -226,41 +191,141 @@ def profile_qwen35_vision(builder: Builder, layers: dict[int, dict[str, str]]) -
                 label="视觉投影器（2×2 合并 → 4096）", fold=FOLD_ASPECT)
 
 
-def prefix_group(role: str) -> str:
-    """通用分组：只按名字前缀归组，不查任何白名单。认不出就归 other，仍然显示。
+LABELS = {
+    ("mixer", "decay"): "衰减 / 更新",
+    ("mixer", "rkv"): "R/K/V 投影",
+    ("mixer", "gate"): "门控",
+    ("mixer", "attn"): "注意力",
+    ("mixer", "q"): "Q 投影",
+    ("mixer", "k"): "K 投影",
+    ("mixer", "v"): "V 投影",
+    ("mixer", "o"): "输出投影",
+    ("mixer", "in"): "输入投影",
+    ("mixer", "ssm"): "SSM / Conv",
+    ("mixer", "out"): "输出投影",
+    ("mixer", "time"): "混合器",
+    ("ffn", "gate"): "上投影 · Gate",
+    ("ffn", "up"): "上投影 · Up",
+    ("ffn", "down"): "下投影 · Down",
+    ("ffn", "key"): "ChannelMix · Key",
+    ("ffn", "value"): "ChannelMix · Value",
+    ("ffn", "ffn"): "前馈",
+    ("norm1", "norm1"): "输入 Norm",
+    ("norm1", "norm"): "Norm",
+    ("norm2", "norm2"): "后置 Norm",
+}
 
-    norm 先判：attn_norm / post_attention_norm / ssm_norm / ln1 都应归归一化，
-    而不是被 attn / ssm 前缀抢走。
+# 槽内排序：layout 的 group() 按 order 从小到大从左到右排。
+ORDER = {"norm1": 0, "in": 1, "q": 1, "decay": 1, "key": 1, "gate": 1,
+         "ssm": 2, "k": 2, "rkv": 2, "up": 2, "time": 2,
+         "v": 3, "ffn": 3, "o": 4, "out": 4, "down": 4, "value": 5, "other": 9}
+
+
+def classify(role: str) -> tuple[str, str]:
+    """把张量名映射到（槽位, 组名）。
+
+    槽位只有 norm1 / mixer / norm2 / ffn / other 五种，与 layout.js 的专用配方对齐；
+    组名决定同槽内拆几块（TimeMix 拆成 rkv / decay / gate，ChannelMix 拆成 key / value）。
+    旧版只按首段前缀分组，`channel_mix` 和 `time_mix` 都被归成 other，
+    24 个张量堆成一块，看上去就像模型“缺了一大块”。
     """
-    base = strip_suffix(role)
-    if base.endswith("norm") or base.startswith("ln"):
-        return "norm"
-    head = base.split("_")[0]
-    if head in ("attn", "ssm", "ffn", "mlp", "conv", "rope"):
-        return head
-    return "other"
+    base = strip_suffix(role).lower()
+    # norm 先判：第 2 个 norm 必须归 norm2，否则会被 attn 前缀抢走
+    if re.search(r"(attn_norm_2|post_attention_norm|ffn_norm|pre_ffn_norm|ln_?2\b|norm_2$)", base):
+        return "norm2", "norm2"
+    if re.search(r"(attn_norm|input_layernorm|attention_norm|ln_?1\b)", base):
+        return "norm1", "norm1"
+    if "norm" in base or base.startswith("ln"):
+        return "norm1", "norm"
+    # FFN 类：channel_mix 是 RWKV 的前馈，不是混合器
+    if "channel_mix" in base:
+        if "key" in base:
+            return "ffn", "key"
+        if "value" in base:
+            return "ffn", "value"
+        return "ffn", "ffn"
+    if re.search(r"(ffn|mlp|feed_forward)", base):
+        if "gate" in base:
+            return "ffn", "gate"
+        if re.search(r"(up|proj_up)", base):
+            return "ffn", "up"
+        if re.search(r"(down|proj_down)", base):
+            return "ffn", "down"
+        return "ffn", "ffn"
+    # 混合器类
+    if "time_mix" in base:
+        if re.search(r"time_mix_(a\d|w|decay)", base):
+            return "mixer", "decay"
+        if re.search(r"time_mix_(k|v|r)", base):
+            return "mixer", "rkv"
+        if re.search(r"time_mix_(g|gk|gv|xg)", base):
+            return "mixer", "gate"
+        return "mixer", "time"
+    if re.search(r"(ssm_in|ssm_x\b|in_proj)", base):
+        return "mixer", "in"
+    if re.search(r"(ssm_out|out_proj)", base):
+        return "mixer", "out"
+    if re.search(r"(ssm|conv1d|conv\.|mamba)", base):
+        return "mixer", "ssm"
+    # 注意力：qkv 合一块，q/k/v/o 分开，否则一块里堆四个矩阵
+    if re.search(r"(attn_qkv|qkv)", base):
+        return "mixer", "o"
+    if re.search(r"(attn_q\b|q_proj|wq\b|\.q\.)", base):
+        return "mixer", "q"
+    if re.search(r"(attn_k\b|k_proj|wk\b|\.k\.)", base):
+        return "mixer", "k"
+    if re.search(r"(attn_v\b|v_proj|wv\b|\.v\.)", base):
+        return "mixer", "v"
+    if re.search(r"(attn_output|o_proj|wo\b|\.o\.)", base):
+        return "mixer", "o"
+    if re.search(r"(attn|attention)", base):
+        return "mixer", "attn"
+    return "other", "other"
 
 
 def profile_generic_text(builder: Builder, layers: dict[int, dict[str, str]]) -> list[dict]:
-    """通用切分：每层按角色前缀聚合，不做任何"应该有几个投影"的假设。"""
+    """通用切分：映射到与 layout 相同的四槽，槽内再分子组。
+
+    这样 normalize / mixer / ffn 的位置和 Qwen 配方一致，前端不用走“网格排布”兜底，
+    也不会因为一堆张量丢掉语义而看起来“缺块”。
+    """
     declared = []
     for i in sorted(layers):
         roles = layers[i]
         kind = "gdn" if is_linear_layer(roles) else "full"
         declared.append({"index": i, "kind": kind, "type": "linear_attention" if kind == "gdn" else "full_attention"})
-        buckets: dict[str, list[str]] = defaultdict(list)
+        buckets: dict[tuple[str, str], list[str]] = defaultdict(list)
         for role, name in roles.items():
-            buckets[prefix_group(role)].append(name)
-        for group in sorted(buckets):
-            builder.add(f"L{i:02d}.{group}", sorted(buckets[group]), layer=i, slot=group,
-                        role=group, label=group, fold=FOLD_PER_TENSOR)
-    # 无层张量：照标签直接成块，不与层混淆。
+            buckets[classify(role)].append(name)
+        for (slot, group), names in sorted(buckets.items()):
+            builder.add(f"L{i:02d}.{slot}.{group}", sorted(names), layer=i, slot=slot,
+                        order=ORDER.get(group, 9), role=slot,
+                        label=LABELS.get((slot, group), group), fold=FOLD_PER_TENSOR)
+    # 无层张量：先按“名子”合并 weight/bias，再识别 embedding / 最终 norm / lm_head。
+    # GGUF 里是 `token_embd`（缩写），不是 `embed`，所以正则必须包含 `embd`。
+    groups: dict[str, list[str]] = defaultdict(list)
     for name in sorted(builder.tensors.items if builder.tensors else {}):
         _, layer, role = split_name(name)
-        if layer is None:
-            tag = strip_suffix(role).replace(".", "_")
-            builder.add("top." + tag, [name], group="end", slot=tag, role=tag, label=tag,
-                        fold=FOLD_ASPECT)
+        if layer is not None:
+            continue
+        tag = strip_suffix(role).replace(".", "_").lower()
+        # embedding 后的 norm 并进 embedding。不合并的话它会成为流落在外的孤立块
+        # （RWKV 的 token_embd_norm 就是这样跑到右边杂项列的）。
+        if re.search(r"^token_embd(_norm)?$|^tok_embeddings?(_norm)?$", tag):
+            tag = "token_embd"
+        groups[tag].append(name)
+    taken = {"embed", "final_norm", "lm_head"}
+    for tag, names in groups.items():
+        if re.search(r"(token_embd|embd|embed|wte|word_embeddings)", tag) and "embed" in taken:
+            block_id, slot, label = "embed", "embed", "Token Embedding"
+        elif re.search(r"(lm_head|^output$)", tag) and "lm_head" in taken:
+            block_id, slot, label = "lm_head", "lm_head", "LM Head"
+        elif re.search(r"(output_norm|final_norm|token_embd_norm|^norm$|ln_f)", tag) and "final_norm" in taken:
+            block_id, slot, label = "final_norm", "final_norm", "Final Norm"
+        else:
+            block_id, slot, label = "top." + tag, tag, tag
+        taken.discard(block_id)
+        builder.add(block_id, sorted(names), group="end", slot=slot, role=slot, label=label, fold=FOLD_ASPECT)
     return declared
 
 
@@ -269,7 +334,8 @@ def profile_generic_vision(builder: Builder, layers: dict[int, dict[str, str]]) 
     for i in sorted(layers):
         buckets: dict[str, list[str]] = defaultdict(list)
         for role, name in layers[i].items():
-            buckets[prefix_group(role)].append(name)
+            slot, group = classify(role)
+            buckets[group].append(name)
         for group in sorted(buckets):
             builder.add(f"V{i:02d}.{group}", sorted(buckets[group]), vlayer=i, slot="v_" + group,
                         role="v_" + group, label="vision · " + group, fold=FOLD_PER_TENSOR)
@@ -282,10 +348,243 @@ def profile_generic_vision(builder: Builder, layers: dict[int, dict[str, str]]) 
                         role=slot, label="vision · " + tag, fold=FOLD_ASPECT)
 
 
-PROFILES = {
-    "qwen35": (profile_qwen35_text, profile_qwen35_vision),
-    "generic": (profile_generic_text, profile_generic_vision),
+# 视觉塔：目前仍是内建配方（ARCH_SPECS 只管文本塔）。
+VISION_PROFILES = {
+    "qwen35": profile_qwen35_vision,
+    "generic": profile_generic_vision,
 }
+
+
+# ---------------------------------------------------------------- 架构表
+#
+# 这里是唯一写“张量名 → 功能位置”的地方。执行器对所有架构是同一段代码：
+#   查表 → 按槽位/子组取张量 → 记录依据 → 表外降级
+# 加新架构 = 加一条数据，不改代码；表里没有的架构走 generic 并显式报告。
+#
+# 每条的字段：
+#   id     块 id 后缀（会拼成 L{i:02d}.{id}）
+#   slot   norm1 / mixer / norm2 / ffn / embed / final_norm / lm_head
+#   role   语义角色，写进块里供前端与切片分派使用
+#   label   显示名；label_gated 是“该层带门控张量时”的替代文案
+#   fold   张量内部折叠方式（aspect / 1d / per_tensor）
+#   names  角色名正则，顺序即块内张量顺序
+
+FOLDS = {"aspect": FOLD_ASPECT, "1d": FOLD_1D, "per_tensor": FOLD_PER_TENSOR}
+
+ARCH_SPECS: dict[str, dict] = {
+    "qwen35": {
+        "ends": {
+            "embed": {"id": "embed", "slot": "embed", "role": "embed", "fold": "aspect",
+                      "label": "Token Embedding", "names": [r"^token_embd\.weight$"]},
+            "final_norm": {"id": "final_norm", "slot": "final_norm", "role": "norm", "fold": "1d",
+                           "label": "Final RMSNorm", "names": [r"^output_norm\.weight$"]},
+            "lm_head": {"id": "lm_head", "slot": "lm_head", "role": "lm_head", "fold": "aspect",
+                        "label": "LM Head", "names": [r"^output\.weight$"]},
+        },
+        "norm1": {"id": "attn_norm", "label": "Input RMSNorm", "fold": "1d",
+                  "names": [r"^attn_norm\.weight$"]},
+        "norm2": {"id": "post_norm", "label": "Post RMSNorm", "fold": "1d",
+                  "names": [r"^post_attention_norm\.weight$"]},
+        "mixer": {
+            "full": [
+                {"id": "mix0", "role": "attn_q", "fold": "per_tensor",
+                 "label": "Full Attention · Q", "label_gated": "Full Attention · Q / Gate",
+                 "names": [r"^attn_q\.weight$", r"^attn_q_norm\.weight$"]},
+                {"id": "mix1", "role": "attn_k", "fold": "per_tensor",
+                 "label": "Full Attention · K / V",
+                 "names": [r"^attn_k\.weight$", r"^attn_v\.weight$", r"^attn_k_norm\.weight$"]},
+                {"id": "mix2", "role": "attn_o", "fold": "per_tensor",
+                 "label": "Full Attention · 输出投影",
+                 "names": [r"^attn_output\.weight$"]},
+            ],
+            "gdn": [
+                {"id": "mix0", "role": "gdn_q", "fold": "per_tensor",
+                 "label": "Gated DeltaNet · 输入投影 q / k / v",
+                 "names": [r"^attn_qkv\.weight$"]},
+                {"id": "mix1", "role": "gdn_ctrl", "fold": "per_tensor",
+                 "label": "Gated DeltaNet · 门控 / Conv / 递推控制",
+                 "names": [r"^attn_gate\.weight$", r"^ssm_alpha\.weight$", r"^ssm_beta\.weight$",
+                           r"^ssm_conv1d\.weight$", r"^ssm_a$", r"^ssm_dt\.bias$", r"^ssm_norm\.weight$"]},
+                {"id": "mix2", "role": "gdn_out", "fold": "per_tensor",
+                 "label": "Gated DeltaNet · 输出投影",
+                 "names": [r"^ssm_out\.weight$"]},
+            ],
+        },
+        "ffn": [
+            {"id": "gate", "role": "mlp_gate", "fold": "aspect", "label": "MLP · gate",
+             "names": [r"^ffn_gate\.weight$"]},
+            {"id": "up", "role": "mlp_up", "fold": "aspect", "label": "MLP · up",
+             "names": [r"^ffn_up\.weight$"]},
+            {"id": "down", "role": "mlp_down", "fold": "aspect", "label": "MLP · down",
+             "names": [r"^ffn_down\.weight$"]},
+        ],
+    },
+
+    # RWKV-7：TimeMix（代替 attention）+ ChannelMix（代替 FFN）。
+    # 衰减/门控的子组直接对应 GGUF 里的 attention.decay_lora_rank 等字段。
+    "rwkv7": {
+        "ends": {
+            "embed": {"id": "embed", "slot": "embed", "role": "embed", "fold": "aspect",
+                      "label": "Token Embedding",
+                      "names": [r"^token_embd\.weight$", r"^token_embd_norm\.weight$", r"^token_embd_norm\.bias$"]},
+            "final_norm": {"id": "final_norm", "slot": "final_norm", "role": "norm", "fold": "1d",
+                           "label": "Final Norm", "names": [r"^output_norm\.weight$", r"^output_norm\.bias$"]},
+            "lm_head": {"id": "lm_head", "slot": "lm_head", "role": "lm_head", "fold": "aspect",
+                        "label": "LM Head", "names": [r"^output\.weight$"]},
+        },
+        "norm1": {"id": "norm1", "label": "Pre Norm", "fold": "1d",
+                  "names": [r"^attn_norm\.weight$", r"^attn_norm\.bias$"]},
+        "norm2": {"id": "norm2", "label": "Post Norm", "fold": "1d",
+                  "names": [r"^attn_norm_2\.weight$", r"^attn_norm_2\.bias$"]},
+        "mixer": {
+            "full": [
+                {"id": "mixer.rkv", "role": "time_rkv", "fold": "per_tensor", "label": "TimeMix · R/K/V 投影",
+                 "names": [r"^time_mix_(key|value|receptance)\.weight$", r"^time_mix_(k_a|k_k|v\d|r_k)\.weight$"]},
+                {"id": "mixer.decay", "role": "time_decay", "fold": "per_tensor", "label": "TimeMix · 衰减 / 更新",
+                 "names": [r"^time_mix_(a\d|w\d)\.weight$"]},
+                {"id": "mixer.gate", "role": "time_gate", "fold": "per_tensor", "label": "TimeMix · 门控 / 内层 Norm",
+                 "names": [r"^time_mix_(g\d|lerp_fused)\.weight$", r"^time_mix_ln\.(weight|bias)$"]},
+                {"id": "mixer.out", "role": "time_out", "fold": "per_tensor", "label": "TimeMix · 输出投影",
+                 "names": [r"^time_mix_output\.weight$"]},
+            ],
+        },
+        "ffn": [
+            {"id": "key", "role": "channel_key", "fold": "aspect", "label": "ChannelMix · Key",
+             "names": [r"^channel_mix_key\.weight$", r"^channel_mix_lerp_k\.weight$"]},
+            {"id": "value", "role": "channel_value", "fold": "aspect", "label": "ChannelMix · Value",
+             "names": [r"^channel_mix_value\.weight$"]},
+        ],
+    },
+
+    # Mamba-1：每层只有 SSM mixer，没有 FFN。
+    "mamba": {
+        "ends": {
+            "embed": {"id": "embed", "slot": "embed", "role": "embed", "fold": "aspect",
+                      "label": "Token Embedding", "names": [r"^token_embd\.weight$"]},
+            "final_norm": {"id": "final_norm", "slot": "final_norm", "role": "norm", "fold": "1d",
+                           "label": "Final Norm", "names": [r"^output_norm\.weight$"]},
+            "lm_head": {"id": "lm_head", "slot": "lm_head", "role": "lm_head", "fold": "aspect",
+                        "label": "LM Head", "names": [r"^output\.weight$"]},
+        },
+        "norm1": {"id": "norm1", "label": "Pre Norm", "fold": "1d", "names": [r"^attn_norm\.weight$"]},
+        "mixer": {
+            "full": [
+                {"id": "mixer.in", "role": "ssm_in", "fold": "per_tensor", "label": "Mamba · 输入投影",
+                 "names": [r"^ssm_in\.weight$"]},
+                {"id": "mixer.ssm", "role": "ssm_core", "fold": "per_tensor", "label": "Mamba · Conv + SSM",
+                 "names": [r"^ssm_conv1d\.(weight|bias)$", r"^ssm_x\.weight$", r"^ssm_dt\.(weight|bias)$",
+                           r"^ssm_a$", r"^ssm_d$"]},
+                {"id": "mixer.out", "role": "ssm_out", "fold": "per_tensor", "label": "Mamba · 输出投影",
+                 "names": [r"^ssm_out\.weight$"]},
+            ],
+        },
+    },
+
+    # Llama 类（含 TinyLlama / Qwen 非 3.5 系列）：标准 attention + SwiGLU FFN。
+    "llama": {
+        "ends": {
+            "embed": {"id": "embed", "slot": "embed", "role": "embed", "fold": "aspect",
+                      "label": "Token Embedding", "names": [r"^token_embd\.weight$"]},
+            "final_norm": {"id": "final_norm", "slot": "final_norm", "role": "norm", "fold": "1d",
+                           "label": "Final Norm", "names": [r"^output_norm\.weight$"]},
+            "lm_head": {"id": "lm_head", "slot": "lm_head", "role": "lm_head", "fold": "aspect",
+                        "label": "LM Head", "names": [r"^output\.weight$"]},
+        },
+        "norm1": {"id": "attn_norm", "label": "Input Norm", "fold": "1d", "names": [r"^attn_norm\.weight$"]},
+        "norm2": {"id": "ffn_norm", "label": "Post Norm", "fold": "1d", "names": [r"^ffn_norm\.weight$"]},
+        "mixer": {
+            "full": [
+                {"id": "mixer.q", "role": "attn_q", "fold": "aspect", "label": "Attention · Q",
+                 "names": [r"^attn_q\.weight$"]},
+                {"id": "mixer.k", "role": "attn_k", "fold": "aspect", "label": "Attention · K",
+                 "names": [r"^attn_k\.weight$"]},
+                {"id": "mixer.v", "role": "attn_v", "fold": "aspect", "label": "Attention · V",
+                 "names": [r"^attn_v\.weight$"]},
+                {"id": "mixer.o", "role": "attn_o", "fold": "aspect", "label": "Attention · 输出投影",
+                 "names": [r"^attn_output\.weight$"]},
+            ],
+        },
+        "ffn": [
+            {"id": "gate", "role": "mlp_gate", "fold": "aspect", "label": "MLP · gate",
+             "names": [r"^ffn_gate\.weight$"]},
+            {"id": "up", "role": "mlp_up", "fold": "aspect", "label": "MLP · up",
+             "names": [r"^ffn_up\.weight$"]},
+            {"id": "down", "role": "mlp_down", "fold": "aspect", "label": "MLP · down",
+             "names": [r"^ffn_down\.weight$"]},
+        ],
+    },
+}
+
+
+def pick(roles: dict[str, str], patterns: list[str]) -> list[str]:
+    """按名字模式取张量。外层遍历 patterns，保证块内张量顺序由表决定。"""
+    out: list[str] = []
+    for pattern in patterns:
+        for role, name in roles.items():
+            if name not in out and re.search(pattern, role):
+                out.append(name)
+    return out
+
+
+def build_from_spec(builder: Builder, layers: dict[int, dict[str, str]], spec: dict) -> list[dict]:
+    """按架构表生成块。不判断架构，不写任何“某个模型应该怎样”的知识。"""
+    declared = []
+    loose = {}
+    for name in (builder.tensors.items if builder.tensors else {}):
+        tower, layer, role = split_name(name)
+        if layer is None:
+            loose[role] = name
+    # 起止块顺序：embedding → 各层 → final_norm → lm_head
+    for key in ("embed",):
+        item = spec.get("ends", {}).get(key)
+        if item:
+            names = pick(loose, item["names"])
+            if names:
+                builder.add(item["id"], names, group="end", slot=item["slot"], role=item["role"],
+                            label=item["label"], fold=FOLDS[item["fold"]])
+    for i in sorted(layers):
+        roles = layers[i]
+        gated = any(r.startswith("attn_gate") for r in roles)
+        # 层类型：表里有 gdn 分支才需要区分 full/gdn（混合注意力架构）；
+        # 纯 SSM（如 Mamba）只有一个分支，不能被 is_linear_layer 误判成 gdn。
+        mixer_spec = spec.get("mixer", {})
+        full = not is_linear_layer(roles) or "gdn" not in mixer_spec
+        declared.append({"index": i, "kind": "full" if full else "gdn",
+                         "type": "full_attention" if full else "linear_attention"})
+        tag = f"L{i:02d}"
+        norm1 = spec.get("norm1")
+        if norm1:
+            names = pick(roles, norm1["names"])
+            if names:
+                builder.add(f"{tag}.{norm1['id']}", names, layer=i, slot="norm1", role="norm",
+                            label=norm1["label"], fold=FOLDS[norm1["fold"]])
+        branch = spec.get("mixer", {}).get("gdn" if not full else "full", [])
+        for j, item in enumerate(branch):
+            names = pick(roles, item["names"])
+            if not names:
+                continue
+            label = item.get("label_gated") if (gated and item.get("label_gated")) else item["label"]
+            builder.add(f"{tag}.{item['id']}", names, layer=i, slot="mixer", order=j,
+                        role=item["role"], label=label, fold=FOLDS[item["fold"]])
+        norm2 = spec.get("norm2")
+        if norm2:
+            names = pick(roles, norm2["names"])
+            if names:
+                builder.add(f"{tag}.{norm2['id']}", names, layer=i, slot="norm2", role="norm",
+                            label=norm2["label"], fold=FOLDS[norm2["fold"]])
+        for j, item in enumerate(spec.get("ffn", [])):
+            names = pick(roles, item["names"])
+            if names:
+                builder.add(f"{tag}.{item['id']}", names, layer=i, slot="ffn", order=j,
+                            role=item["role"], label=item["label"], fold=FOLDS[item["fold"]])
+    for key in ("final_norm", "lm_head"):
+        item = spec.get("ends", {}).get(key)
+        if item:
+            names = pick(loose, item["names"])
+            if names:
+                builder.add(item["id"], names, group="end", slot=item["slot"], role=item["role"],
+                            label=item["label"], fold=FOLDS[item["fold"]])
+    return declared
 
 
 # ---------------------------------------------------------------- assemble
@@ -321,6 +620,12 @@ def check(builder: Builder, label: str) -> list[str]:
         problems.append(f"{label}: {len(uncovered)} 个张量未被吸收，例如 {uncovered[:5]}")
     if builder.missing:
         problems.append(f"{label}: {len(builder.missing)} 个声明的张量在文件里不存在，例如 {builder.missing[:5]}")
+    # id 重复会让前端的节点 Map 互相覆盖：块数对得上，但几何会少几个。
+    seen = set()
+    for block in builder.blocks:
+        if block["id"] in seen:
+            problems.append(f"{label}: 块 id 重复 {block['id']}")
+        seen.add(block["id"])
     for block in builder.blocks:
         expected = sum(t["params"] for t in block["tensors"])
         if block["params"] != expected:
@@ -331,11 +636,14 @@ def check(builder: Builder, label: str) -> list[str]:
 def build(args) -> dict:
     text = TensorSet(args.gguf, "text")
     vision = TensorSet(args.mmproj, "vision") if args.mmproj and args.mmproj.exists() else None
-    build_text, build_vision = PROFILES[args.profile]
+    build_vision = VISION_PROFILES.get(args.profile, profile_generic_vision)
 
     text_layers, _ = layer_index(text)
     bt = Builder(text)
-    declared = build_text(bt, text_layers)
+    # 文本塔：有架构表就走表（与本机传的 profile 无关，避免“后台偷偷用另一套配方”）；
+    # 表外的架构才回落到通用零解释分组。
+    table = ARCH_SPECS.get(text.arch or "")
+    declared = build_from_spec(bt, text_layers, table) if table else profile_generic_text(bt, text_layers)
 
     v_layers: dict[int, dict[str, str]] = {}
     bv = Builder(vision)
@@ -424,7 +732,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="只读 GGUF 生成拓扑，可选的与现有拓扑等价比对")
     ap.add_argument("--gguf", type=Path, default=ROOT / "data" / "gguf" / "Qwen3.5-9B-Q4_K_M.gguf")
     ap.add_argument("--mmproj", type=Path, default=ROOT / "data" / "gguf" / "mmproj-BF16.gguf")
-    ap.add_argument("--profile", choices=sorted(PROFILES), default="qwen35")
+    ap.add_argument("--profile", choices=sorted(VISION_PROFILES), default="qwen35")
     ap.add_argument("--output", type=Path, default=ROOT / "out" / "topology_gguf.json")
     ap.add_argument("--compare", type=Path, default=None)
     args = ap.parse_args()

@@ -278,8 +278,9 @@
     $('report-toggle').onclick=()=>{$('report').hidden=!$('report').hidden;renderReport();};$('focus-toggle').onclick=()=>{document.body.classList.toggle('focus');scene.resize();};
         // ---- 文件操作：保存写工程目录，不再下载 JSON；切换工程整页重载 ----
         function prepareNewDialog(){
-          const rows=project.models||[];
-          $('new-model').innerHTML=rows.length?rows.map(m=>`<option value="${m.path}">${m.name} · ${(m.size/1e9).toFixed(2)} GB</option>`).join(''):'<option value="">（data/gguf 里没有 .gguf 文件）</option>';
+          // 视觉塔 mmproj 不是主模型（arch=clip，没有层），选错会建出空壳工程。
+          const rows=(project.models||[]).filter(m=>!/mmproj|clip/i.test(m.name||''));
+          $('new-model').innerHTML=rows.length?rows.map(m=>`<option value="${m.path}">${m.name} · ${(m.size/1e9).toFixed(2)} GB</option>`).join(''):'<option value="">（data/gguf 里没有可用的主模型）</option>';
           $('new-name').value=rows[0]?rows[0].name.replace(/\.gguf$/i,''):'';
           const note=$('new-note');note.textContent='';note.classList.remove('error');
           syncNewRows();

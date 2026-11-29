@@ -44,6 +44,7 @@ class ProjectState:
             project = pj.open_project(name_or_path)
             self.project = project
             self._sync_slicer()
+            pj.remember(project)
             return project
 
     def create(self, name, ggufs, mmproj=None):
@@ -51,12 +52,20 @@ class ProjectState:
             project = pj.create(name, ggufs, mmproj)
             self.project = project
             self._sync_slicer()
+            pj.remember(project)
             return project
 
     def adopt(self, project):
         with self.lock:
             self.project = project
             self._sync_slicer()
+
+    def discard(self, project):
+        """新建失败时删掉半成品目录。只用于刚创建、用户尚未使用的工程。"""
+        with self.lock:
+            if project is not None and project.dir.is_dir():
+                import shutil
+                shutil.rmtree(project.dir, ignore_errors=True)
 
     def save(self, document=None, extra=None):
         with self.lock:
@@ -71,6 +80,7 @@ class ProjectState:
             project = pj.save_as(self.project, name, document)
             self.project = project
             self._sync_slicer()
+            pj.remember(project)
             return project
 
     def _sync_slicer(self):
@@ -80,6 +90,11 @@ class ProjectState:
             return
         topo = project.dir / 'topology.json'
         if not topo.is_file():
+            # 没有拓扑的工程不能切片。必须清掉指向：否则会沿用上一个工程的拓扑，
+            # 拿 A 的拓扑去切 B 的权重（当场就发生过一次）。
+            os.environ.pop('SNOWGLASS_TOPO', None)
+            slice1.d.TOPO = None
+            slice1.d.FILES = {}
             return
         roots = project.doc.get('search_roots') or []
         files = {}
@@ -116,7 +131,12 @@ def prepare_project(project):
     mmproj = pj.locate(vision, project.dir, roots) if vision else None
     arch = rm.read_arch(gguf)
     profile = rm.KNOWN_PROFILES.get(arch or '', 'generic')
-    topo = rm.make_topology(gguf, mmproj, profile)
+    try:
+        topo = rm.make_topology(gguf, mmproj, profile)
+    except SystemExit as e:
+        # build_topology_gguf 用 SystemExit 报告断言失败（CLI 需要非零退出码）；
+        # 在服务里必须转成普通异常，否则连接会被直接断开、客户端看不到原因。
+        raise ValueError(str(e).replace('断言失败，不写文件：', '拓扑生成失败：').strip()) from None
     topo_path = project.dir / 'topology.json'
     topo_path.write_text(json.dumps(topo, ensure_ascii=False, indent=1), encoding='utf-8')
     topology_sha = rm.sha(topo_path)
@@ -469,11 +489,25 @@ class Handler(SimpleHTTPRequestHandler):
                 for item in paths:
                     if not item.is_file():
                         raise FileNotFoundError('找不到 GGUF：' + str(item))
+                # 主模型必须是带层元数据的文本模型；mmproj（arch=clip）放错列会建出空壳工程。
+                import run_model as probe
+                for item in paths:
+                    arch = probe.read_arch(item)
+                    if not arch or arch in ('clip', 'vit'):
+                        raise ValueError(f'{item.name} 不是可切片的主模型（architecture={arch}）；视觉塔 mmproj 请填到「视觉塔」一栏')
                 mmproj = Path(request['mmproj']) if request.get('mmproj') else None
                 if mmproj is not None and not mmproj.is_file():
                     raise FileNotFoundError('找不到 mmproj：' + str(mmproj))
+                previous = self.state.project
                 project = self.state.create(request.get('name') or '未命名', paths, mmproj)
-                info = prepare_project(project)
+                try:
+                    info = prepare_project(project)
+                except BaseException:
+                    # 建到一半失败：退回原工程并删掉半成品。用 BaseException 而不是 Exception，
+                    # 因为拓扑断言失败报的是 SystemExit，否则会留下半成品目录。
+                    self.state.adopt(previous)
+                    self.state.discard(project)
+                    raise
                 self.state._sync_slicer()
                 self.send_json({**pj.status(project), 'prepared': info}, 201)
             elif path == '/api/project/open':
@@ -491,10 +525,14 @@ class Handler(SimpleHTTPRequestHandler):
             elif path == '/api/models/fetch':
                 self.send_json(self.downloads.start(request.get('repo'), request.get('file')), 202)
             elif path == '/api/slice1/plan':
+                if self.state.project is None or slice1.d.TOPO is None:
+                    raise RuntimeError('当前工程还没有拓扑（或未打开工程），不能切片')
                 plan = slice1.make_plan(request)
                 print(f"plan 拓扑：{slice1.d.TOPO}  sha={plan.get('topology_sha256', '?')[:16]}", flush=True)
                 self.send_json({k: plan[k] for k in ('request', 'block_count', 'tensor_count', 'signature', 'recipe', 'note')})
             elif path == '/api/slice1/start':
+                if self.state.project is None or slice1.d.TOPO is None:
+                    raise RuntimeError('当前工程还没有拓扑（或未打开工程），不能切片')
                 self.send_json(self.jobs.start(request), 202)
             elif path.startswith('/api/slice1/jobs/') and path.endswith('/cancel'):
                 parts = path.split('/')
@@ -544,11 +582,22 @@ def main():
             opened = state.open(args.project)
         else:
             found = pj.list_projects()
-            if found:
-                state.adopt(pj.open_project(found[0]['dir']))
+            last = pj.last_name()
+            if last and (pj.PROJECTS / (last + pj.SUFFIX)).is_dir():
+                # 上次打开的工程优先；它若已被删除或损坏，再回退到启发式选择。
+                state.adopt(pj.open_project(last))
+                opened = state.project
+            elif found:
+                # 优先打开“有主模型数据”的最近工程：空壳（无拓扑）和只建了结构的探针工程都不该成为默认，
+                # 否则页面一启动就 /p/topology.json 404，或者打开一个没雪花的空工程。
+                usable = [item for item in found if (Path(item['dir']) / 'topology.json').is_file()]
+                with_data = [item for item in usable if any((Path(item['dir']) / 'tensors').glob('*.json'))]
+                state.adopt(pj.open_project((with_data or usable or found)[0]['dir']))
                 opened = state.project
     except (OSError, ValueError) as e:
         print('打开工程失败，以未打开状态启动：' + str(e), flush=True)
+    if opened is not None:
+        pj.remember(opened)
     # 先打开工程再打印，否则会报出默认拓扑，与实际切片用的不一致。
     print('工程       : ' + (str(opened.dir) if opened else '（无；页面里新建或打开）'), flush=True)
     print('切片拓扑：' + str(slice1.d.TOPO), flush=True)

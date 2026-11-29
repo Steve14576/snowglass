@@ -1,0 +1,4439 @@
+{
+ "schema_version": 2,
+ "config": {
+  "source": "gguf_only"
+ },
+ "model": {
+  "name": "mamba-130m-hf.Q2_K",
+  "architecture": "mamba",
+  "n_layers": 24,
+  "vision_layers": 0,
+  "vision_architecture": null,
+  "tensor_count": 242,
+  "layer_types": [
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention"
+  ]
+ },
+ "coverage": {
+  "status": "verified",
+  "text_tensors": 242,
+  "vision_tensors": 0,
+  "source": "gguf_header_only"
+ },
+ "policy": {
+  "layout_reference": "real_config4.2",
+  "unit_mm": 1,
+  "residual_rod": false,
+  "profile": "generic",
+  "source": "gguf_only",
+  "config_used": false
+ },
+ "sources": {
+  "text": {
+   "path": "data/gguf/arch_probe/mamba-130m-hf.Q2_K.gguf",
+   "path_kind": "project_relative",
+   "size": 69302880,
+   "mtime_ns": 1795953455769389500
+  }
+ },
+ "layers": [
+  {
+   "index": 0,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 1,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 2,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 3,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 4,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 5,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 6,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 7,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 8,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 9,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 10,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 11,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 12,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 13,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 14,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 15,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 16,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 17,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 18,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 19,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 20,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 21,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 22,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 23,
+   "kind": "full",
+   "type": "full_attention"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "embed",
+   "group": "end",
+   "slot": "embed",
+   "role": "embed",
+   "label": "Token Embedding",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "token_embd.weight",
+     "shape": [
+      50280,
+      768
+     ],
+     "qtype": "Q6_K",
+     "params": 38615040,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 38615040
+  },
+  {
+   "id": "L00.norm1",
+   "layer": 0,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.0.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L00.mixer.in",
+   "layer": 0,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.0.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L00.mixer.ssm",
+   "layer": 0,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.0.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.0.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L00.mixer.out",
+   "layer": 0,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.0.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "L01.norm1",
+   "layer": 1,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.1.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L01.mixer.in",
+   "layer": 1,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.1.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L01.mixer.ssm",
+   "layer": 1,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.1.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.1.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L01.mixer.out",
+   "layer": 1,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.1.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "L02.norm1",
+   "layer": 2,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.2.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L02.mixer.in",
+   "layer": 2,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.2.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L02.mixer.ssm",
+   "layer": 2,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.2.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.2.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L02.mixer.out",
+   "layer": 2,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.2.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "L03.norm1",
+   "layer": 3,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.3.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L03.mixer.in",
+   "layer": 3,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.3.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L03.mixer.ssm",
+   "layer": 3,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.3.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.3.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L03.mixer.out",
+   "layer": 3,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.3.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "L04.norm1",
+   "layer": 4,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.4.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L04.mixer.in",
+   "layer": 4,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.4.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L04.mixer.ssm",
+   "layer": 4,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.4.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.4.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L04.mixer.out",
+   "layer": 4,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.4.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "L05.norm1",
+   "layer": 5,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.5.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L05.mixer.in",
+   "layer": 5,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.5.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L05.mixer.ssm",
+   "layer": 5,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.5.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.5.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L05.mixer.out",
+   "layer": 5,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.5.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "L06.norm1",
+   "layer": 6,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.6.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L06.mixer.in",
+   "layer": 6,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.6.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L06.mixer.ssm",
+   "layer": 6,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.6.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.6.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L06.mixer.out",
+   "layer": 6,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.6.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "L07.norm1",
+   "layer": 7,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.7.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L07.mixer.in",
+   "layer": 7,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.7.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L07.mixer.ssm",
+   "layer": 7,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.7.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.7.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L07.mixer.out",
+   "layer": 7,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.7.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "L08.norm1",
+   "layer": 8,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.8.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L08.mixer.in",
+   "layer": 8,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.8.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L08.mixer.ssm",
+   "layer": 8,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.8.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.8.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L08.mixer.out",
+   "layer": 8,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.8.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "L09.norm1",
+   "layer": 9,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.9.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L09.mixer.in",
+   "layer": 9,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.9.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L09.mixer.ssm",
+   "layer": 9,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.9.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.9.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L09.mixer.out",
+   "layer": 9,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.9.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "L10.norm1",
+   "layer": 10,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.10.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L10.mixer.in",
+   "layer": 10,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.10.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L10.mixer.ssm",
+   "layer": 10,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.10.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.10.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L10.mixer.out",
+   "layer": 10,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.10.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "L11.norm1",
+   "layer": 11,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.11.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L11.mixer.in",
+   "layer": 11,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.11.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L11.mixer.ssm",
+   "layer": 11,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.11.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.11.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L11.mixer.out",
+   "layer": 11,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.11.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "L12.norm1",
+   "layer": 12,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.12.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L12.mixer.in",
+   "layer": 12,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.12.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L12.mixer.ssm",
+   "layer": 12,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.12.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.12.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.12.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.12.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.12.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.12.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.12.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L12.mixer.out",
+   "layer": 12,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.12.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "L13.norm1",
+   "layer": 13,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.13.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L13.mixer.in",
+   "layer": 13,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.13.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L13.mixer.ssm",
+   "layer": 13,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.13.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.13.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.13.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.13.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.13.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.13.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.13.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L13.mixer.out",
+   "layer": 13,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.13.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "L14.norm1",
+   "layer": 14,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.14.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L14.mixer.in",
+   "layer": 14,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.14.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L14.mixer.ssm",
+   "layer": 14,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.14.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.14.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.14.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.14.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.14.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.14.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.14.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L14.mixer.out",
+   "layer": 14,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.14.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "L15.norm1",
+   "layer": 15,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.15.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L15.mixer.in",
+   "layer": 15,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.15.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L15.mixer.ssm",
+   "layer": 15,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.15.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.15.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.15.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.15.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.15.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.15.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.15.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L15.mixer.out",
+   "layer": 15,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.15.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "L16.norm1",
+   "layer": 16,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.16.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L16.mixer.in",
+   "layer": 16,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.16.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L16.mixer.ssm",
+   "layer": 16,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.16.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.16.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.16.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.16.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.16.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.16.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.16.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L16.mixer.out",
+   "layer": 16,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.16.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "L17.norm1",
+   "layer": 17,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.17.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L17.mixer.in",
+   "layer": 17,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.17.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L17.mixer.ssm",
+   "layer": 17,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.17.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.17.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.17.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.17.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.17.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.17.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.17.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L17.mixer.out",
+   "layer": 17,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.17.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "L18.norm1",
+   "layer": 18,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.18.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L18.mixer.in",
+   "layer": 18,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.18.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L18.mixer.ssm",
+   "layer": 18,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.18.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.18.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.18.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.18.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.18.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.18.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.18.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L18.mixer.out",
+   "layer": 18,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.18.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "L19.norm1",
+   "layer": 19,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.19.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L19.mixer.in",
+   "layer": 19,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.19.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L19.mixer.ssm",
+   "layer": 19,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.19.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.19.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.19.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.19.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.19.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.19.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.19.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L19.mixer.out",
+   "layer": 19,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.19.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "L20.norm1",
+   "layer": 20,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.20.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L20.mixer.in",
+   "layer": 20,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.20.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L20.mixer.ssm",
+   "layer": 20,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.20.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.20.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.20.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.20.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.20.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.20.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.20.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L20.mixer.out",
+   "layer": 20,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.20.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "L21.norm1",
+   "layer": 21,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.21.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L21.mixer.in",
+   "layer": 21,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.21.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L21.mixer.ssm",
+   "layer": 21,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.21.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.21.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.21.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.21.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.21.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.21.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.21.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L21.mixer.out",
+   "layer": 21,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.21.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "L22.norm1",
+   "layer": 22,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.22.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L22.mixer.in",
+   "layer": 22,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.22.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L22.mixer.ssm",
+   "layer": 22,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.22.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.22.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.22.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.22.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.22.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.22.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.22.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L22.mixer.out",
+   "layer": 22,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.22.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "L23.norm1",
+   "layer": 23,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Pre Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.23.attn_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L23.mixer.in",
+   "layer": 23,
+   "slot": "mixer",
+   "order": 0,
+   "role": "ssm_in",
+   "label": "Mamba · 输入投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.23.ssm_in.weight",
+     "shape": [
+      3072,
+      768
+     ],
+     "qtype": "Q2_K",
+     "params": 2359296,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2359296
+  },
+  {
+   "id": "L23.mixer.ssm",
+   "layer": 23,
+   "slot": "mixer",
+   "order": 1,
+   "role": "ssm_core",
+   "label": "Mamba · Conv + SSM",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.23.ssm_conv1d.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.23.ssm_conv1d.weight",
+     "shape": [
+      1536,
+      4
+     ],
+     "qtype": "F32",
+     "params": 6144,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.23.ssm_x.weight",
+     "shape": [
+      80,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 122880,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.23.ssm_dt.bias",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.23.ssm_dt.weight",
+     "shape": [
+      1536,
+      48
+     ],
+     "qtype": "F16",
+     "params": 73728,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.23.ssm_a",
+     "shape": [
+      1536,
+      16
+     ],
+     "qtype": "F32",
+     "params": 24576,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "text",
+     "gguf": "blk.23.ssm_d",
+     "shape": [
+      1536
+     ],
+     "qtype": "F32",
+     "params": 1536,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 231936
+  },
+  {
+   "id": "L23.mixer.out",
+   "layer": 23,
+   "slot": "mixer",
+   "order": 2,
+   "role": "ssm_out",
+   "label": "Mamba · 输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "blk.23.ssm_out.weight",
+     "shape": [
+      768,
+      1536
+     ],
+     "qtype": "Q2_K",
+     "params": 1179648,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1179648
+  },
+  {
+   "id": "final_norm",
+   "group": "end",
+   "slot": "final_norm",
+   "role": "norm",
+   "label": "Final Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "output_norm.weight",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 768
+  }
+ ],
+ "geometry_only": [],
+ "topology_id": "1998b5471bf84d5ea2b3fef13a4c3596c9895d2533e510f06e3dad835f102052"
+}
