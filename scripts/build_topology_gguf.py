@@ -24,6 +24,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import json
 import re
@@ -111,10 +112,28 @@ ROLE_ALIASES: tuple[tuple[re.Pattern[str], str], ...] = tuple(
         (r"^attention\.self\.value\.", "attn_v."),
         (r"^intermediate\.dense\.", "ffn_up."),
         (r"^output\.dense\.", "ffn_down."),
-        # T5 的门控 FFN：DenseReluDense.wi_0 / wi_1 / wo
+        # ViT：注意力在 attention.attention.*，两个 norm 是 layernorm_before/after
+        (r"^attention\.attention\.query\.", "attn_q."),
+        (r"^attention\.attention\.key\.", "attn_k."),
+        (r"^attention\.attention\.value\.", "attn_v."),
+        (r"^layernorm_before\.", "attn_norm."),
+        (r"^layernorm_after\.", "ffn_norm."),
+        # T5 的门控 / 非门控 FFN：DenseReluDense.wi_0 / wi_1 / wi / wo
         (r"^layer\.\d+\.DenseReluDense\.wi_0\.", "ffn_gate."),
         (r"^layer\.\d+\.DenseReluDense\.wi_1\.", "ffn_up."),
+        (r"^layer\.\d+\.DenseReluDense\.wi\.", "ffn_up."),
         (r"^layer\.\d+\.DenseReluDense\.wo\.", "ffn_down."),
+        # MoE：expert 权重是一个 3D 张量 [n_expert, ...]，router 是门控
+        (r"^self_attn\.q_norm\.weight$", "qk_norm_q"),
+        (r"^self_attn\.k_norm\.weight$", "qk_norm_k"),
+        (r"^mlp\.experts\.down_proj$", "ffn_down"),
+        (r"^mlp\.experts\.gate_up_proj$", "ffn_up"),
+        (r"^mlp\.gate\.weight$", "router"),
+        # Qwen2-MoE 多一组共享专家
+        (r"^mlp\.shared_expert\.down_proj\.weight$", "ffn_down_shared"),
+        (r"^mlp\.shared_expert\.gate_proj\.weight$", "ffn_gate_shared"),
+        (r"^mlp\.shared_expert\.up_proj\.weight$", "ffn_up_shared"),
+        (r"^mlp\.shared_expert_gate\.weight$", "router_shared"),
     )
 )
 
@@ -204,6 +223,10 @@ class Builder:
             unique = f"{block_id}_{suffix}"
             suffix += 1
         block = {"id": unique, **kw, "tensors": tensors, "params": sum(t["params"] for t in tensors)}
+        # 3D 张量 = N 个专家堆在一起（MoE 的 expert 权重就是这么存的）。
+        # 记下 N，不拆块：张量确实只有一个，拆成 N 块会让切片统计重复计数。
+        if len(tensors) == 1 and len(tensors[0]["shape"]) == 3:
+            block["parallel"] = int(tensors[0]["shape"][0])
         self.blocks.append(block)
 
     def uncovered(self) -> list[str]:
@@ -663,7 +686,193 @@ ARCH_SPECS: dict[str, dict] = {
              "names": [r"^ffn_down\.weight$"]},
         ],
     },
+
+    # BERT 系：post-norm（attn → LN → ffn → LN）。四槽只能放两个 norm，
+    # 所以这里是“归位优先、顺序标错”：norm1 实为 attn 之后，视觉上却排在最左。
+    # 真正修顺序需要表里能声明“部件顺序”，那是下一轮的事；现在至少不再把 FFN 丢进 other。
+    "bert": {
+        "ends": {
+            "embed": {"id": "embed", "slot": "embed", "role": "embed", "fold": "aspect",
+                      "label": "Token Embedding",
+                      "names": [r"^bert\.embeddings\.word_embeddings\.weight$"]},
+        },
+        "norm1": {"id": "post_attn_norm", "label": "Attention 后 Norm", "fold": "1d", "seq": 1,
+                  "names": [r"^attention\.output\.LayerNorm\.weight$",
+                            r"^attention\.output\.LayerNorm\.bias$"]},
+        "norm2": {"id": "post_ffn_norm", "label": "FFN 后 Norm", "fold": "1d", "seq": 3,
+                  "names": [r"^output\.LayerNorm\.weight$", r"^output\.LayerNorm\.bias$"]},
+        "mixer": {
+            "full": [
+                {"id": "mixer.q", "role": "attn_q", "fold": "aspect", "label": "Attention · Q", "seq": 0,
+                 "names": [r"^attn_q\.weight$", r"^attn_q\.bias$"]},
+                {"id": "mixer.k", "role": "attn_k", "fold": "aspect", "label": "Attention · K", "seq": 0,
+                 "names": [r"^attn_k\.weight$", r"^attn_k\.bias$"]},
+                {"id": "mixer.v", "role": "attn_v", "fold": "aspect", "label": "Attention · V", "seq": 0,
+                 "names": [r"^attn_v\.weight$", r"^attn_v\.bias$"]},
+                {"id": "mixer.o", "role": "attn_o", "fold": "aspect", "label": "Attention · 输出投影", "seq": 0,
+                 "names": [r"^attn_output\.weight$", r"^attn_output\.bias$"]},
+            ],
+        },
+        "ffn": [
+            {"id": "up", "role": "mlp_up", "fold": "aspect", "label": "FFN · up", "seq": 2,
+             "names": [r"^ffn_up\.weight$", r"^ffn_up\.bias$"]},
+            {"id": "down", "role": "mlp_down", "fold": "aspect", "label": "FFN · down", "seq": 2,
+             "names": [r"^ffn_down\.weight$", r"^ffn_down\.bias$"]},
+        ],
+    },
+
+    # ViT：pre-norm，四槽天然对齐（layernorm_before → attn → layernorm_after → mlp）。
+    "vit": {
+        "ends": {
+            "embed": {"id": "embed", "slot": "embed", "role": "embed", "fold": "aspect",
+                      "label": "Patch Embedding + CLS + 位置",
+                      "names": [r"^vit\.embeddings\.patch_embeddings\.projection\.weight$",
+                                r"^vit\.embeddings\.patch_embeddings\.projection\.bias$",
+                                r"^vit\.embeddings\.cls_token$",
+                                r"^vit\.embeddings\.position_embeddings$"]},
+            "final_norm": {"id": "final_norm", "slot": "final_norm", "role": "norm", "fold": "1d",
+                           "label": "Final Norm",
+                           "names": [r"^vit\.layernorm\.weight$", r"^vit\.layernorm\.bias$"]},
+        },
+        "norm1": {"id": "attn_norm", "label": "Layernorm Before", "fold": "1d",
+                  "names": [r"^attn_norm\.weight$", r"^attn_norm\.bias$"]},
+        "norm2": {"id": "ffn_norm", "label": "Layernorm After", "fold": "1d",
+                  "names": [r"^ffn_norm\.weight$", r"^ffn_norm\.bias$"]},
+        "mixer": {
+            "full": [
+                {"id": "mixer.q", "role": "attn_q", "fold": "aspect", "label": "Attention · Q",
+                 "names": [r"^attn_q\.weight$", r"^attn_q\.bias$"]},
+                {"id": "mixer.k", "role": "attn_k", "fold": "aspect", "label": "Attention · K",
+                 "names": [r"^attn_k\.weight$", r"^attn_k\.bias$"]},
+                {"id": "mixer.v", "role": "attn_v", "fold": "aspect", "label": "Attention · V",
+                 "names": [r"^attn_v\.weight$", r"^attn_v\.bias$"]},
+                {"id": "mixer.o", "role": "attn_o", "fold": "aspect", "label": "Attention · 输出投影",
+                 "names": [r"^attn_output\.weight$", r"^attn_output\.bias$"]},
+            ],
+        },
+        "ffn": [
+            {"id": "up", "role": "mlp_up", "fold": "aspect", "label": "MLP · up",
+             "names": [r"^ffn_up\.weight$", r"^ffn_up\.bias$"]},
+            {"id": "down", "role": "mlp_down", "fold": "aspect", "label": "MLP · down",
+             "names": [r"^ffn_down\.weight$", r"^ffn_down\.bias$"]},
+        ],
+    },
+
+    # T5：encoder / decoder 两个塔。两塔的 role 长得几乎一样（layer.0.SelfAttention），
+    # 只是落在不同的层目录里，所以两张表几乎相同；decoder 多一个 cross-attention。
+    # decoder 每层有 3 个 LayerNorm（self / cross / ffn 前），四槽只放得下 2 个：
+    # layer.1 与 layer.2 的 LayerNorm 合并进 norm2，张量不丢。
+    "t5": {
+        "towers": {
+            "encoder": {
+                "norm1": {"id": "norm1", "label": "Pre Norm", "fold": "1d",
+                          "names": [r"^layer\.0\.layer_norm\.weight$", r"^layer\.0\.layer_norm\.bias$"]},
+                "norm2": {"id": "norm2", "label": "Pre FFN Norm", "fold": "1d",
+                          "names": [r"^layer\.1\.layer_norm\.weight$", r"^layer\.1\.layer_norm\.bias$"]},
+                "mixer": {"full": [
+                    {"id": "mixer.q", "role": "attn_q", "fold": "aspect", "label": "Self-Attn · Q",
+                     "names": [r"^layer\.0\.SelfAttention\.q\.weight$"]},
+                    {"id": "mixer.k", "role": "attn_k", "fold": "aspect", "label": "Self-Attn · K",
+                     "names": [r"^layer\.0\.SelfAttention\.k\.weight$"]},
+                    {"id": "mixer.v", "role": "attn_v", "fold": "aspect", "label": "Self-Attn · V",
+                     "names": [r"^layer\.0\.SelfAttention\.v\.weight$"]},
+                    {"id": "mixer.o", "role": "attn_o", "fold": "aspect", "label": "Self-Attn · O",
+                     "names": [r"^layer\.0\.SelfAttention\.o\.weight$"]},
+                    {"id": "mixer.rel", "role": "rel_bias", "fold": "aspect", "label": "相对位置偏置",
+                     "names": [r"^layer\.0\.SelfAttention\.relative_attention_bias\.weight$"]},
+                ]},
+                "ffn": [
+                    {"id": "gate", "role": "mlp_gate", "fold": "aspect", "label": "FFN · wi_0",
+                     "names": [r"^ffn_gate\.weight$"]},
+                    {"id": "up", "role": "mlp_up", "fold": "aspect", "label": "FFN · wi_1",
+                     "names": [r"^ffn_up\.weight$"]},
+                    {"id": "down", "role": "mlp_down", "fold": "aspect", "label": "FFN · wo",
+                     "names": [r"^ffn_down\.weight$"]},
+                ],
+            },
+            "decoder": {
+                "norm1": {"id": "norm1", "label": "Pre Self-Attn Norm", "fold": "1d",
+                          "names": [r"^layer\.0\.layer_norm\.weight$", r"^layer\.0\.layer_norm\.bias$"]},
+                "norm2": {"id": "norm2", "label": "Pre FFN Norm", "fold": "1d",
+                          "names": [r"^layer\.1\.layer_norm\.weight$", r"^layer\.1\.layer_norm\.bias$",
+                                    r"^layer\.2\.layer_norm\.weight$", r"^layer\.2\.layer_norm\.bias$"]},
+                "mixer": {"full": [
+                    {"id": "mixer.q", "role": "attn_q", "fold": "aspect", "label": "Self-Attn · Q",
+                     "names": [r"^layer\.0\.SelfAttention\.q\.weight$"]},
+                    {"id": "mixer.k", "role": "attn_k", "fold": "aspect", "label": "Self-Attn · K",
+                     "names": [r"^layer\.0\.SelfAttention\.k\.weight$"]},
+                    {"id": "mixer.v", "role": "attn_v", "fold": "aspect", "label": "Self-Attn · V",
+                     "names": [r"^layer\.0\.SelfAttention\.v\.weight$"]},
+                    {"id": "mixer.o", "role": "attn_o", "fold": "aspect", "label": "Self-Attn · O",
+                     "names": [r"^layer\.0\.SelfAttention\.o\.weight$"]},
+                    {"id": "cross", "role": "cross_attn", "fold": "aspect", "label": "Cross-Attn · Q/K/V/O",
+                     "names": [r"^layer\.1\.EncDecAttention\.(q|k|v|o)\.weight$"]},
+                    {"id": "mixer.rel", "role": "rel_bias", "fold": "aspect", "label": "相对位置偏置",
+                     "names": [r"^layer\.0\.SelfAttention\.relative_attention_bias\.weight$",
+                               r"^layer\.1\.EncDecAttention\.relative_attention_bias\.weight$"]},
+                ]},
+                "ffn": [
+                    {"id": "gate", "role": "mlp_gate", "fold": "aspect", "label": "FFN · wi_0",
+                     "names": [r"^ffn_gate\.weight$"]},
+                    {"id": "up", "role": "mlp_up", "fold": "aspect", "label": "FFN · wi_1",
+                     "names": [r"^ffn_up\.weight$"]},
+                    {"id": "down", "role": "mlp_down", "fold": "aspect", "label": "FFN · wo",
+                     "names": [r"^ffn_down\.weight$"]},
+                ],
+            },
+        },
+    },
+
+    # MoE：router 选专家，专家权重是 3D 张量（n_expert 在第一维）。
+    # 块里会带 parallel=N，留给渲染层以后画“层内并行”；拓扑层不拆块。
+    "mixtral": {
+        "ends": {
+            "embed": {"id": "embed", "slot": "embed", "role": "embed", "fold": "aspect",
+                      "label": "Token Embedding", "names": [r"^token_embd\.weight$"]},
+            "final_norm": {"id": "final_norm", "slot": "final_norm", "role": "norm", "fold": "1d",
+                           "label": "Final Norm", "names": [r"^output_norm\.weight$"]},
+            "lm_head": {"id": "lm_head", "slot": "lm_head", "role": "lm_head", "fold": "aspect",
+                        "label": "LM Head", "names": [r"^output\.weight$"]},
+        },
+        "norm1": {"id": "attn_norm", "label": "Input Norm", "fold": "1d",
+                  "names": [r"^attn_norm\.weight$"]},
+        "norm2": {"id": "ffn_norm", "label": "Post Norm", "fold": "1d",
+                  "names": [r"^ffn_norm\.weight$"]},
+        "mixer": {"full": [
+            {"id": "mixer.q", "role": "attn_q", "fold": "aspect", "label": "Attention · Q",
+             "names": [r"^attn_q\.weight$", r"^attn_q\.bias$"]},
+            {"id": "mixer.k", "role": "attn_k", "fold": "aspect", "label": "Attention · K",
+             "names": [r"^attn_k\.weight$", r"^attn_k\.bias$"]},
+            {"id": "mixer.v", "role": "attn_v", "fold": "aspect", "label": "Attention · V",
+             "names": [r"^attn_v\.weight$", r"^attn_v\.bias$"]},
+            {"id": "mixer.o", "role": "attn_o", "fold": "aspect", "label": "Attention · O",
+             "names": [r"^attn_output\.weight$", r"^attn_output\.bias$"]},
+            {"id": "mixer.qk_norm", "role": "qk_norm", "fold": "per_tensor", "label": "QK-Norm",
+             "names": [r"^qk_norm_q$", r"^qk_norm_k$"]},
+        ]},
+        "ffn": [
+            {"id": "router", "role": "router", "fold": "aspect", "label": "Router",
+             "names": [r"^router$"]},
+            {"id": "experts_up", "role": "mlp_up", "fold": "per_tensor", "label": "Experts · gate_up",
+             "names": [r"^ffn_up$"]},
+            {"id": "experts_down", "role": "mlp_down", "fold": "per_tensor", "label": "Experts · down",
+             "names": [r"^ffn_down$"]},
+        ],
+    },
 }
+
+
+# 另外两个 MoE 与 mixtral 结构相同，只差共享专家。
+# 用复制而不是再写两遍 35 行，避免三份表日后改一漏二。
+ARCH_SPECS["olmoe"] = copy.deepcopy(ARCH_SPECS["mixtral"])
+
+_qwen_moe = copy.deepcopy(ARCH_SPECS["mixtral"])
+_qwen_moe["ffn"].insert(1, {"id": "shared", "role": "mlp_shared", "fold": "per_tensor",
+                           "label": "Shared Expert",
+                           "names": [r"^ffn_gate_shared$", r"^ffn_up_shared$", r"^ffn_down_shared$"]})
+_qwen_moe["ffn"].insert(2, {"id": "shared_router", "role": "router_shared", "fold": "aspect",
+                           "label": "Shared Gate", "names": [r"^router_shared$"]})
+ARCH_SPECS["qwen2_moe"] = _qwen_moe
 
 
 def pick(roles: dict[str, str], patterns: list[str]) -> list[str]:
@@ -676,8 +885,23 @@ def pick(roles: dict[str, str], patterns: list[str]) -> list[str]:
     return out
 
 
-def build_from_spec(builder: Builder, layers: dict[int, dict[str, str]], spec: dict) -> list[dict]:
-    """按架构表生成块。不判断架构，不写任何“某个模型应该怎样”的知识。"""
+# 多塔架构的块 id 前缀。layout 靠它把两个塔并排而不是叠在一起。
+TOWER_PREFIX = {"encoder": "E", "decoder": "D", "vision": "V", "text": ""}
+
+
+def seq_kw(item: dict) -> dict:
+    """表里声明了 seq 才写进块。没声明的（qwen/llama 等）不带这个字段——
+    否则 topology 字节会变，现有工程与切片缓存全部失效。"""
+    return {"seq": item["seq"]} if "seq" in item else {}
+
+
+def build_from_spec(builder: Builder, layers: dict[int, dict[str, str]], spec: dict,
+                    prefix: str = "") -> list[dict]:
+    """按架构表生成块。不判断架构，不写任何“某个模型应该怎样”的知识。
+
+    prefix 用于多塔：encoder/decoder 各自一个表，块 id 加 E/D 前缀，
+    layout 靠前缀把两塔并排而不是叠在一起。单塔架构传空串，id 与以前一致。
+    """
     declared = []
     loose = {}
     for name in (builder.tensors.items if builder.tensors else {}):
@@ -706,27 +930,27 @@ def build_from_spec(builder: Builder, layers: dict[int, dict[str, str]], spec: d
         if norm1:
             names = pick(roles, norm1["names"])
             if names:
-                builder.add(f"{tag}.{norm1['id']}", names, layer=i, slot="norm1", role="norm",
-                            label=norm1["label"], fold=FOLDS[norm1["fold"]])
+                builder.add(f"{prefix}{tag}.{norm1['id']}", names, layer=i, slot="norm1", role="norm",
+                            label=norm1["label"], fold=FOLDS[norm1["fold"]], **seq_kw(norm1))
         branch = spec.get("mixer", {}).get("gdn" if not full else "full", [])
         for j, item in enumerate(branch):
             names = pick(roles, item["names"])
             if not names:
                 continue
             label = item.get("label_gated") if (gated and item.get("label_gated")) else item["label"]
-            builder.add(f"{tag}.{item['id']}", names, layer=i, slot="mixer", order=j,
-                        role=item["role"], label=label, fold=FOLDS[item["fold"]])
+            builder.add(f"{prefix}{tag}.{item['id']}", names, layer=i, slot="mixer", order=j,
+                        role=item["role"], label=label, fold=FOLDS[item["fold"]], **seq_kw(item))
         norm2 = spec.get("norm2")
         if norm2:
             names = pick(roles, norm2["names"])
             if names:
-                builder.add(f"{tag}.{norm2['id']}", names, layer=i, slot="norm2", role="norm",
-                            label=norm2["label"], fold=FOLDS[norm2["fold"]])
+                builder.add(f"{prefix}{tag}.{norm2['id']}", names, layer=i, slot="norm2", role="norm",
+                            label=norm2["label"], fold=FOLDS[norm2["fold"]], **seq_kw(norm2))
         for j, item in enumerate(spec.get("ffn", [])):
             names = pick(roles, item["names"])
             if names:
-                builder.add(f"{tag}.{item['id']}", names, layer=i, slot="ffn", order=j,
-                            role=item["role"], label=item["label"], fold=FOLDS[item["fold"]])
+                builder.add(f"{prefix}{tag}.{item['id']}", names, layer=i, slot="ffn", order=j,
+                            role=item["role"], label=item["label"], fold=FOLDS[item["fold"]], **seq_kw(item))
     for key in ("final_norm", "lm_head"):
         item = spec.get("ends", {}).get(key)
         if item:
@@ -734,6 +958,21 @@ def build_from_spec(builder: Builder, layers: dict[int, dict[str, str]], spec: d
             if names:
                 builder.add(item["id"], names, group="end", slot=item["slot"], role=item["role"],
                             label=item["label"], fold=FOLDS[item["fold"]])
+    # 表只覆盖主链。其余无层张量（position/token_type embedding、pooler、
+    # 各种任务头）不能丢：按名字分组落到 top.*。否则一个陌生模型的 embedding
+    # 和分类头会被当成“未吸收”而拒绝出图。表内已吸收的不会被重复处理。
+    leftovers: dict[str, list[str]] = defaultdict(list)
+    for name in sorted(builder.tensors.items if builder.tensors else {}):
+        if name in builder.used:
+            continue
+        _, layer, role = split_name(name)
+        if layer is not None:
+            continue
+        tag = strip_suffix(role).replace(".", "_").lower()
+        leftovers[tag].append(name)
+    for tag, names in leftovers.items():
+        builder.add("top." + tag, sorted(names), group="end", slot=tag, role=tag,
+                    label=tag, fold=FOLD_ASPECT)
     return declared
 
 
@@ -802,27 +1041,48 @@ def build(args) -> dict:
     build_vision = VISION_PROFILES.get(args.profile, profile_generic_vision)
 
     towers = layer_index(text)
-    main, notes = tower_summary(towers)
-    text_layers = towers.get(main, {})
     LAST_NOTES.clear()
-    LAST_NOTES.extend(notes)
-    for note in notes:
-        print(f"塔         : {note}", flush=True)
     bt = Builder(text)
-    # 除主塔外的张量：不排布，但不计作“漏了”，只在报告里点名
-    unarranged = 0
-    for tower, tlayers in towers.items():
-        if tower == main:
-            continue
-        for roles in tlayers.values():
-            bt.expected_unused.update(roles.values())
-            unarranged += len(roles)
-    if unarranged:
-        LAST_NOTES.append(f"另有 {unarranged} 个张量属于其它塔，本次未排布")
-    # 文本塔：有架构表就走表（与本机传的 profile 无关，避免“后台偷偷用另一套配方”）；
-    # 表外的架构才回落到通用零解释分组。
     table = ARCH_SPECS.get(text.arch or "")
-    declared = build_from_spec(bt, text_layers, table) if table else profile_generic_text(bt, text_layers)
+    declared: list[dict] = []
+
+    if table and "towers" in table:
+        # 多塔架构：每个塔用自己的表，全部排布。块 id 加 E/D 前缀供 layout 分列。
+        for tower, tower_spec in table["towers"].items():
+            tlayers = towers.get(tower, {})
+            if not tlayers:
+                LAST_NOTES.append(f"表里声明了 {tower} 塔，但文件里没有对应张量")
+                continue
+            declared.extend(build_from_spec(bt, tlayers, tower_spec,
+                                             prefix=TOWER_PREFIX.get(tower, "")))
+        for tower, tlayers in towers.items():
+            if tower in table["towers"]:
+                continue
+            for roles in tlayers.values():
+                bt.expected_unused.update(roles.values())
+            LAST_NOTES.append(f"发现未声明的塔 {tower}（{len(tlayers)} 层），未排布")
+        # n_layers 只用于算层高：多塔取最深的那个
+        text_layers = max((towers.get(t, {}) for t in table["towers"]), key=len, default={})
+    else:
+        main, notes = tower_summary(towers)
+        LAST_NOTES.extend(notes)
+        text_layers = towers.get(main, {})
+        # 除主塔外的张量：不排布，但不计作“漏了”，只在报告里点名
+        unarranged = 0
+        for tower, tlayers in towers.items():
+            if tower == main:
+                continue
+            for roles in tlayers.values():
+                bt.expected_unused.update(roles.values())
+                unarranged += len(roles)
+        if unarranged:
+            LAST_NOTES.append(f"另有 {unarranged} 个张量属于其它塔，本次未排布")
+        # 文本塔：有架构表就走表（与本机传的 profile 无关，避免“后台偷偷用另一套配方”）；
+        # 表外的架构才回落到通用零解释分组。
+        declared = build_from_spec(bt, text_layers, table) if table else profile_generic_text(bt, text_layers)
+
+    for note in LAST_NOTES:
+        print(f"塔         : {note}", flush=True)
 
     v_layers: dict[int, dict[str, str]] = {}
     bv = Builder(vision)
@@ -833,6 +1093,27 @@ def build(args) -> dict:
     problems = check(bt, "text") + check(bv, "vision")
     if problems:
         raise SystemExit("断言失败，不写文件：\n  " + "\n  ".join(problems))
+
+    # L4 可画性：只算标记，不当失败。
+    # 没有层栈时不拒绝——拒绝会连“里面有哪些张量”都看不到；
+    # 但要明确标出来，否则一堆平铺散块看起来像是画成功了。
+    no_stack = not text_layers
+    if no_stack:
+        LAST_NOTES.append("未识别到层栈：本结构不能画成柱，块只能平铺")
+        print(f"结构       : {LAST_NOTES[-1]}", flush=True)
+
+    # 层宽一致性：用“每层张量参数总量”的比值。阈值 4（当场选取，未做敏感性分析）：
+    # 典型 Transformer 每层总量完全相等（比值为 1）；ResNet 的 stage 间通道数翻倍，比值 8。
+    per_layer = []
+    for roles in (text_layers or {}).values():
+        per_layer.append(sum(text.items[n]["n_elements"] for n in roles.values() if n in text.items))
+    width_ratio = 1.0
+    if len(per_layer) > 1 and min(per_layer) > 0:
+        width_ratio = max(per_layer) / min(per_layer)
+    if width_ratio > 4:
+        LAST_NOTES.append(f"层宽不一致：最大/最小层参数比 {width_ratio:.1f}×，柱体等宽会失真")
+        print(f"结构       : {LAST_NOTES[-1]}", flush=True)
+
 
     blocks = bt.blocks + bv.blocks
     policy = {"layout_reference": "real_config4.2", "unit_mm": 1, "residual_rod": False,
@@ -847,6 +1128,9 @@ def build(args) -> dict:
             "vision_layers": len(v_layers),
             "vision_architecture": vision.arch if vision else None,
             "tensor_count": len(text.items) + (len(vision.items) if vision else 0),
+            # L4：只在需要时写入，未声明时字段不存在，否则 qwen 的 sha 会变。
+            **({"no_stack": True} if no_stack else {}),
+            **({"layer_width_ratio": round(width_ratio, 2)} if width_ratio > 4 else {}),
             # 层类型序列：编辑器与标注生成直接读它（如判断 Full Attention / Gated DeltaNet）。
             # 与旧拓扑同形：逐层给出 'linear_attention' 或 'full_attention'。
             "layer_types": [layer["type"] for layer in declared],

@@ -19,17 +19,21 @@ function layout() {
   const c = topo.model, sq = P.squash, fix = c.n_layers > 45 ? .72 : 1;
   const h = .72 * sq * fix, pitch = 1.17 * sq * fix, H = c.n_layers * pitch, depth = P.depth;
   const global = assembly.clone().multiply(new THREE.Matrix4().makeScale(P.scale,P.scale,P.scale));
+  // 多塔：encoder / decoder 各成列，块 id 前缀 E/D 决定左右。
+  // 单塔架构的 id 不带这两个前缀，shift 恒为 0，与以前完全一致。
+  const towerShift = id => /^E\d\d\./.test(id) ? -12 : /^D\d\d\./.test(id) ? 12 : 0;
   function add(b, center, dims, kind = "block") {
     if (!b) return;
+    const cx = center[0] + towerShift(b.id);
     const size = dims.map((v,i) => Math.max(.0001, v - (i < 2 ? P.layerGap : 0)));
     if (dims[0] <= P.layerGap || dims[1] <= P.layerGap) warns.push(b.id + " 间隙已大于块尺寸，仅保留最小数学厚度");
-    const anchor = global.clone().multiply(new THREE.Matrix4().makeTranslation(...center));
+    const anchor = global.clone().multiply(new THREE.Matrix4().makeTranslation(cx, center[1], center[2]));
     const matrix = anchor.clone().multiply(new THREE.Matrix4().fromArray(manuals[b.id] || new THREE.Matrix4().toArray()))
       .multiply(new THREE.Matrix4().makeScale(...size));
     const corners = []; for (const x of [-.5,.5]) for (const y of [-.5,.5]) for (const z of [-.5,.5])
       corners.push(new THREE.Vector3(x,y,z).applyMatrix4(matrix));
     const box = new THREE.Box3().setFromPoints(corners), lengths = [0,1,2].map(i => new THREE.Vector3().setFromMatrixColumn(matrix,i).length());
-    solids.push({id:b.id,kind,block:b,role:b.role,slot:{center: center.slice(),size:dims.slice()},size:lengths,
+    solids.push({id:b.id,kind,block:b,role:b.role,slot:{center: [cx, center[1], center[2]],size:dims.slice()},size:lengths,
       localSize:size,anchor,matrix,corners,box,center:new THREE.Vector3().setFromMatrixPosition(matrix),
       x0:box.min.x,x1:box.max.x,y0:box.min.y,y1:box.max.y,z0:box.min.z,z1:box.max.z});
     slots.push({corners:corners.map(v=>v.clone())});
@@ -76,6 +80,25 @@ function layout() {
   add(blockById.embed,[CX,-H/2-headH/2-1.2,0],[14,headH,depth*1.15]);
   for (let i=0;i<c.n_layers;i++) {
     const y = -H/2+(i+.5)*pitch, items = topo.blocks.filter(b=>b.layer===i);
+    // 表里声明了 seq 就按声明的顺序排（post-norm 的 bert 需要：attn → LN → ffn → LN）；
+    // 没声明就走原来固定的四槽位置，与以前完全一致。
+    if (items.some(b=>Number.isInteger(b.seq))) {
+      const cols=["norm1","mixer","norm2","ffn"]
+        .map(slot=>({slot, mine:items.filter(b=>b.slot===slot)}))
+        .filter(col=>col.mine.length)
+        .map(col=>({...col, seq:Math.min(...col.mine.map(b=>b.seq))}))
+        .sort((a,b)=>a.seq-b.seq);
+      let cursor=-10.5;
+      for (const col of cols) {
+        const w = col.slot==="mixer" ? RECIPE.mixerWidth
+                : col.slot==="ffn" ? RECIPE.ffnWidth : RECIPE.normWidth;
+        const gap = col.slot==="ffn" ? RECIPE.ffnGap : RECIPE.mixerGap;
+        if (col.slot==="mixer" || col.slot==="ffn") group(col.mine, cursor, w, gap, y);
+        else add(col.mine[0], [cursor+w/2, y, 0], [w, h, depth*.6]);
+        cursor += w + gap;
+      }
+      continue;
+    }
     add(items.find(b=>b.slot==="norm1"),[-10.2,y,0],[.65,h,depth*.6]);
     group(items.filter(b=>b.slot==="mixer"),RECIPE.mixerStart,RECIPE.mixerWidth,RECIPE.mixerGap,y);
     add(items.find(b=>b.slot==="norm2"),[-.55,y,0],[.65,h,depth*.6]);

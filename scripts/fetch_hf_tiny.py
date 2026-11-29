@@ -17,6 +17,9 @@ REPOS = {
     "llama-tiny": "hf-internal-testing/tiny-random-LlamaForCausalLM",
     "vit-tiny": "WinKawaks/vit-tiny-patch16-224",
     "t5-small": "google-t5/t5-small",
+    "mixtral-tiny": "hf-internal-testing/tiny-random-MixtralForCausalLM",
+    "qwen2moe-tiny": "hf-internal-testing/tiny-random-Qwen2MoeForCausalLM",
+    "olmoe-tiny": "hf-internal-testing/tiny-random-OLMoEForCausalLM",
 }
 FILES = ("config.json", "model.safetensors")
 

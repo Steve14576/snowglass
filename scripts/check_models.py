@@ -39,8 +39,12 @@ def collect() -> list[Path]:
     return out
 
 
-def check(path: Path) -> tuple[str, list[str], int, int, int]:
-    """返回 (arch, problems, layers, blocks, tensors)。problems 为空即通过。"""
+def check(path: Path) -> tuple[str, list[str], int, int, int, bool]:
+    """返回 (arch, problems, layers, blocks, tensors, no_stack)。problems 为空即通过。
+
+    no_stack 不算 problems：无层栈是一个真实的降级状态（CNN 就是这样），
+    不是解析失败。但它必须被看见，所以单独返回、单独显示。
+    """
     args = Namespace(gguf=path, mmproj=None, profile="generic", compare=None, output=None)
     buffer = io.StringIO()
     try:
@@ -49,9 +53,9 @@ def check(path: Path) -> tuple[str, list[str], int, int, int]:
     except SystemExit:
         # build 内部用 SystemExit 表达“断言失败，不写文件”
         text = buffer.getvalue().strip().splitlines()
-        return ("?", [line.strip() for line in text if line.strip()][-1:] or ["build 断言失败"], 0, 0, 0)
+        return ("?", [line.strip() for line in text if line.strip()][-1:] or ["build 断言失败"], 0, 0, 0, False)
     except Exception as exc:  # 适配器/解析错误
-        return ("?", [f"{type(exc).__name__}: {exc}"], 0, 0, 0)
+        return ("?", [f"{type(exc).__name__}: {exc}"], 0, 0, 0, False)
 
     blocks = doc["blocks"]
     model = doc["model"]
@@ -68,11 +72,12 @@ def check(path: Path) -> tuple[str, list[str], int, int, int]:
         problems.append(f"{len(names) - len(set(names))} 个张量被重复吸收")
     if len(names) + unarranged != model["tensor_count"]:
         problems.append(f"块内 {len(names)} + 未排布 {unarranged} != 声明 {model['tensor_count']}")
-    if model["n_layers"] <= 0:
-        problems.append("未识别出层栈")
+    if model["n_layers"] <= 0 and not model.get("no_stack"):
+        problems.append("未识别出层栈且未标记")
     if len(ids) != len(set(ids)):
         problems.append("块 id 重复")
-    return (model["architecture"] or "?", problems, model["n_layers"], len(blocks), len(names))
+    return (model["architecture"] or "?", problems, model["n_layers"], len(blocks), len(names),
+            bool(model.get("no_stack")))
 
 
 def main() -> int:
@@ -84,16 +89,23 @@ def main() -> int:
     print(f"{'模型':<34}{'arch':<10}{'层':>4}{'块':>6}{'张量':>7}  状态")
     print("-" * 78)
     failed = 0
+    degraded = 0
     for path in samples:
-        arch, problems, layers, blocks, tensors = check(path)
-        status = "OK" if not problems else "FAIL " + "；".join(problems)[:60]
-        failed += 1 if problems else 0
+        arch, problems, layers, blocks, tensors, no_stack = check(path)
+        if problems:
+            status = "FAIL " + "；".join(problems)[:60]
+            failed += 1
+        elif no_stack:
+            status = "NO-STACK（降级：只能平铺，不能画柱）"
+            degraded += 1
+        else:
+            status = "OK"
         print(f"{path.name:<34}{arch:<10}{layers:>4}{blocks:>6}{tensors:>7}  {status}")
-        notes = [n for n in bt.LAST_NOTES if "未排布" in n or "仅排布" in n]
+        notes = [n for n in bt.LAST_NOTES if "未排布" in n or "仅排布" in n or "层宽" in n]
         for note in notes:
             print(f"{'':<34}{'':<10}{'':>4}{'':>6}{'':>7}  · {note}")
     print("-" * 78)
-    print(f"{len(samples) - failed}/{len(samples)} 通过")
+    print(f"{len(samples) - failed}/{len(samples)} 解析成功；其中 {degraded} 个降级（无层栈）")
     return 0 if failed == 0 else 2
 
 

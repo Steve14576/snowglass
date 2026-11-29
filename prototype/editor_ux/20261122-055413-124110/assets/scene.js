@@ -10,9 +10,11 @@
       this.unit=new T.BoxGeometry(1,1,1);this.frames=new T.InstancedMesh(this.unit,new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending}),5000);
       this.shells=new T.InstancedMesh(this.unit,new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}),2500);
       this.proxy=new T.InstancedMesh(this.unit,new T.MeshBasicMaterial({visible:false}),1000);
+            // MoE 专家：块内分隔条。单独一个 mesh，不挤占 frames 的 5000 容量。
+            this.dividers=new T.InstancedMesh(this.unit,new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending}),4000);
       // r128首帧编译前就分配实例颜色，防止之后仍用不含灰度的白色材质程序。
-      this.frames.setColorAt(0,new T.Color(0,0,0));this.shells.setColorAt(0,new T.Color(0,0,0));
-      [this.frames,this.shells,this.proxy].forEach(m=>{m.count=0;m.frustumCulled=false;this.scene.add(m);});
+      this.frames.setColorAt(0,new T.Color(0,0,0));this.shells.setColorAt(0,new T.Color(0,0,0));this.dividers.setColorAt(0,new T.Color(0,0,0));
+      [this.frames,this.shells,this.proxy,this.dividers].forEach(m=>{m.count=0;m.frustumCulled=false;this.scene.add(m);});
       this.highlights=new T.Group();this.ghosts=new T.Group();this.snow=new T.Group();[this.highlights,this.ghosts,this.snow].forEach(g=>this.scene.add(g));this.annotationView=new UXAnnotationView(this);
       this.pivot=new T.Object3D();this.scene.add(this.pivot);this.gumball=new T.TransformControls(this.camera,this.renderer.domElement);this.gumball.setSize(.75);this.scene.add(this.gumball);this.gumball.addEventListener('change',()=>this.render());this.mode='translate';
       this.gumball.addEventListener('dragging-changed',e=>{this.orbit.enabled=!e.value;if(e.value){model.beginGesture();this.startPivot=this.pivot.matrixWorld.clone();this.startLocals=new Map(model.roots(this.selected).flatMap(id=>[id,...model.descendants(id)]).map(id=>[id,model.nodes.get(id).local.slice()]));}
@@ -102,7 +104,8 @@
     pick(e){const r=this.renderer.domElement.getBoundingClientRect();this.mouse.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);this.scene.updateMatrixWorld();this.ray.setFromCamera(this.mouse,this.camera);
       if(e.altKey){const h=this.ray.intersectObjects(this.ghostHits||[],false)[0];return h?.object.userData.id||null;}const label=this.annotationView.pick(this.ray),hit=this.ray.intersectObject(this.proxy,false)[0];return label&&(!hit||label.distance<hit.distance)?label.object.userData.id:hit?this.blockIds[hit.instanceId]:null;}
     structure(){
-      const T=THREE,M=this.model;let fi=0,si=0,pi=0;this.blockIds=[];this.clear(this.highlights);
+      const T=THREE,M=this.model;let fi=0,si=0,pi=0,di=0;this.blockIds=[];this.clear(this.highlights);
+      const parOf=new Map((M.topo.blocks||[]).map(b=>[b.id,b.parallel||1]));
       const selected=new Set(M.leaves(this.selected)),observed=new Set(M.leaves(this.observation).filter(id=>M.nodes.get(id).type==='block'));
       for(const n of M.nodes.values())if(n.type==='block'&&M.resolve(n.id,'visible').value&&(!this.isolate||!observed.size||observed.has(n.id))){
         const m=M.world(n.id),dims=[0,1,2].map(i=>new T.Vector3().setFromMatrixColumn(m,i).length()),[x,y,z]=dims;
@@ -119,6 +122,15 @@
           for(const zz of [-z/2+sh/2,z/2-sh/2])piece(this.shells,si++,[0,0,zz],[x,Math.max(.00001,y-2*sh),sh],sg);
           for(const xx of [-x/2+sh/2,x/2-sh/2])piece(this.shells,si++,[xx,0,0],[sh,Math.max(.00001,y-2*sh),Math.max(.00001,z-2*sh)],sg);
         }
+        // MoE 专家并行：块内画 N-1 条分隔，看起来是一个块裂成 N 条。
+        // 不拆块、不改 bases——它确实只是一个张量，裂开的是 FFN 那一段，
+        // 不是 N 根互相独立的塔。
+        const par=parOf.get(n.id)||1;
+        if(par>1){
+          const dg=Math.min(1,fg*.75);
+          for(let k=1;k<par;k++)piece(this.dividers,di++,[-x/2+x*k/par,0,0],
+            [Math.max(.0006,t*.7),Math.max(.00001,y-2*t),Math.max(.00001,z-2*t)],dg);
+        }
         if(selected.has(n.id)){
           // 黄色双层轮廓＋低透明外扩面：不隐其它对象，也能一眼看出选中。
           for(const [scale,opacity] of [[1,1],[1.028,.5]]){
@@ -129,7 +141,7 @@
           glow.matrixAutoUpdate=false;glow.matrix.copy(m).multiply(new T.Matrix4().makeScale(1.045,1.045,1.045));this.highlights.add(glow);
         }
       }
-      this.frames.count=fi;this.shells.count=si;this.proxy.count=pi;for(const mesh of [this.frames,this.shells,this.proxy]){mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;}
+      this.frames.count=fi;this.shells.count=si;this.proxy.count=pi;this.dividers.count=di;for(const mesh of [this.frames,this.shells,this.proxy,this.dividers]){mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;}
       this.clear(this.ghosts);this.ghostHits=[];
       for(const n of M.nodes.values())if(n.type==='ghost'){
         const d=n.data,inner=UXChecks.inset(M,n.id),world=M.geometryFrame(n.id);

@@ -78,8 +78,9 @@ class StackPathTests(unittest.TestCase):
         self.check("transformer.h.11.attn.c_attn.weight", ("text", 11, "attn.c_attn.weight"))
 
     def test_vit(self):
+        # attention.attention.query 会被归一化成 attn_q；层号与塔仍是 vision
         self.check("vit.encoder.layer.3.attention.attention.query.weight",
-                   ("vision", 3, "attention.attention.query.weight"))
+                   ("vision", 3, "attn_q.weight"))
 
     def test_wav2vec(self):
         self.check("wav2vec2.encoder.layers.4.attention.q_proj.weight",

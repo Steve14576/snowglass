@@ -414,7 +414,53 @@ projects/hello.snowglass/    project.json + blocks/ + export/
 
 - 文本塔只走一条路：`spec = ARCH_SPECS.get(arch)`，有就按表生成，没有就**通用零解释分组**。`profile` 参数不再影响文本塔（只用于视觉塔与 policy 字段，policy 不能改否则 topology_sha 会变）。
 - 表里每条 = 槽位 + 子组 + 标签 + 折叠 + **张量名正则**。加新架构 = 加一条数据。
-- 已登记：`qwen35`（full / gdn 两分支）、`rwkv7`、`mamba`、`llama`。
+- 已登记：`qwen35`（full / gdn 两分支）、`rwkv7`、`mamba`、`llama`、`bert`、`vit`、`t5`（双塔）、`mixtral`、`olmoe`、`qwen2_moe`。
+
+**表外张量的兜底（11-30）**：`build_from_spec` 末尾会把表没覆盖到的无层张量（position/token_type embedding、pooler、各种任务头）按名字分组落到 `top.*`。不补这一层的话，一个陌生的 bert 会因为 19 个“表外张量”被判为未吸收而拒绝出图。
+
+**表能声明部件顺序（11-30）**。原来四槽位置是写死的（norm1 最左 → mixer → norm2 → ffn），所以 bert 的 post-norm（attn → LN → ffn → LN）只能把两个 LN 硬塞到四个槽里，**块不丢但顺序错一位**。
+
+现在表里可以给每个槽位写 `seq`，执行器只在声明了 `seq` 时把它写进块（`seq_kw`），layout 按 `seq` 排序而不是按槽位硬排。bert 声明的顺序是 mixer 0 → norm1 1 → ffn 2 → norm2 3。
+
+**关键约束**：没声明 `seq` 的架构（qwen/llama/rwkv/mamba）一个字段都不多，所以 topology 仍逐字节相同（`ac432fe115e7`）。
+
+**多塔表化（11-30）**。`ARCH_SPECS[arch]` 现在可以写成 `{"towers": {"encoder": spec, "decoder": spec}}`，执行器对每个塔用各自的表生成块，块 id 加 `E` / `D` 前缀，layout 靠前缀把它们分到左右两列（±12）。
+
+- 单塔架构不受影响：表里没有 `towers` 键，走原来的单塔分支，块 id 不带前缀。
+- 表里声明但文件里没有的塔、以及文件里有但表里没声明的塔，都会写进 `LAST_NOTES`，不静默。
+- `n_layers` 多塔时取最深的那个，只用于算层高。
+
+实测 t5-small：**107 块 / 132 张量全部吸收**（encoder 49、decoder 55、共享头 3），decoder 的 cross-attention 单独成块。之前是 27 块 + 49 张量未排布。
+
+**MoE：专家是 3D 张量，不拆块（11-30）**。Mixtral / Qwen2-MoE / OLMoE 的专家权重是**一个** 3D 张量（`experts.gate_up_proj` shape `[n_expert, …]`），不是 N 个独立张量。
+
+所以拓扑层的做法是：**识别但不拆块**。`Builder.add` 遇到 3D 张量时自动记 `parallel = shape[0]`，块本身仍是一块。拆成 N 块会让切片统计重复计数（同一个张量被引用 N 次），而且它确实只是一个张量。
+
+已登记：`mixtral`（`olmoe` 与 `qwen2_moe` 用 `copy.deepcopy` 复用，后者多一组共享专家 + 共享门控）。同时补了 `self_attn.q_norm/k_norm` 与 attention 的 bias，否则 olmoe / qwen2_moe 会因几个小张量被判未吸收而拒绝出图。
+
+**视觉上也做了：块内分隔条（11-30）**。`scene.js` 新增一个 `dividers` InstancedMesh，对 `parallel>1` 的块在块内部画 N-1 条竖轴分隔条。
+
+- 分开一个 mesh 而不是复用 `frames`：frames 容量 5000，qwen 的 369 块×12 棱已经占 4428，挤不下。
+- **不改 solids、不改 bases**：块仍然是一块，`bases == blocks` 的验收口径不变。
+- 实测 mixtral-tiny：2 层 × 2 个专家块 × 3 条 = 12 条分隔，无脚本错误。
+
+这样画出来是“一个块裂成 N 条”，对应 router 在 FFN 那一段的分叉；而不是 N 根互相独立的塔（那是 ensemble 的形态，不是 MoE）。
+
+**L4 可画性：三档（11-30 落地）**。“层”这个词在两边不是一回事：Transformer 的层是同构、等宽、可等距堆叠的块；CNN 的层是空间尺寸在变的数据流。所以判据分三档，不再只查“有没有层号”：
+
+| 情况 | 处理 | 字段 |
+|---|---|---|
+无层号（命名不匹配任何栈模式） | 块平铺，能打开能查张量，但明确声明不能画柱 | `model.no_stack` |
+有层号，层宽差异 > 4 倍 | 照画，同时声明柱体等宽会失真 | `model.layer_width_ratio` |
+有层号，层宽一致 | 正常画柱 | 不写额外字段 |
+
+**为什么无层不拒绝**：拒绝会把“里面有哪些张量”一起关在门外，而那是用户拿这个工具的第一需求。降级保留了块清单，只是不再假装它是柱。
+
+**层宽比**：每层所属张量的参数总量，最大/最小。阈值 4 当场选取，未做敏感性分析。实测 Transformer 族 = 1.0（每层完全等宽）；ResNet-18 若是被识别成层会落在 8 左右。
+
+**字段只在不满足时写**：qwen 满足“有层且等宽”，所以 topology 仍逐字节相同（`ac432fe115e7`）。
+
+**实测**：`microsoft/resnet-18` → `no_stack=true`、101 块 / 122 张量全部吸收、模型卡显示“无层栈 · 仅平铺张量”。`check_models.py` 现在区分三态：OK / NO-STACK（降级）/ FAIL，当前 11/11（其中 1 个降级）。
 
 **视觉塔也表化（11-30）**：`profile_qwen35_vision` 那个函数里硬编码着 `v.blk.N.ln1` 这些全名，换一个视觉塔就得再写一个函数——那又是“为某个模型开分叉”。现在改成 `VISION_SPECS` 表 + `build_vision_from_spec` 执行器，与文本塔同构。qwen35 的 110 个视觉块**逐字节不变**（整体 sha 仍为 `ac432fe115e7`）。
 

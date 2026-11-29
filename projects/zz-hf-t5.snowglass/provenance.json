@@ -1,0 +1,18 @@
+{
+ "project": "zz-hf-t5",
+ "source_run": null,
+ "topology_sha256": "9780257ab9b6d3208ba4a5fc0a8c841cdb231c1f6a32afe834458357c1b1c8a0",
+ "manifest_sha256": "ae87a2cdbe3d30b90a4bcbc1d8d734a2a62d89e7a2abad776d70ab97785878d7",
+ "sources": {
+  "text": {
+   "path": "data/models/t5-small",
+   "path_kind": "project_relative",
+   "size": 0,
+   "mtime_ns": 1795974166582491800
+  }
+ },
+ "generated_by": "serve_editor.prepare_project",
+ "created_at": "2026-11-30T02:35:04",
+ "degrade": "未命中已知配方，按张量名前缀分组（块数与 Qwen 布局不同，属正常降级）",
+ "notes": []
+}

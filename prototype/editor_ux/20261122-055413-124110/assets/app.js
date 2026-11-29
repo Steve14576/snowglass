@@ -85,6 +85,9 @@
         ['参数',`${fmt(params)} · ${quant}`],
         ['雪花',`${have} / ${blocks.length} 块已有统计`],
       ];
+      // L4：结构是否可画成柱。不画也得说清楚，否则散块看起来像画成功了。
+      if(topo.model?.no_stack)rows.push(['结构','无层栈 · 仅平铺张量']);
+      else if(topo.model?.layer_width_ratio)rows.push(['结构',`层宽不一致 ${topo.model.layer_width_ratio}×`]);
       // 塔摘要（来自 provenance.notes）：单塔也显示，多塔时必须说清“还有别的塔没排布”。
       const notes=Array.isArray(provenance?.notes)?provenance.notes:[];
       if(notes.length)rows.splice(1,0,['塔',notes.join('；')]);
