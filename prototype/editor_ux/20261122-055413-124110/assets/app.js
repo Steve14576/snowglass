@@ -85,6 +85,9 @@
         ['参数',`${fmt(params)} · ${quant}`],
         ['雪花',`${have} / ${blocks.length} 块已有统计`],
       ];
+      // 塔摘要（来自 provenance.notes）：单塔也显示，多塔时必须说清“还有别的塔没排布”。
+      const notes=Array.isArray(provenance?.notes)?provenance.notes:[];
+      if(notes.length)rows.splice(1,0,['塔',notes.join('；')]);
       if(provenance?.topology_sha256)rows.push(['拓扑',(provenance.generated_by||'—')+' · '+provenance.topology_sha256.slice(0,8)]);
       el.textContent='';
       const title=document.createElement('h2');title.textContent=meta.name||'未命名模型';title.title=title.textContent;el.append(title);

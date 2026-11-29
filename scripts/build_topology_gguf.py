@@ -39,30 +39,92 @@ FOLD_PER_TENSOR = {"basis": "per_tensor", "note": "各张量独立处理后分�
 WEIGHT_SUFFIXES = ("weight", "bias")
 
 
-def split_name(name: str) -> tuple[str | None, int | None, str]:
-    """把张量名拆成 (塔提示, 层号, 角色路径)。角色路径**保留 .weight/.bias**。
+# 栈路径表：把“层”从任意命名里识别出来。顺序即优先级，第一条命中即用。
+# 括号 1 = 层号，括号 2 = 层内角色路径。
+# 这张表是“换一种命名”的唯一入口：新增一种命名 = 加一行正则，不改代码分支。
+STACK_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = tuple(
+    (re.compile(pattern), tower) for pattern, tower in (
+        (r"^v\.blk\.(\d+)\.(.+)$", "vision"),          # llama.cpp 视觉塔
+        (r"^blk\.(\d+)\.(.+)$", "text"),              # llama.cpp 全家族
+        (r"^model\.layers\.(\d+)\.(.+)$", "text"),     # HF 原生 decoder
+        (r"^transformer\.h\.(\d+)\.(.+)$", "text"),    # GPT-2 系
+        # vit./model.vision_model. 必须排在通用 encoder 规则之前，否则被抢成 encoder
+        (r"^vit\.encoder\.layer\.(\d+)\.(.+)$", "vision"),       # ViT / DINOv2
+        (r"^model\.vision_model\.encoder\.layers?\.(\d+)\.(.+)$", "vision"),
+        # 可选小写前缀：bert./roberta./deberta./xlm_roberta. 等
+        (r"^(?:[a-z_]+\.)?encoder\.layer\.(\d+)\.(.+)$", "encoder"),  # BERT 系（单数 layer）
+        (r"^(?:[a-z_]+\.)?encoder\.blocks?\.(\d+)\.(.+)$", "encoder"), # T5 / whisper
+        (r"^(?:[a-z_]+\.)?decoder\.blocks?\.(\d+)\.(.+)$", "decoder"), # T5 / whisper
+        (r"^model\.encoder\.layers?\.(\d+)\.(.+)$", "encoder"),  # BART
+        (r"^model\.decoder\.layers?\.(\d+)\.(.+)$", "decoder"),  # BART
+        (r"^wav2vec2?\.encoder\.layers\.(\d+)\.(.+)$", "encoder"),
+        (r"^layers\.(\d+)\.(.+)$", "text"),           # 少数自定义实现，放最后
+    )
+)
 
-    blk.7.attn_q.weight      -> (None, 7, 'attn_q.weight')
-    v.blk.3.attn_qkv.weight  -> ('v', 3, 'attn_qkv.weight')
-    token_embd.weight        -> (None, None, 'token_embd.weight')
+
+def split_name(name: str) -> tuple[str, int | None, str]:
+    """把张量名拆成 (塔, 层号, 角色路径)。角色路径**保留 .weight/.bias**。
+
+    blk.7.attn_q.weight                      -> ('text', 7, 'attn_q.weight')
+    v.blk.3.attn_qkv.weight                  -> ('vision', 3, 'attn_qkv.weight')
+    encoder.layer.0.attention.self.query     -> ('encoder', 0, 'attention.self.query')
+    token_embd.weight                        -> ('text', None, 'token_embd.weight')
 
     为什么保留后缀：视觉层的 ln1 同时有 weight 与 bias，若剥掉后缀两者
     会得到同一个角色名，在按角色建字典时互相覆盖，另一张量就丢了。
     """
-    parts = name.split(".")
-    if parts[0] == "blk" and len(parts) >= 3:
+    for pattern, tower in STACK_PATTERNS:
+        match = pattern.match(name)
+        if not match:
+            continue
         try:
-            layer = int(parts[1])
+            layer = int(match.group(1))
         except ValueError:
-            return (None, None, name)
-        return (None, layer, ".".join(parts[2:]))
-    if parts[0] == "v" and len(parts) >= 4 and parts[1] == "blk":
-        try:
-            layer = int(parts[2])
-        except ValueError:
-            return ("v", None, name)
-        return ("v", layer, ".".join(parts[3:]))
-    return (None, None, name)
+            break
+        return tower, layer, normalize_role(match.group(2))
+    return "text", None, normalize_role(name)
+
+
+# HF 命名 → llama.cpp 命名。架构表是按后者写的；不归一化的话，
+# 同一个模型从 GGUF 进来能命中表，从 safetensors 进来 0 命中，结果天差地别。
+ROLE_ALIASES: tuple[tuple[re.Pattern[str], str], ...] = tuple(
+    (re.compile(a), b) for a, b in (
+        (r"^self_attn\.q_proj\.", "attn_q."),
+        (r"^self_attn\.k_proj\.", "attn_k."),
+        (r"^self_attn\.v_proj\.", "attn_v."),
+        (r"^self_attn\.o_proj\.", "attn_output."),
+        (r"^mlp\.gate_proj\.", "ffn_gate."),
+        (r"^mlp\.up_proj\.", "ffn_up."),
+        (r"^mlp\.down_proj\.", "ffn_down."),
+        (r"^input_layernorm\.", "attn_norm."),
+        (r"^post_attention_layernorm\.", "ffn_norm."),
+        (r"^embed_tokens\.", "token_embd."),
+        (r"^model\.embed_tokens\.", "token_embd."),
+        (r"^lm_head\.", "output."),
+        (r"^model\.norm\.", "output_norm."),
+        # BERT 系：post-norm 结构（attn → LN → ffn → LN），与四槽的 pre-norm 顺序
+        # 本来就不同；先保证四类部件各归各位，顺序差异由报告标注。
+        (r"^attention\.output\.dense\.", "attn_output."),   # 必须排在 output.dense 之前
+        (r"^attention\.self\.query\.", "attn_q."),
+        (r"^attention\.self\.key\.", "attn_k."),
+        (r"^attention\.self\.value\.", "attn_v."),
+        (r"^intermediate\.dense\.", "ffn_up."),
+        (r"^output\.dense\.", "ffn_down."),
+        # T5 的门控 FFN：DenseReluDense.wi_0 / wi_1 / wo
+        (r"^layer\.\d+\.DenseReluDense\.wi_0\.", "ffn_gate."),
+        (r"^layer\.\d+\.DenseReluDense\.wi_1\.", "ffn_up."),
+        (r"^layer\.\d+\.DenseReluDense\.wo\.", "ffn_down."),
+    )
+)
+
+
+def normalize_role(role: str) -> str:
+    """把 HF 风格的角色路径换成架构表认识的名字；认不出就原样返回。"""
+    for pattern, repl in ROLE_ALIASES:
+        if pattern.match(role):
+            return pattern.sub(repl, role, count=1)
+    return role
 
 
 def strip_suffix(role: str) -> str:
@@ -74,6 +136,8 @@ def strip_suffix(role: str) -> str:
 
 class TensorSet:
     """一份 GGUF 的张量表，按名字索引。"""
+
+    kind = "gguf"
 
     def __init__(self, path: Path, source: str):
         from gguf import GGUFReader
@@ -106,6 +170,8 @@ class Builder:
         self.used: dict[str, str] = {}
         self.missing: list[str] = []
         self.blocks: list[dict] = []
+        # 已知不排布的张量（属于其它塔）。不参与“漏了”的断言，但会单独报告。
+        self.expected_unused: set[str] = set()
 
     def take(self, name: str, block_id: str) -> dict | None:
         if self.tensors is None or name not in self.tensors.items:
@@ -122,7 +188,7 @@ class Builder:
             "qtype": src["qtype"],
             "params": src["n_elements"],
             "restore": None,
-            "binding": "gguf",
+            "binding": getattr(self.tensors, "kind", "gguf"),
         }
 
     def add(self, block_id: str, names: list[str], **kw) -> None:
@@ -143,19 +209,51 @@ class Builder:
     def uncovered(self) -> list[str]:
         if self.tensors is None:
             return []
-        return [n for n in self.tensors.items if n not in self.used]
+        return [n for n in self.tensors.items if n not in self.used and n not in self.expected_unused]
+
+    def uncovered_unarranged(self) -> list[str]:
+        """属于未排布塔的张量：不是漏，但必须在报告里点名。"""
+        if self.tensors is None:
+            return []
+        return [n for n in self.tensors.items if n not in self.used and n in self.expected_unused]
 
 
-def layer_index(tensors: TensorSet) -> tuple[dict[int, dict[str, str]], dict[int, dict[str, str]]]:
-    """按层收集 role -> 张量名。返回 (文本层, 视觉层)。"""
-    text: dict[int, dict[str, str]] = defaultdict(dict)
-    vision: dict[int, dict[str, str]] = defaultdict(dict)
+def layer_index(tensors: TensorSet) -> dict[str, dict[int, dict[str, str]]]:
+    """按塔收集 role -> 张量名。返回 {塔: {层号: {role: 名字}}}。
+
+    塔名取自 STACK_PATTERNS（text / vision / encoder / decoder）。
+    一个文件里可以有多个塔（whisper 的 encoder+decoder、CLIP 的双塔）。
+    """
+    towers: dict[str, dict[int, dict[str, str]]] = defaultdict(lambda: defaultdict(dict))
     for name in tensors.items:
         tower, layer, role = split_name(name)
         if layer is None:
             continue
-        (vision if tower == "v" else text)[layer][role] = name
-    return text, vision
+        towers[tower][layer][role] = name
+    return towers
+
+
+# 最近一次 build 的诊断信息。不进 topology（那会改 topology_sha），
+# 由调用方写进 provenance，供页面与后验报告读取。
+LAST_NOTES: list[str] = []
+
+
+def tower_summary(towers: dict[str, dict[int, dict[str, str]]]) -> tuple[str, list[str]]:
+    """选主塔，并给出人读的塔摘要。
+
+    主塔优先 text；没有 text 时取层数最多的塔（whisper 只有 encoder/decoder）。
+    其余塔不会被排布，但**必须写进摘要**——静默丢弃多出来的塔，
+    等于告诉用户这个模型只有一半。
+    """
+    if not towers:
+        return "text", ["未识别到层栈：所有张量都在 globals"]
+    main = "text" if "text" in towers else max(towers, key=lambda k: len(towers[k]))
+    layers = len(towers[main])
+    extras = {k: len(v) for k, v in towers.items() if k != main}
+    if not extras:
+        return main, [f"{main}（{layers} 层）"]
+    detail = "、".join(f"{k} {n} 层" for k, n in sorted(extras.items()))
+    return main, [f"{main} {layers} 层、{detail}（仅排布 {main}）"]
 
 
 def is_linear_layer(roles: dict[str, str]) -> bool:
@@ -165,30 +263,80 @@ def is_linear_layer(roles: dict[str, str]) -> bool:
 
 # ---------------------------------------------------------------- profiles
 
-# qwen35 的文本配方已迁到 ARCH_SPECS["qwen35"]。这里不再保留任何按架构分叉的代码：
-# 文本一律走“查表 → 表外 generic”，
-# 视觉塔目前仍是两个内建配方（ARCH_SPECS 尚未覆盖视觉塔）。
+# qwen35 的文本配方已迁到 ARCH_SPECS["qwen35"]。文本与视觉现在都是“查表”。
+
+# 视觉塔的架构表。与 ARCH_SPECS 同构：槽位 + role 正则 + 标签 + 折叠。
+# 以前这里是一个函数，里面硬编码了 v.blk.N.ln1 这些全名；
+# 换一个视觉塔就得再写一个函数，而写函数就又开始“为某个模型开分叉”。
+# 现在加一个视觉塔 = 加一条表，名字用 split_name 之后的 role（不带 v.blk.N 前缀）。
+VISION_SPECS: dict[str, dict] = {
+    "qwen35": {
+        "ends": [
+            {"id": "V.patch", "pos": "head", "slot": "vision_end", "role": "vis_patch",
+             "label": "视觉 patch 嵌入 + 位置编码", "fold": "aspect",
+             "names": [r"^patch_embd\.weight$", r"^patch_embd\.weight\.1$",
+                       r"^patch_embd\.bias$", r"^position_embd\.weight$"]},
+            {"id": "V.merger", "pos": "tail", "slot": "vision_end", "role": "vis_merger",
+             "label": "视觉投影器（2×2 合并 → 4096）", "fold": "aspect",
+             "names": [r"^post_ln\.weight$", r"^post_ln\.bias$", r"^mm\.0\.weight$",
+                       r"^mm\.0\.bias$", r"^mm\.2\.weight$", r"^mm\.2\.bias$"]},
+        ],
+        "slots": [
+            {"id": "norm1", "slot": "v_norm1", "role": "norm", "label": "视觉 · norm1",
+             "fold": "per_tensor", "names": [r"^ln1\.weight$", r"^ln1\.bias$"]},
+            {"id": "attn", "slot": "v_attn", "role": "vis_attn", "label": "视觉 · attn",
+             "fold": "per_tensor", "names": [r"^attn_qkv\.weight$", r"^attn_qkv\.bias$",
+                                             r"^attn_out\.weight$", r"^attn_out\.bias$"]},
+            {"id": "norm2", "slot": "v_norm2", "role": "norm", "label": "视觉 · norm2",
+             "fold": "per_tensor", "names": [r"^ln2\.weight$", r"^ln2\.bias$"]},
+            {"id": "mlp", "slot": "v_mlp", "role": "vis_mlp", "label": "视觉 · mlp",
+             "fold": "per_tensor", "names": [r"^ffn_up\.weight$", r"^ffn_up\.bias$",
+                                             r"^ffn_down\.weight$", r"^ffn_down\.bias$"]},
+        ],
+    },
+}
 
 
-def profile_qwen35_vision(builder: Builder, layers: dict[int, dict[str, str]]) -> None:
-    builder.add("V.patch", ["v.patch_embd.weight", "v.patch_embd.weight.1", "v.patch_embd.bias",
-                            "v.position_embd.weight"], group="vision_end", role="vis_patch",
-                label="视觉 patch 嵌入 + 位置编码", fold=FOLD_ASPECT)
+def loose_roles(builder: Builder) -> dict[str, str]:
+    """无层张量的 role -> 名字。视觉塔的 patch / merger 就在这一层。
+
+    有层张量（v.blk.3.ln1.weight）的 role 不含 v.blk.N 前缀；
+    无层张量（v.patch_embd.weight）却还带着 v.。
+    这里把 v. 剥掉，让表里的正则只看部件名。
+    """
+    out: dict[str, str] = {}
+    for name in (builder.tensors.items if builder.tensors else {}):
+        _, layer, role = split_name(name)
+        if layer is None:
+            out[role[2:] if role.startswith("v.") else role] = name
+    return out
+
+
+def build_vision_from_spec(builder: Builder, layers: dict[int, dict[str, str]], spec: dict) -> None:
+    """按视觉表生成块。只查表，不判断“这是哪个模型的视觉塔”。"""
+    loose = loose_roles(builder)
+    for item in spec.get("ends", []):
+        if item.get("pos") != "head":
+            continue
+        names = pick(loose, item["names"])
+        if names:
+            builder.add(item["id"], names, group="vision_end", role=item["role"],
+                        label=item["label"], fold=FOLDS[item["fold"]])
     for i in sorted(layers):
-        p = f"v.blk.{i}."
-        builder.add(f"V{i:02d}.norm1", [p + "ln1.weight", p + "ln1.bias"], vlayer=i, slot="v_norm1",
-                    role="norm", label="视觉 · norm1", fold=FOLD_PER_TENSOR)
-        builder.add(f"V{i:02d}.attn", [p + "attn_qkv.weight", p + "attn_qkv.bias",
-                                       p + "attn_out.weight", p + "attn_out.bias"], vlayer=i, slot="v_attn",
-                    role="vis_attn", label="视觉 · attn", fold=FOLD_PER_TENSOR)
-        builder.add(f"V{i:02d}.norm2", [p + "ln2.weight", p + "ln2.bias"], vlayer=i, slot="v_norm2",
-                    role="norm", label="视觉 · norm2", fold=FOLD_PER_TENSOR)
-        builder.add(f"V{i:02d}.mlp", [p + "ffn_up.weight", p + "ffn_up.bias",
-                                      p + "ffn_down.weight", p + "ffn_down.bias"], vlayer=i, slot="v_mlp",
-                    role="vis_mlp", label="视觉 · mlp", fold=FOLD_PER_TENSOR)
-    builder.add("V.merger", ["v.post_ln.weight", "v.post_ln.bias", "mm.0.weight", "mm.0.bias",
-                             "mm.2.weight", "mm.2.bias"], group="vision_end", role="vis_merger",
-                label="视觉投影器（2×2 合并 → 4096）", fold=FOLD_ASPECT)
+        roles = layers[i]
+        for slot_spec in spec.get("slots", []):
+            names = pick(roles, slot_spec["names"])
+            if names:
+                builder.add(f"V{i:02d}.{slot_spec['id']}", names, vlayer=i,
+                            slot=slot_spec["slot"], role=slot_spec["role"],
+                            label=slot_spec["label"], fold=FOLDS[slot_spec["fold"]])
+    for item in spec.get("ends", []):
+        if item.get("pos") != "tail":
+            continue
+        names = pick(loose, item["names"])
+        if names:
+            builder.add(item["id"], names, group="vision_end", role=item["role"],
+                        label=item["label"], fold=FOLDS[item["fold"]])
 
 
 LABELS = {
@@ -348,11 +496,13 @@ def profile_generic_vision(builder: Builder, layers: dict[int, dict[str, str]]) 
                         role=slot, label="vision · " + tag, fold=FOLD_ASPECT)
 
 
-# 视觉塔：目前仍是内建配方（ARCH_SPECS 只管文本塔）。
+# 视觉塔：表里的架构查表生成；表外回落到通用切分。
+# 这里不再有“某个模型的视觉塔”函数：加一个 = 在 VISION_SPECS 里加一条。
 VISION_PROFILES = {
-    "qwen35": profile_qwen35_vision,
-    "generic": profile_generic_vision,
+    name: (lambda b, l, _spec=spec: build_vision_from_spec(b, l, _spec))
+    for name, spec in VISION_SPECS.items()
 }
+VISION_PROFILES["generic"] = profile_generic_vision
 
 
 # ---------------------------------------------------------------- 架构表
@@ -633,13 +783,42 @@ def check(builder: Builder, label: str) -> list[str]:
     return problems
 
 
+def open_tensors(path: Path, source: str):
+    """按路径形态选适配器：目录或 .safetensors 走 HF 适配器，其余按 GGUF。
+
+    GGUF 与 safetensors 产出的对象同形（.arch/.items/.kind），
+    所以后面的栈路径表、归类器、自检都不需要知道输入是什么格式。
+    """
+    path = Path(path)
+    if path.is_dir() or path.suffix == ".safetensors":
+        from safetensors_source import SafetensorsSet
+        return SafetensorsSet(path, source)
+    return TensorSet(path, source)
+
+
 def build(args) -> dict:
-    text = TensorSet(args.gguf, "text")
-    vision = TensorSet(args.mmproj, "vision") if args.mmproj and args.mmproj.exists() else None
+    text = open_tensors(args.gguf, "text")
+    vision = open_tensors(args.mmproj, "vision") if args.mmproj and args.mmproj.exists() else None
     build_vision = VISION_PROFILES.get(args.profile, profile_generic_vision)
 
-    text_layers, _ = layer_index(text)
+    towers = layer_index(text)
+    main, notes = tower_summary(towers)
+    text_layers = towers.get(main, {})
+    LAST_NOTES.clear()
+    LAST_NOTES.extend(notes)
+    for note in notes:
+        print(f"塔         : {note}", flush=True)
     bt = Builder(text)
+    # 除主塔外的张量：不排布，但不计作“漏了”，只在报告里点名
+    unarranged = 0
+    for tower, tlayers in towers.items():
+        if tower == main:
+            continue
+        for roles in tlayers.values():
+            bt.expected_unused.update(roles.values())
+            unarranged += len(roles)
+    if unarranged:
+        LAST_NOTES.append(f"另有 {unarranged} 个张量属于其它塔，本次未排布")
     # 文本塔：有架构表就走表（与本机传的 profile 无关，避免“后台偷偷用另一套配方”）；
     # 表外的架构才回落到通用零解释分组。
     table = ARCH_SPECS.get(text.arch or "")
@@ -648,7 +827,7 @@ def build(args) -> dict:
     v_layers: dict[int, dict[str, str]] = {}
     bv = Builder(vision)
     if build_vision and vision is not None:
-        _, v_layers = layer_index(vision)
+        v_layers = layer_index(vision).get("vision", {})
         build_vision(bv, v_layers)
 
     problems = check(bt, "text") + check(bv, "vision")
@@ -729,10 +908,13 @@ def compare(new: dict, old_path: Path) -> int:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="只读 GGUF 生成拓扑，可选的与现有拓扑等价比对")
-    ap.add_argument("--gguf", type=Path, default=ROOT / "data" / "gguf" / "Qwen3.5-9B-Q4_K_M.gguf")
-    ap.add_argument("--mmproj", type=Path, default=ROOT / "data" / "gguf" / "mmproj-BF16.gguf")
-    ap.add_argument("--profile", choices=sorted(VISION_PROFILES), default="qwen35")
+    ap = argparse.ArgumentParser(description="只读模型文件生成拓扑，可选的与现有拓扑等价比对")
+    # 不设默认：以前默认指向 Qwen3.5-9B，等于把“默认就是 qwen”写进了工具。
+    ap.add_argument("--gguf", type=Path, required=True,
+                    help="GGUF 文件，或 safetensors 模型目录")
+    # 默认 None：以前默认指向 qwen 的 mmproj，陌生模型会白白多出 27 层视觉块。
+    ap.add_argument("--mmproj", type=Path, default=None, help="可选的视觉塔；不传就不建视觉块")
+    ap.add_argument("--profile", choices=sorted(VISION_PROFILES), default="generic")
     ap.add_argument("--output", type=Path, default=ROOT / "out" / "topology_gguf.json")
     ap.add_argument("--compare", type=Path, default=None)
     args = ap.parse_args()

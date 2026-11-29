@@ -1,0 +1,1458 @@
+{
+ "schema_version": 2,
+ "config": {
+  "source": "gguf_only"
+ },
+ "model": {
+  "name": "t5-small",
+  "architecture": "t5",
+  "n_layers": 6,
+  "vision_layers": 0,
+  "vision_architecture": null,
+  "tensor_count": 132,
+  "layer_types": [
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention"
+  ]
+ },
+ "coverage": {
+  "status": "verified",
+  "text_tensors": 132,
+  "vision_tensors": 0,
+  "source": "gguf_header_only"
+ },
+ "policy": {
+  "layout_reference": "real_config4.2",
+  "unit_mm": 1,
+  "residual_rod": false,
+  "profile": "generic",
+  "source": "gguf_only",
+  "config_used": false
+ },
+ "sources": {
+  "text": {
+   "path": "data/models/t5-small",
+   "path_kind": "project_relative",
+   "size": 0,
+   "mtime_ns": 1795974166582491800
+  }
+ },
+ "layers": [
+  {
+   "index": 0,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 1,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 2,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 3,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 4,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 5,
+   "kind": "full",
+   "type": "full_attention"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "L00.ffn.down",
+   "layer": 0,
+   "slot": "ffn",
+   "order": 4,
+   "role": "ffn",
+   "label": "下投影 · Down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.0.layer.2.DenseReluDense.wo.weight",
+     "shape": [
+      512,
+      2048
+     ],
+     "qtype": "F32",
+     "params": 1048576,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1048576
+  },
+  {
+   "id": "L00.mixer.attn",
+   "layer": 0,
+   "slot": "mixer",
+   "order": 9,
+   "role": "mixer",
+   "label": "注意力",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.0.layer.0.SelfAttention.k.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.0.layer.0.SelfAttention.o.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.0.layer.0.SelfAttention.q.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.0.layer.0.SelfAttention.relative_attention_bias.weight",
+     "shape": [
+      32,
+      8
+     ],
+     "qtype": "F32",
+     "params": 256,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.0.layer.0.SelfAttention.v.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.0.layer.1.EncDecAttention.k.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.0.layer.1.EncDecAttention.o.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.0.layer.1.EncDecAttention.q.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.0.layer.1.EncDecAttention.relative_attention_bias.weight",
+     "shape": [
+      32,
+      8
+     ],
+     "qtype": "F32",
+     "params": 256,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.0.layer.1.EncDecAttention.v.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 2097664
+  },
+  {
+   "id": "L00.norm1.norm",
+   "layer": 0,
+   "slot": "norm1",
+   "order": 9,
+   "role": "norm1",
+   "label": "Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.0.layer.0.layer_norm.weight",
+     "shape": [
+      512
+     ],
+     "qtype": "F32",
+     "params": 512,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.0.layer.1.layer_norm.weight",
+     "shape": [
+      512
+     ],
+     "qtype": "F32",
+     "params": 512,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.0.layer.2.layer_norm.weight",
+     "shape": [
+      512
+     ],
+     "qtype": "F32",
+     "params": 512,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L00.other.other",
+   "layer": 0,
+   "slot": "other",
+   "order": 9,
+   "role": "other",
+   "label": "other",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.0.layer.2.DenseReluDense.wi.weight",
+     "shape": [
+      2048,
+      512
+     ],
+     "qtype": "F32",
+     "params": 1048576,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1048576
+  },
+  {
+   "id": "L01.ffn.down",
+   "layer": 1,
+   "slot": "ffn",
+   "order": 4,
+   "role": "ffn",
+   "label": "下投影 · Down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.1.layer.2.DenseReluDense.wo.weight",
+     "shape": [
+      512,
+      2048
+     ],
+     "qtype": "F32",
+     "params": 1048576,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1048576
+  },
+  {
+   "id": "L01.mixer.attn",
+   "layer": 1,
+   "slot": "mixer",
+   "order": 9,
+   "role": "mixer",
+   "label": "注意力",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.1.layer.0.SelfAttention.k.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.1.layer.0.SelfAttention.o.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.1.layer.0.SelfAttention.q.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.1.layer.0.SelfAttention.v.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.1.layer.1.EncDecAttention.k.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.1.layer.1.EncDecAttention.o.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.1.layer.1.EncDecAttention.q.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.1.layer.1.EncDecAttention.v.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 2097152
+  },
+  {
+   "id": "L01.norm1.norm",
+   "layer": 1,
+   "slot": "norm1",
+   "order": 9,
+   "role": "norm1",
+   "label": "Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.1.layer.0.layer_norm.weight",
+     "shape": [
+      512
+     ],
+     "qtype": "F32",
+     "params": 512,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.1.layer.1.layer_norm.weight",
+     "shape": [
+      512
+     ],
+     "qtype": "F32",
+     "params": 512,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.1.layer.2.layer_norm.weight",
+     "shape": [
+      512
+     ],
+     "qtype": "F32",
+     "params": 512,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L01.other.other",
+   "layer": 1,
+   "slot": "other",
+   "order": 9,
+   "role": "other",
+   "label": "other",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.1.layer.2.DenseReluDense.wi.weight",
+     "shape": [
+      2048,
+      512
+     ],
+     "qtype": "F32",
+     "params": 1048576,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1048576
+  },
+  {
+   "id": "L02.ffn.down",
+   "layer": 2,
+   "slot": "ffn",
+   "order": 4,
+   "role": "ffn",
+   "label": "下投影 · Down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.2.layer.2.DenseReluDense.wo.weight",
+     "shape": [
+      512,
+      2048
+     ],
+     "qtype": "F32",
+     "params": 1048576,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1048576
+  },
+  {
+   "id": "L02.mixer.attn",
+   "layer": 2,
+   "slot": "mixer",
+   "order": 9,
+   "role": "mixer",
+   "label": "注意力",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.2.layer.0.SelfAttention.k.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.2.layer.0.SelfAttention.o.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.2.layer.0.SelfAttention.q.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.2.layer.0.SelfAttention.v.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.2.layer.1.EncDecAttention.k.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.2.layer.1.EncDecAttention.o.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.2.layer.1.EncDecAttention.q.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.2.layer.1.EncDecAttention.v.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 2097152
+  },
+  {
+   "id": "L02.norm1.norm",
+   "layer": 2,
+   "slot": "norm1",
+   "order": 9,
+   "role": "norm1",
+   "label": "Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.2.layer.0.layer_norm.weight",
+     "shape": [
+      512
+     ],
+     "qtype": "F32",
+     "params": 512,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.2.layer.1.layer_norm.weight",
+     "shape": [
+      512
+     ],
+     "qtype": "F32",
+     "params": 512,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.2.layer.2.layer_norm.weight",
+     "shape": [
+      512
+     ],
+     "qtype": "F32",
+     "params": 512,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L02.other.other",
+   "layer": 2,
+   "slot": "other",
+   "order": 9,
+   "role": "other",
+   "label": "other",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.2.layer.2.DenseReluDense.wi.weight",
+     "shape": [
+      2048,
+      512
+     ],
+     "qtype": "F32",
+     "params": 1048576,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1048576
+  },
+  {
+   "id": "L03.ffn.down",
+   "layer": 3,
+   "slot": "ffn",
+   "order": 4,
+   "role": "ffn",
+   "label": "下投影 · Down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.3.layer.2.DenseReluDense.wo.weight",
+     "shape": [
+      512,
+      2048
+     ],
+     "qtype": "F32",
+     "params": 1048576,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1048576
+  },
+  {
+   "id": "L03.mixer.attn",
+   "layer": 3,
+   "slot": "mixer",
+   "order": 9,
+   "role": "mixer",
+   "label": "注意力",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.3.layer.0.SelfAttention.k.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.3.layer.0.SelfAttention.o.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.3.layer.0.SelfAttention.q.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.3.layer.0.SelfAttention.v.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.3.layer.1.EncDecAttention.k.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.3.layer.1.EncDecAttention.o.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.3.layer.1.EncDecAttention.q.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.3.layer.1.EncDecAttention.v.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 2097152
+  },
+  {
+   "id": "L03.norm1.norm",
+   "layer": 3,
+   "slot": "norm1",
+   "order": 9,
+   "role": "norm1",
+   "label": "Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.3.layer.0.layer_norm.weight",
+     "shape": [
+      512
+     ],
+     "qtype": "F32",
+     "params": 512,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.3.layer.1.layer_norm.weight",
+     "shape": [
+      512
+     ],
+     "qtype": "F32",
+     "params": 512,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.3.layer.2.layer_norm.weight",
+     "shape": [
+      512
+     ],
+     "qtype": "F32",
+     "params": 512,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L03.other.other",
+   "layer": 3,
+   "slot": "other",
+   "order": 9,
+   "role": "other",
+   "label": "other",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.3.layer.2.DenseReluDense.wi.weight",
+     "shape": [
+      2048,
+      512
+     ],
+     "qtype": "F32",
+     "params": 1048576,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1048576
+  },
+  {
+   "id": "L04.ffn.down",
+   "layer": 4,
+   "slot": "ffn",
+   "order": 4,
+   "role": "ffn",
+   "label": "下投影 · Down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.4.layer.2.DenseReluDense.wo.weight",
+     "shape": [
+      512,
+      2048
+     ],
+     "qtype": "F32",
+     "params": 1048576,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1048576
+  },
+  {
+   "id": "L04.mixer.attn",
+   "layer": 4,
+   "slot": "mixer",
+   "order": 9,
+   "role": "mixer",
+   "label": "注意力",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.4.layer.0.SelfAttention.k.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.4.layer.0.SelfAttention.o.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.4.layer.0.SelfAttention.q.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.4.layer.0.SelfAttention.v.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.4.layer.1.EncDecAttention.k.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.4.layer.1.EncDecAttention.o.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.4.layer.1.EncDecAttention.q.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.4.layer.1.EncDecAttention.v.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 2097152
+  },
+  {
+   "id": "L04.norm1.norm",
+   "layer": 4,
+   "slot": "norm1",
+   "order": 9,
+   "role": "norm1",
+   "label": "Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.4.layer.0.layer_norm.weight",
+     "shape": [
+      512
+     ],
+     "qtype": "F32",
+     "params": 512,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.4.layer.1.layer_norm.weight",
+     "shape": [
+      512
+     ],
+     "qtype": "F32",
+     "params": 512,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.4.layer.2.layer_norm.weight",
+     "shape": [
+      512
+     ],
+     "qtype": "F32",
+     "params": 512,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L04.other.other",
+   "layer": 4,
+   "slot": "other",
+   "order": 9,
+   "role": "other",
+   "label": "other",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.4.layer.2.DenseReluDense.wi.weight",
+     "shape": [
+      2048,
+      512
+     ],
+     "qtype": "F32",
+     "params": 1048576,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1048576
+  },
+  {
+   "id": "L05.ffn.down",
+   "layer": 5,
+   "slot": "ffn",
+   "order": 4,
+   "role": "ffn",
+   "label": "下投影 · Down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.5.layer.2.DenseReluDense.wo.weight",
+     "shape": [
+      512,
+      2048
+     ],
+     "qtype": "F32",
+     "params": 1048576,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1048576
+  },
+  {
+   "id": "L05.mixer.attn",
+   "layer": 5,
+   "slot": "mixer",
+   "order": 9,
+   "role": "mixer",
+   "label": "注意力",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.5.layer.0.SelfAttention.k.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.5.layer.0.SelfAttention.o.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.5.layer.0.SelfAttention.q.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.5.layer.0.SelfAttention.v.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.5.layer.1.EncDecAttention.k.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.5.layer.1.EncDecAttention.o.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.5.layer.1.EncDecAttention.q.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.5.layer.1.EncDecAttention.v.weight",
+     "shape": [
+      512,
+      512
+     ],
+     "qtype": "F32",
+     "params": 262144,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 2097152
+  },
+  {
+   "id": "L05.norm1.norm",
+   "layer": 5,
+   "slot": "norm1",
+   "order": 9,
+   "role": "norm1",
+   "label": "Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.5.layer.0.layer_norm.weight",
+     "shape": [
+      512
+     ],
+     "qtype": "F32",
+     "params": 512,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.5.layer.1.layer_norm.weight",
+     "shape": [
+      512
+     ],
+     "qtype": "F32",
+     "params": 512,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "decoder.block.5.layer.2.layer_norm.weight",
+     "shape": [
+      512
+     ],
+     "qtype": "F32",
+     "params": 512,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1536
+  },
+  {
+   "id": "L05.other.other",
+   "layer": 5,
+   "slot": "other",
+   "order": 9,
+   "role": "other",
+   "label": "other",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.block.5.layer.2.DenseReluDense.wi.weight",
+     "shape": [
+      2048,
+      512
+     ],
+     "qtype": "F32",
+     "params": 1048576,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1048576
+  },
+  {
+   "id": "top.decoder_final_layer_norm",
+   "group": "end",
+   "slot": "decoder_final_layer_norm",
+   "role": "decoder_final_layer_norm",
+   "label": "decoder_final_layer_norm",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "decoder.final_layer_norm.weight",
+     "shape": [
+      512
+     ],
+     "qtype": "F32",
+     "params": 512,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 512
+  },
+  {
+   "id": "top.encoder_final_layer_norm",
+   "group": "end",
+   "slot": "encoder_final_layer_norm",
+   "role": "encoder_final_layer_norm",
+   "label": "encoder_final_layer_norm",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "encoder.final_layer_norm.weight",
+     "shape": [
+      512
+     ],
+     "qtype": "F32",
+     "params": 512,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 512
+  },
+  {
+   "id": "top.shared",
+   "group": "end",
+   "slot": "shared",
+   "role": "shared",
+   "label": "shared",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "shared.weight",
+     "shape": [
+      32128,
+      512
+     ],
+     "qtype": "F32",
+     "params": 16449536,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 16449536
+  }
+ ],
+ "geometry_only": [],
+ "topology_id": "e6f6cd170c4106e8f0dff73d2322f507322e7128843b2082e8ccfcf3e1e0a917"
+}

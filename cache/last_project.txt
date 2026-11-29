@@ -1,1 +1,1 @@
-zz-arch-mamba
+qwen35_9b

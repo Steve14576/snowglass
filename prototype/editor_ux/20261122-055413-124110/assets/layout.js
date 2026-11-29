@@ -104,14 +104,20 @@ function layout() {
     });
     return {solids,warns,H,pitch,bounds:boundsOf(solids),slotBounds,overlaps:[]};
   }
-  // 专用配方只覆盖四槽与起止块。其余块（例如 RWKV 多出来的 token_embd_norm）
-  // 必须也拿到几何：model.bases 缺条目时，world() 会在 reading 'matrix' 上崩。
+  // 未被四槽覆盖的块（顶层杂项头、或 generic 分组剩下的）：平铺在底部一排，
+  // 与柱体明确分开。以前排在右侧一列，视觉上会冒充第二根塔——那是在骗人：
+  // 它既不是一层，也不是一个塔，只是一些没找到位置的头。
   const placed = new Set(solids.map(s => s.id));
   const rest = topo.blocks.filter(b => !placed.has(b.id));
   if (rest.length) {
-    const row = Math.min(1.15, 16 / Math.max(1, rest.length));
-    rest.forEach((b, i) => add(b, [26, -8 + i * row, 0], [6.5, Math.min(1.0, row * .8), depth * .8]));
-    warns.push(rest.length + ' 个块不在四槽配方内，已排在右侧杂项列（' + rest.map(b => b.id).slice(0, 4).join('、') + '…）');
+    const gapX = .6;
+    const ew = Math.min(4.2, (26 - gapX * (rest.length - 1)) / rest.length);
+    const etotal = rest.length * ew + (rest.length - 1) * gapX;
+    rest.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    rest.forEach((b, i) => add(b, [-etotal / 2 + i * (ew + gapX) + ew / 2, -H / 2 - 4.2, 0],
+      [ew, 1.1, depth * .7]));
+    warns.push(rest.length + ' 个块未归入四槽，已平铺在底部（不属于柱体）：' +
+      rest.map(b => b.id).slice(0, 4).join('、') + '…');
   }
   return finish(H, pitch);
 }

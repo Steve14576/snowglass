@@ -118,6 +118,7 @@ class ProjectState:
 def prepare_project(project):
     """新建的工程还没有拓扑与清单：生成拓扑、写空清单与来源，让页面能直接打开。"""
     import run_model as rm
+    import build_topology_gguf as tb
     from datetime import datetime
 
     roots = project.doc.get('search_roots') or []
@@ -150,7 +151,9 @@ def prepare_project(project):
                   'topology_sha256': topology_sha, 'manifest_sha256': rm.digest(manifest),
                   'sources': sources, 'generated_by': 'serve_editor.prepare_project',
                   'created_at': datetime.now().isoformat(timespec='seconds'),
-                  'degrade': rm.PROFILE_HINT.get(profile, '')}
+                  'degrade': rm.PROFILE_HINT.get(profile, ''),
+                  # 塔摘要不进 topology（会改 topology_sha），只落在这里
+                  'notes': list(tb.LAST_NOTES)}
     (project.dir / 'provenance.json').write_text(json.dumps(provenance, ensure_ascii=False, indent=1), encoding='utf-8')
     return {'profile': profile, 'arch': arch, 'blocks': len(topo['blocks']),
             'tensors': topo['model']['tensor_count']}
@@ -487,8 +490,9 @@ class Handler(SimpleHTTPRequestHandler):
                     raise ValueError('新建工程需要指定至少一个 GGUF')
                 paths = [Path(item) for item in ggufs]
                 for item in paths:
-                    if not item.is_file():
-                        raise FileNotFoundError('找不到 GGUF：' + str(item))
+                    # 源可以是 GGUF 单文件，也可以是 safetensors 模型目录
+                    if not (item.is_file() or item.is_dir()):
+                        raise FileNotFoundError('找不到模型源：' + str(item))
                 # 主模型必须是带层元数据的文本模型；mmproj（arch=clip）放错列会建出空壳工程。
                 import run_model as probe
                 for item in paths:

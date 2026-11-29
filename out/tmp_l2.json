@@ -1,0 +1,6816 @@
+{
+ "schema_version": 2,
+ "config": {
+  "source": "gguf_only"
+ },
+ "model": {
+  "name": "llama-tiny",
+  "architecture": "llama",
+  "n_layers": 2,
+  "vision_layers": 27,
+  "vision_architecture": "clip",
+  "tensor_count": 355,
+  "layer_types": [
+   "full_attention",
+   "full_attention"
+  ]
+ },
+ "coverage": {
+  "status": "verified",
+  "text_tensors": 21,
+  "vision_tensors": 334,
+  "source": "gguf_header_only"
+ },
+ "policy": {
+  "layout_reference": "real_config4.2",
+  "unit_mm": 1,
+  "residual_rod": false,
+  "profile": "generic",
+  "source": "gguf_only",
+  "config_used": false
+ },
+ "sources": {
+  "text": {
+   "path": "data/models/llama-tiny",
+   "path_kind": "project_relative",
+   "size": 0,
+   "mtime_ns": 1795974134458553200
+  },
+  "vision": {
+   "path": "data/gguf/mmproj-BF16.gguf",
+   "path_kind": "project_relative",
+   "size": 921705024,
+   "mtime_ns": 1794781522488245700
+  }
+ },
+ "layers": [
+  {
+   "index": 0,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 1,
+   "kind": "full",
+   "type": "full_attention"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "embed",
+   "group": "end",
+   "slot": "embed",
+   "role": "embed",
+   "label": "Token Embedding",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "model.embed_tokens.weight",
+     "shape": [
+      32000,
+      16
+     ],
+     "qtype": "F32",
+     "params": 512000,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 512000
+  },
+  {
+   "id": "L00.attn_norm",
+   "layer": 0,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "model.layers.0.input_layernorm.weight",
+     "shape": [
+      16
+     ],
+     "qtype": "F32",
+     "params": 16,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 16
+  },
+  {
+   "id": "L00.mixer.q",
+   "layer": 0,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "model.layers.0.self_attn.q_proj.weight",
+     "shape": [
+      16,
+      16
+     ],
+     "qtype": "F32",
+     "params": 256,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 256
+  },
+  {
+   "id": "L00.mixer.k",
+   "layer": 0,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "model.layers.0.self_attn.k_proj.weight",
+     "shape": [
+      16,
+      16
+     ],
+     "qtype": "F32",
+     "params": 256,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 256
+  },
+  {
+   "id": "L00.mixer.v",
+   "layer": 0,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "model.layers.0.self_attn.v_proj.weight",
+     "shape": [
+      16,
+      16
+     ],
+     "qtype": "F32",
+     "params": 256,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 256
+  },
+  {
+   "id": "L00.mixer.o",
+   "layer": 0,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "model.layers.0.self_attn.o_proj.weight",
+     "shape": [
+      16,
+      16
+     ],
+     "qtype": "F32",
+     "params": 256,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 256
+  },
+  {
+   "id": "L00.ffn_norm",
+   "layer": 0,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "model.layers.0.post_attention_layernorm.weight",
+     "shape": [
+      16
+     ],
+     "qtype": "F32",
+     "params": 16,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 16
+  },
+  {
+   "id": "L00.gate",
+   "layer": 0,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "model.layers.0.mlp.gate_proj.weight",
+     "shape": [
+      64,
+      16
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1024
+  },
+  {
+   "id": "L00.up",
+   "layer": 0,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "model.layers.0.mlp.up_proj.weight",
+     "shape": [
+      64,
+      16
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1024
+  },
+  {
+   "id": "L00.down",
+   "layer": 0,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "model.layers.0.mlp.down_proj.weight",
+     "shape": [
+      16,
+      64
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1024
+  },
+  {
+   "id": "L01.attn_norm",
+   "layer": 1,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Input Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "model.layers.1.input_layernorm.weight",
+     "shape": [
+      16
+     ],
+     "qtype": "F32",
+     "params": 16,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 16
+  },
+  {
+   "id": "L01.mixer.q",
+   "layer": 1,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "model.layers.1.self_attn.q_proj.weight",
+     "shape": [
+      16,
+      16
+     ],
+     "qtype": "F32",
+     "params": 256,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 256
+  },
+  {
+   "id": "L01.mixer.k",
+   "layer": 1,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "model.layers.1.self_attn.k_proj.weight",
+     "shape": [
+      16,
+      16
+     ],
+     "qtype": "F32",
+     "params": 256,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 256
+  },
+  {
+   "id": "L01.mixer.v",
+   "layer": 1,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "model.layers.1.self_attn.v_proj.weight",
+     "shape": [
+      16,
+      16
+     ],
+     "qtype": "F32",
+     "params": 256,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 256
+  },
+  {
+   "id": "L01.mixer.o",
+   "layer": 1,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "model.layers.1.self_attn.o_proj.weight",
+     "shape": [
+      16,
+      16
+     ],
+     "qtype": "F32",
+     "params": 256,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 256
+  },
+  {
+   "id": "L01.ffn_norm",
+   "layer": 1,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "Post Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "model.layers.1.post_attention_layernorm.weight",
+     "shape": [
+      16
+     ],
+     "qtype": "F32",
+     "params": 16,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 16
+  },
+  {
+   "id": "L01.gate",
+   "layer": 1,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_gate",
+   "label": "MLP · gate",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "model.layers.1.mlp.gate_proj.weight",
+     "shape": [
+      64,
+      16
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1024
+  },
+  {
+   "id": "L01.up",
+   "layer": 1,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_up",
+   "label": "MLP · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "model.layers.1.mlp.up_proj.weight",
+     "shape": [
+      64,
+      16
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1024
+  },
+  {
+   "id": "L01.down",
+   "layer": 1,
+   "slot": "ffn",
+   "order": 2,
+   "role": "mlp_down",
+   "label": "MLP · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "model.layers.1.mlp.down_proj.weight",
+     "shape": [
+      16,
+      64
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1024
+  },
+  {
+   "id": "final_norm",
+   "group": "end",
+   "slot": "final_norm",
+   "role": "norm",
+   "label": "Final Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "model.norm.weight",
+     "shape": [
+      16
+     ],
+     "qtype": "F32",
+     "params": 16,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 16
+  },
+  {
+   "id": "lm_head",
+   "group": "end",
+   "slot": "lm_head",
+   "role": "lm_head",
+   "label": "LM Head",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "lm_head.weight",
+     "shape": [
+      32000,
+      16
+     ],
+     "qtype": "F32",
+     "params": 512000,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 512000
+  },
+  {
+   "id": "V00.attn",
+   "vlayer": 0,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.0.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.0.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V00.down",
+   "vlayer": 0,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.0.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.0.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V00.norm1",
+   "vlayer": 0,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.0.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.0.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V00.norm2",
+   "vlayer": 0,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.0.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.0.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V00.o",
+   "vlayer": 0,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.0.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.0.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V00.up",
+   "vlayer": 0,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.0.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.0.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V01.attn",
+   "vlayer": 1,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.1.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.1.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V01.down",
+   "vlayer": 1,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.1.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.1.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V01.norm1",
+   "vlayer": 1,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.1.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.1.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V01.norm2",
+   "vlayer": 1,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.1.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.1.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V01.o",
+   "vlayer": 1,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.1.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.1.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V01.up",
+   "vlayer": 1,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.1.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.1.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V02.attn",
+   "vlayer": 2,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.2.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.2.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V02.down",
+   "vlayer": 2,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.2.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.2.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V02.norm1",
+   "vlayer": 2,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.2.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.2.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V02.norm2",
+   "vlayer": 2,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.2.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.2.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V02.o",
+   "vlayer": 2,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.2.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.2.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V02.up",
+   "vlayer": 2,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.2.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.2.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V03.attn",
+   "vlayer": 3,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.3.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.3.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V03.down",
+   "vlayer": 3,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.3.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.3.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V03.norm1",
+   "vlayer": 3,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.3.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.3.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V03.norm2",
+   "vlayer": 3,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.3.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.3.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V03.o",
+   "vlayer": 3,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.3.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.3.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V03.up",
+   "vlayer": 3,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.3.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.3.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V04.attn",
+   "vlayer": 4,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.4.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.4.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V04.down",
+   "vlayer": 4,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.4.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.4.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V04.norm1",
+   "vlayer": 4,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.4.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.4.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V04.norm2",
+   "vlayer": 4,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.4.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.4.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V04.o",
+   "vlayer": 4,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.4.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.4.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V04.up",
+   "vlayer": 4,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.4.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.4.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V05.attn",
+   "vlayer": 5,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.5.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.5.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V05.down",
+   "vlayer": 5,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.5.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.5.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V05.norm1",
+   "vlayer": 5,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.5.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.5.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V05.norm2",
+   "vlayer": 5,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.5.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.5.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V05.o",
+   "vlayer": 5,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.5.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.5.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V05.up",
+   "vlayer": 5,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.5.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.5.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V06.attn",
+   "vlayer": 6,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.6.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.6.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V06.down",
+   "vlayer": 6,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.6.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.6.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V06.norm1",
+   "vlayer": 6,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.6.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.6.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V06.norm2",
+   "vlayer": 6,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.6.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.6.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V06.o",
+   "vlayer": 6,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.6.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.6.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V06.up",
+   "vlayer": 6,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.6.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.6.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V07.attn",
+   "vlayer": 7,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.7.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.7.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V07.down",
+   "vlayer": 7,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.7.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.7.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V07.norm1",
+   "vlayer": 7,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.7.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.7.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V07.norm2",
+   "vlayer": 7,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.7.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.7.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V07.o",
+   "vlayer": 7,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.7.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.7.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V07.up",
+   "vlayer": 7,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.7.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.7.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V08.attn",
+   "vlayer": 8,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.8.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.8.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V08.down",
+   "vlayer": 8,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.8.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.8.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V08.norm1",
+   "vlayer": 8,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.8.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.8.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V08.norm2",
+   "vlayer": 8,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.8.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.8.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V08.o",
+   "vlayer": 8,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.8.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.8.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V08.up",
+   "vlayer": 8,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.8.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.8.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V09.attn",
+   "vlayer": 9,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.9.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.9.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V09.down",
+   "vlayer": 9,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.9.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.9.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V09.norm1",
+   "vlayer": 9,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.9.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.9.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V09.norm2",
+   "vlayer": 9,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.9.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.9.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V09.o",
+   "vlayer": 9,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.9.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.9.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V09.up",
+   "vlayer": 9,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.9.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.9.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V10.attn",
+   "vlayer": 10,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.10.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.10.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V10.down",
+   "vlayer": 10,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.10.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.10.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V10.norm1",
+   "vlayer": 10,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.10.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.10.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V10.norm2",
+   "vlayer": 10,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.10.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.10.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V10.o",
+   "vlayer": 10,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.10.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.10.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V10.up",
+   "vlayer": 10,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.10.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.10.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V11.attn",
+   "vlayer": 11,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.11.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.11.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V11.down",
+   "vlayer": 11,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.11.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.11.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V11.norm1",
+   "vlayer": 11,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.11.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.11.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V11.norm2",
+   "vlayer": 11,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.11.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.11.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V11.o",
+   "vlayer": 11,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.11.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.11.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V11.up",
+   "vlayer": 11,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.11.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.11.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V12.attn",
+   "vlayer": 12,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.12.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.12.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V12.down",
+   "vlayer": 12,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.12.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.12.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V12.norm1",
+   "vlayer": 12,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.12.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.12.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V12.norm2",
+   "vlayer": 12,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.12.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.12.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V12.o",
+   "vlayer": 12,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.12.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.12.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V12.up",
+   "vlayer": 12,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.12.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.12.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V13.attn",
+   "vlayer": 13,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.13.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.13.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V13.down",
+   "vlayer": 13,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.13.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.13.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V13.norm1",
+   "vlayer": 13,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.13.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.13.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V13.norm2",
+   "vlayer": 13,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.13.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.13.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V13.o",
+   "vlayer": 13,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.13.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.13.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V13.up",
+   "vlayer": 13,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.13.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.13.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V14.attn",
+   "vlayer": 14,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.14.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.14.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V14.down",
+   "vlayer": 14,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.14.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.14.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V14.norm1",
+   "vlayer": 14,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.14.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.14.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V14.norm2",
+   "vlayer": 14,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.14.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.14.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V14.o",
+   "vlayer": 14,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.14.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.14.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V14.up",
+   "vlayer": 14,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.14.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.14.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V15.attn",
+   "vlayer": 15,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.15.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.15.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V15.down",
+   "vlayer": 15,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.15.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.15.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V15.norm1",
+   "vlayer": 15,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.15.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.15.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V15.norm2",
+   "vlayer": 15,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.15.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.15.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V15.o",
+   "vlayer": 15,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.15.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.15.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V15.up",
+   "vlayer": 15,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.15.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.15.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V16.attn",
+   "vlayer": 16,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.16.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.16.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V16.down",
+   "vlayer": 16,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.16.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.16.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V16.norm1",
+   "vlayer": 16,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.16.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.16.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V16.norm2",
+   "vlayer": 16,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.16.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.16.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V16.o",
+   "vlayer": 16,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.16.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.16.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V16.up",
+   "vlayer": 16,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.16.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.16.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V17.attn",
+   "vlayer": 17,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.17.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.17.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V17.down",
+   "vlayer": 17,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.17.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.17.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V17.norm1",
+   "vlayer": 17,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.17.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.17.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V17.norm2",
+   "vlayer": 17,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.17.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.17.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V17.o",
+   "vlayer": 17,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.17.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.17.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V17.up",
+   "vlayer": 17,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.17.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.17.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V18.attn",
+   "vlayer": 18,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.18.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.18.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V18.down",
+   "vlayer": 18,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.18.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.18.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V18.norm1",
+   "vlayer": 18,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.18.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.18.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V18.norm2",
+   "vlayer": 18,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.18.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.18.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V18.o",
+   "vlayer": 18,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.18.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.18.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V18.up",
+   "vlayer": 18,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.18.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.18.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V19.attn",
+   "vlayer": 19,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.19.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.19.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V19.down",
+   "vlayer": 19,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.19.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.19.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V19.norm1",
+   "vlayer": 19,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.19.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.19.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V19.norm2",
+   "vlayer": 19,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.19.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.19.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V19.o",
+   "vlayer": 19,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.19.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.19.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V19.up",
+   "vlayer": 19,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.19.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.19.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V20.attn",
+   "vlayer": 20,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.20.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.20.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V20.down",
+   "vlayer": 20,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.20.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.20.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V20.norm1",
+   "vlayer": 20,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.20.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.20.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V20.norm2",
+   "vlayer": 20,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.20.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.20.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V20.o",
+   "vlayer": 20,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.20.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.20.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V20.up",
+   "vlayer": 20,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.20.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.20.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V21.attn",
+   "vlayer": 21,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.21.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.21.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V21.down",
+   "vlayer": 21,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.21.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.21.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V21.norm1",
+   "vlayer": 21,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.21.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.21.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V21.norm2",
+   "vlayer": 21,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.21.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.21.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V21.o",
+   "vlayer": 21,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.21.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.21.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V21.up",
+   "vlayer": 21,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.21.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.21.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V22.attn",
+   "vlayer": 22,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.22.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.22.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V22.down",
+   "vlayer": 22,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.22.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.22.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V22.norm1",
+   "vlayer": 22,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.22.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.22.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V22.norm2",
+   "vlayer": 22,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.22.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.22.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V22.o",
+   "vlayer": 22,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.22.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.22.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V22.up",
+   "vlayer": 22,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.22.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.22.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V23.attn",
+   "vlayer": 23,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.23.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.23.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V23.down",
+   "vlayer": 23,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.23.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.23.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V23.norm1",
+   "vlayer": 23,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.23.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.23.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V23.norm2",
+   "vlayer": 23,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.23.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.23.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V23.o",
+   "vlayer": 23,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.23.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.23.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V23.up",
+   "vlayer": 23,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.23.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.23.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V24.attn",
+   "vlayer": 24,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.24.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.24.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V24.down",
+   "vlayer": 24,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.24.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.24.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V24.norm1",
+   "vlayer": 24,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.24.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.24.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V24.norm2",
+   "vlayer": 24,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.24.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.24.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V24.o",
+   "vlayer": 24,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.24.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.24.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V24.up",
+   "vlayer": 24,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.24.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.24.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V25.attn",
+   "vlayer": 25,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.25.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.25.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V25.down",
+   "vlayer": 25,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.25.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.25.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V25.norm1",
+   "vlayer": 25,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.25.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.25.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V25.norm2",
+   "vlayer": 25,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.25.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.25.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V25.o",
+   "vlayer": 25,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.25.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.25.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V25.up",
+   "vlayer": 25,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.25.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.25.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "V26.attn",
+   "vlayer": 26,
+   "slot": "v_attn",
+   "role": "v_attn",
+   "label": "vision · attn",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.26.attn_out.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.26.attn_out.weight",
+     "shape": [
+      1152,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 1327104,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1328256
+  },
+  {
+   "id": "V26.down",
+   "vlayer": 26,
+   "slot": "v_down",
+   "role": "v_down",
+   "label": "vision · down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.26.ffn_down.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.26.ffn_down.weight",
+     "shape": [
+      1152,
+      4304
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4959360
+  },
+  {
+   "id": "V26.norm1",
+   "vlayer": 26,
+   "slot": "v_norm1",
+   "role": "v_norm1",
+   "label": "vision · norm1",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.26.ln1.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.26.ln1.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V26.norm2",
+   "vlayer": 26,
+   "slot": "v_norm2",
+   "role": "v_norm2",
+   "label": "vision · norm2",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.26.ln2.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.26.ln2.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2304
+  },
+  {
+   "id": "V26.o",
+   "vlayer": 26,
+   "slot": "v_o",
+   "role": "v_o",
+   "label": "vision · o",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.26.attn_qkv.bias",
+     "shape": [
+      3456
+     ],
+     "qtype": "F32",
+     "params": 3456,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.26.attn_qkv.weight",
+     "shape": [
+      3456,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 3981312,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 3984768
+  },
+  {
+   "id": "V26.up",
+   "vlayer": 26,
+   "slot": "v_up",
+   "role": "v_up",
+   "label": "vision · up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.blk.26.ffn_up.bias",
+     "shape": [
+      4304
+     ],
+     "qtype": "F32",
+     "params": 4304,
+     "restore": null,
+     "binding": "gguf"
+    },
+    {
+     "file": "vision",
+     "gguf": "v.blk.26.ffn_up.weight",
+     "shape": [
+      4304,
+      1152
+     ],
+     "qtype": "BF16",
+     "params": 4958208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4962512
+  },
+  {
+   "id": "Vtop.mm_0",
+   "group": "vision_end",
+   "slot": "v_mm_0",
+   "role": "v_mm_0",
+   "label": "vision · mm_0",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "mm.0.bias",
+     "shape": [
+      4608
+     ],
+     "qtype": "F32",
+     "params": 4608,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4608
+  },
+  {
+   "id": "Vtop.mm_0_2",
+   "group": "vision_end",
+   "slot": "v_mm_0",
+   "role": "v_mm_0",
+   "label": "vision · mm_0",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "mm.0.weight",
+     "shape": [
+      4608,
+      4608
+     ],
+     "qtype": "BF16",
+     "params": 21233664,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 21233664
+  },
+  {
+   "id": "Vtop.mm_2",
+   "group": "vision_end",
+   "slot": "v_mm_2",
+   "role": "v_mm_2",
+   "label": "vision · mm_2",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "mm.2.bias",
+     "shape": [
+      4096
+     ],
+     "qtype": "F32",
+     "params": 4096,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 4096
+  },
+  {
+   "id": "Vtop.mm_2_2",
+   "group": "vision_end",
+   "slot": "v_mm_2",
+   "role": "v_mm_2",
+   "label": "vision · mm_2",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "mm.2.weight",
+     "shape": [
+      4096,
+      4608
+     ],
+     "qtype": "BF16",
+     "params": 18874368,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 18874368
+  },
+  {
+   "id": "Vtop.v_patch_embd",
+   "group": "vision_end",
+   "slot": "v_patch_embd",
+   "role": "v_patch_embd",
+   "label": "vision · v_patch_embd",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.patch_embd.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1152
+  },
+  {
+   "id": "Vtop.v_patch_embd_2",
+   "group": "vision_end",
+   "slot": "v_patch_embd",
+   "role": "v_patch_embd",
+   "label": "vision · v_patch_embd",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.patch_embd.weight",
+     "shape": [
+      1152,
+      3,
+      16,
+      16
+     ],
+     "qtype": "F32",
+     "params": 884736,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 884736
+  },
+  {
+   "id": "Vtop.v_patch_embd_weight_1",
+   "group": "vision_end",
+   "slot": "v_patch_embd_weight_1",
+   "role": "v_patch_embd_weight_1",
+   "label": "vision · v_patch_embd_weight_1",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.patch_embd.weight.1",
+     "shape": [
+      1152,
+      3,
+      16,
+      16
+     ],
+     "qtype": "F32",
+     "params": 884736,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 884736
+  },
+  {
+   "id": "Vtop.v_position_embd",
+   "group": "vision_end",
+   "slot": "v_position_embd",
+   "role": "v_position_embd",
+   "label": "vision · v_position_embd",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.position_embd.weight",
+     "shape": [
+      2304,
+      1152
+     ],
+     "qtype": "F32",
+     "params": 2654208,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 2654208
+  },
+  {
+   "id": "Vtop.v_post_ln",
+   "group": "vision_end",
+   "slot": "v_post_ln",
+   "role": "v_post_ln",
+   "label": "vision · v_post_ln",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.post_ln.bias",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1152
+  },
+  {
+   "id": "Vtop.v_post_ln_2",
+   "group": "vision_end",
+   "slot": "v_post_ln",
+   "role": "v_post_ln",
+   "label": "vision · v_post_ln",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "vision",
+     "gguf": "v.post_ln.weight",
+     "shape": [
+      1152
+     ],
+     "qtype": "F32",
+     "params": 1152,
+     "restore": null,
+     "binding": "gguf"
+    }
+   ],
+   "params": 1152
+  }
+ ],
+ "geometry_only": [],
+ "topology_id": "d49e5178f09d06ad5c84a5ec4fdb44743ed9777d7ab8cf413f7a54b75912651b"
+}

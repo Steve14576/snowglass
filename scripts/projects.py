@@ -52,9 +52,17 @@ def relative(path: Path, base: Path) -> tuple[str, str]:
 
 def source_identity(path: Path, base: Path) -> dict:
     path = Path(path).resolve()
-    st = path.stat()
     value, kind = relative(path, base)
-    return {"path": value, "path_kind": kind, "size": st.st_size, "mtime_ns": st.st_mtime_ns}
+    if path.is_dir():
+        # 目录源（safetensors 模型）：没有单一 size，用文件数 + 总字节 + 最新 mtime 当指纹
+        files = [p for p in path.rglob("*") if p.is_file()]
+        total = sum(p.stat().st_size for p in files)
+        newest = max((p.stat().st_mtime_ns for p in files), default=0)
+        return {"path": value, "path_kind": kind, "kind": "directory",
+                "files": len(files), "size": total, "mtime_ns": newest}
+    st = path.stat()
+    return {"path": value, "path_kind": kind, "kind": "file",
+            "size": st.st_size, "mtime_ns": st.st_mtime_ns}
 
 
 def locate(entry: dict, base: Path, search_roots: list[str]) -> Path | None:
@@ -74,7 +82,8 @@ def locate(entry: dict, base: Path, search_roots: list[str]) -> Path | None:
         candidates.append(ROOT / root / Path(raw).name)
     for candidate in candidates:
         try:
-            if candidate.is_file():
+            # 源可以是 GGUF 单文件，也可以是 safetensors 模型目录
+            if candidate.is_file() or candidate.is_dir():
                 return candidate.resolve()
         except OSError:
             continue

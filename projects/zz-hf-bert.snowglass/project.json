@@ -1,0 +1,56 @@
+{
+ "kind": "snowglass.project.v1",
+ "name": "zz-hf-bert",
+ "created_at": "2026-11-30T02:03:31",
+ "modified_at": "2026-11-30T02:03:31",
+ "models": [
+  {
+   "id": "m1",
+   "name": "bert-tiny",
+   "sources": {
+    "text": {
+     "path": "../../data/models/bert-tiny",
+     "path_kind": "project_relative",
+     "kind": "directory",
+     "files": 2,
+     "size": 520760,
+     "mtime_ns": 1795974130404180300
+    }
+   },
+   "tray": "tray-1"
+  }
+ ],
+ "trays": [
+  {
+   "id": "tray-1",
+   "name": "盘 1",
+   "stock_mm": [
+    25,
+    25,
+    80
+   ],
+   "carvable_mm": [
+    20,
+    20,
+    75
+   ],
+   "safe_margin_mm": 2.5,
+   "models": [
+    "m1"
+   ],
+   "slice": {
+    "level1": "none",
+    "level2": "none"
+   }
+  }
+ ],
+ "search_roots": [
+  "data/gguf"
+ ],
+ "display_unit": "mm",
+ "document": {
+  "kind": "snowglass.ux-document.v1",
+  "nodes": [],
+  "view": {}
+ }
+}

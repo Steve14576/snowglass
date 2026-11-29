@@ -1,0 +1,3366 @@
+{
+ "schema_version": 2,
+ "config": {
+  "source": "gguf_only"
+ },
+ "model": {
+  "name": "vit-tiny",
+  "architecture": "vit",
+  "n_layers": 12,
+  "vision_layers": 0,
+  "vision_architecture": null,
+  "tensor_count": 200,
+  "layer_types": [
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention"
+  ]
+ },
+ "coverage": {
+  "status": "verified",
+  "text_tensors": 200,
+  "vision_tensors": 0,
+  "source": "gguf_header_only"
+ },
+ "policy": {
+  "layout_reference": "real_config4.2",
+  "unit_mm": 1,
+  "residual_rod": false,
+  "profile": "generic",
+  "source": "gguf_only",
+  "config_used": false
+ },
+ "sources": {
+  "text": {
+   "path": "data/models/vit-tiny",
+   "path_kind": "project_relative",
+   "size": 0,
+   "mtime_ns": 1795974140555421600
+  }
+ },
+ "layers": [
+  {
+   "index": 0,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 1,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 2,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 3,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 4,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 5,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 6,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 7,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 8,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 9,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 10,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 11,
+   "kind": "full",
+   "type": "full_attention"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "L00.ffn.down",
+   "layer": 0,
+   "slot": "ffn",
+   "order": 4,
+   "role": "ffn",
+   "label": "下投影 · Down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.0.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.0.output.dense.weight",
+     "shape": [
+      192,
+      768
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 147648
+  },
+  {
+   "id": "L00.ffn.up",
+   "layer": 0,
+   "slot": "ffn",
+   "order": 2,
+   "role": "ffn",
+   "label": "上投影 · Up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.0.intermediate.dense.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.0.intermediate.dense.weight",
+     "shape": [
+      768,
+      192
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 148224
+  },
+  {
+   "id": "L00.mixer.attn",
+   "layer": 0,
+   "slot": "mixer",
+   "order": 9,
+   "role": "mixer",
+   "label": "注意力",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.0.attention.attention.key.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.0.attention.attention.key.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.0.attention.attention.query.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.0.attention.attention.query.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.0.attention.attention.value.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.0.attention.attention.value.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 111168
+  },
+  {
+   "id": "L00.mixer.o",
+   "layer": 0,
+   "slot": "mixer",
+   "order": 4,
+   "role": "mixer",
+   "label": "输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.0.attention.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.0.attention.output.dense.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 37056
+  },
+  {
+   "id": "L00.norm1.norm",
+   "layer": 0,
+   "slot": "norm1",
+   "order": 9,
+   "role": "norm1",
+   "label": "Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.0.layernorm_after.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.0.layernorm_after.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.0.layernorm_before.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.0.layernorm_before.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L01.ffn.down",
+   "layer": 1,
+   "slot": "ffn",
+   "order": 4,
+   "role": "ffn",
+   "label": "下投影 · Down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.1.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.1.output.dense.weight",
+     "shape": [
+      192,
+      768
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 147648
+  },
+  {
+   "id": "L01.ffn.up",
+   "layer": 1,
+   "slot": "ffn",
+   "order": 2,
+   "role": "ffn",
+   "label": "上投影 · Up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.1.intermediate.dense.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.1.intermediate.dense.weight",
+     "shape": [
+      768,
+      192
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 148224
+  },
+  {
+   "id": "L01.mixer.attn",
+   "layer": 1,
+   "slot": "mixer",
+   "order": 9,
+   "role": "mixer",
+   "label": "注意力",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.1.attention.attention.key.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.1.attention.attention.key.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.1.attention.attention.query.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.1.attention.attention.query.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.1.attention.attention.value.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.1.attention.attention.value.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 111168
+  },
+  {
+   "id": "L01.mixer.o",
+   "layer": 1,
+   "slot": "mixer",
+   "order": 4,
+   "role": "mixer",
+   "label": "输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.1.attention.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.1.attention.output.dense.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 37056
+  },
+  {
+   "id": "L01.norm1.norm",
+   "layer": 1,
+   "slot": "norm1",
+   "order": 9,
+   "role": "norm1",
+   "label": "Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.1.layernorm_after.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.1.layernorm_after.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.1.layernorm_before.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.1.layernorm_before.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L02.ffn.down",
+   "layer": 2,
+   "slot": "ffn",
+   "order": 4,
+   "role": "ffn",
+   "label": "下投影 · Down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.2.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.2.output.dense.weight",
+     "shape": [
+      192,
+      768
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 147648
+  },
+  {
+   "id": "L02.ffn.up",
+   "layer": 2,
+   "slot": "ffn",
+   "order": 2,
+   "role": "ffn",
+   "label": "上投影 · Up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.2.intermediate.dense.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.2.intermediate.dense.weight",
+     "shape": [
+      768,
+      192
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 148224
+  },
+  {
+   "id": "L02.mixer.attn",
+   "layer": 2,
+   "slot": "mixer",
+   "order": 9,
+   "role": "mixer",
+   "label": "注意力",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.2.attention.attention.key.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.2.attention.attention.key.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.2.attention.attention.query.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.2.attention.attention.query.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.2.attention.attention.value.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.2.attention.attention.value.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 111168
+  },
+  {
+   "id": "L02.mixer.o",
+   "layer": 2,
+   "slot": "mixer",
+   "order": 4,
+   "role": "mixer",
+   "label": "输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.2.attention.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.2.attention.output.dense.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 37056
+  },
+  {
+   "id": "L02.norm1.norm",
+   "layer": 2,
+   "slot": "norm1",
+   "order": 9,
+   "role": "norm1",
+   "label": "Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.2.layernorm_after.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.2.layernorm_after.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.2.layernorm_before.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.2.layernorm_before.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L03.ffn.down",
+   "layer": 3,
+   "slot": "ffn",
+   "order": 4,
+   "role": "ffn",
+   "label": "下投影 · Down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.3.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.3.output.dense.weight",
+     "shape": [
+      192,
+      768
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 147648
+  },
+  {
+   "id": "L03.ffn.up",
+   "layer": 3,
+   "slot": "ffn",
+   "order": 2,
+   "role": "ffn",
+   "label": "上投影 · Up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.3.intermediate.dense.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.3.intermediate.dense.weight",
+     "shape": [
+      768,
+      192
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 148224
+  },
+  {
+   "id": "L03.mixer.attn",
+   "layer": 3,
+   "slot": "mixer",
+   "order": 9,
+   "role": "mixer",
+   "label": "注意力",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.3.attention.attention.key.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.3.attention.attention.key.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.3.attention.attention.query.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.3.attention.attention.query.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.3.attention.attention.value.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.3.attention.attention.value.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 111168
+  },
+  {
+   "id": "L03.mixer.o",
+   "layer": 3,
+   "slot": "mixer",
+   "order": 4,
+   "role": "mixer",
+   "label": "输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.3.attention.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.3.attention.output.dense.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 37056
+  },
+  {
+   "id": "L03.norm1.norm",
+   "layer": 3,
+   "slot": "norm1",
+   "order": 9,
+   "role": "norm1",
+   "label": "Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.3.layernorm_after.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.3.layernorm_after.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.3.layernorm_before.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.3.layernorm_before.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L04.ffn.down",
+   "layer": 4,
+   "slot": "ffn",
+   "order": 4,
+   "role": "ffn",
+   "label": "下投影 · Down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.4.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.4.output.dense.weight",
+     "shape": [
+      192,
+      768
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 147648
+  },
+  {
+   "id": "L04.ffn.up",
+   "layer": 4,
+   "slot": "ffn",
+   "order": 2,
+   "role": "ffn",
+   "label": "上投影 · Up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.4.intermediate.dense.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.4.intermediate.dense.weight",
+     "shape": [
+      768,
+      192
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 148224
+  },
+  {
+   "id": "L04.mixer.attn",
+   "layer": 4,
+   "slot": "mixer",
+   "order": 9,
+   "role": "mixer",
+   "label": "注意力",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.4.attention.attention.key.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.4.attention.attention.key.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.4.attention.attention.query.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.4.attention.attention.query.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.4.attention.attention.value.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.4.attention.attention.value.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 111168
+  },
+  {
+   "id": "L04.mixer.o",
+   "layer": 4,
+   "slot": "mixer",
+   "order": 4,
+   "role": "mixer",
+   "label": "输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.4.attention.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.4.attention.output.dense.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 37056
+  },
+  {
+   "id": "L04.norm1.norm",
+   "layer": 4,
+   "slot": "norm1",
+   "order": 9,
+   "role": "norm1",
+   "label": "Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.4.layernorm_after.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.4.layernorm_after.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.4.layernorm_before.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.4.layernorm_before.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L05.ffn.down",
+   "layer": 5,
+   "slot": "ffn",
+   "order": 4,
+   "role": "ffn",
+   "label": "下投影 · Down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.5.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.5.output.dense.weight",
+     "shape": [
+      192,
+      768
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 147648
+  },
+  {
+   "id": "L05.ffn.up",
+   "layer": 5,
+   "slot": "ffn",
+   "order": 2,
+   "role": "ffn",
+   "label": "上投影 · Up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.5.intermediate.dense.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.5.intermediate.dense.weight",
+     "shape": [
+      768,
+      192
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 148224
+  },
+  {
+   "id": "L05.mixer.attn",
+   "layer": 5,
+   "slot": "mixer",
+   "order": 9,
+   "role": "mixer",
+   "label": "注意力",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.5.attention.attention.key.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.5.attention.attention.key.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.5.attention.attention.query.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.5.attention.attention.query.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.5.attention.attention.value.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.5.attention.attention.value.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 111168
+  },
+  {
+   "id": "L05.mixer.o",
+   "layer": 5,
+   "slot": "mixer",
+   "order": 4,
+   "role": "mixer",
+   "label": "输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.5.attention.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.5.attention.output.dense.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 37056
+  },
+  {
+   "id": "L05.norm1.norm",
+   "layer": 5,
+   "slot": "norm1",
+   "order": 9,
+   "role": "norm1",
+   "label": "Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.5.layernorm_after.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.5.layernorm_after.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.5.layernorm_before.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.5.layernorm_before.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L06.ffn.down",
+   "layer": 6,
+   "slot": "ffn",
+   "order": 4,
+   "role": "ffn",
+   "label": "下投影 · Down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.6.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.6.output.dense.weight",
+     "shape": [
+      192,
+      768
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 147648
+  },
+  {
+   "id": "L06.ffn.up",
+   "layer": 6,
+   "slot": "ffn",
+   "order": 2,
+   "role": "ffn",
+   "label": "上投影 · Up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.6.intermediate.dense.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.6.intermediate.dense.weight",
+     "shape": [
+      768,
+      192
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 148224
+  },
+  {
+   "id": "L06.mixer.attn",
+   "layer": 6,
+   "slot": "mixer",
+   "order": 9,
+   "role": "mixer",
+   "label": "注意力",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.6.attention.attention.key.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.6.attention.attention.key.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.6.attention.attention.query.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.6.attention.attention.query.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.6.attention.attention.value.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.6.attention.attention.value.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 111168
+  },
+  {
+   "id": "L06.mixer.o",
+   "layer": 6,
+   "slot": "mixer",
+   "order": 4,
+   "role": "mixer",
+   "label": "输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.6.attention.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.6.attention.output.dense.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 37056
+  },
+  {
+   "id": "L06.norm1.norm",
+   "layer": 6,
+   "slot": "norm1",
+   "order": 9,
+   "role": "norm1",
+   "label": "Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.6.layernorm_after.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.6.layernorm_after.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.6.layernorm_before.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.6.layernorm_before.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L07.ffn.down",
+   "layer": 7,
+   "slot": "ffn",
+   "order": 4,
+   "role": "ffn",
+   "label": "下投影 · Down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.7.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.7.output.dense.weight",
+     "shape": [
+      192,
+      768
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 147648
+  },
+  {
+   "id": "L07.ffn.up",
+   "layer": 7,
+   "slot": "ffn",
+   "order": 2,
+   "role": "ffn",
+   "label": "上投影 · Up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.7.intermediate.dense.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.7.intermediate.dense.weight",
+     "shape": [
+      768,
+      192
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 148224
+  },
+  {
+   "id": "L07.mixer.attn",
+   "layer": 7,
+   "slot": "mixer",
+   "order": 9,
+   "role": "mixer",
+   "label": "注意力",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.7.attention.attention.key.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.7.attention.attention.key.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.7.attention.attention.query.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.7.attention.attention.query.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.7.attention.attention.value.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.7.attention.attention.value.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 111168
+  },
+  {
+   "id": "L07.mixer.o",
+   "layer": 7,
+   "slot": "mixer",
+   "order": 4,
+   "role": "mixer",
+   "label": "输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.7.attention.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.7.attention.output.dense.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 37056
+  },
+  {
+   "id": "L07.norm1.norm",
+   "layer": 7,
+   "slot": "norm1",
+   "order": 9,
+   "role": "norm1",
+   "label": "Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.7.layernorm_after.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.7.layernorm_after.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.7.layernorm_before.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.7.layernorm_before.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L08.ffn.down",
+   "layer": 8,
+   "slot": "ffn",
+   "order": 4,
+   "role": "ffn",
+   "label": "下投影 · Down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.8.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.8.output.dense.weight",
+     "shape": [
+      192,
+      768
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 147648
+  },
+  {
+   "id": "L08.ffn.up",
+   "layer": 8,
+   "slot": "ffn",
+   "order": 2,
+   "role": "ffn",
+   "label": "上投影 · Up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.8.intermediate.dense.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.8.intermediate.dense.weight",
+     "shape": [
+      768,
+      192
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 148224
+  },
+  {
+   "id": "L08.mixer.attn",
+   "layer": 8,
+   "slot": "mixer",
+   "order": 9,
+   "role": "mixer",
+   "label": "注意力",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.8.attention.attention.key.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.8.attention.attention.key.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.8.attention.attention.query.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.8.attention.attention.query.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.8.attention.attention.value.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.8.attention.attention.value.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 111168
+  },
+  {
+   "id": "L08.mixer.o",
+   "layer": 8,
+   "slot": "mixer",
+   "order": 4,
+   "role": "mixer",
+   "label": "输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.8.attention.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.8.attention.output.dense.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 37056
+  },
+  {
+   "id": "L08.norm1.norm",
+   "layer": 8,
+   "slot": "norm1",
+   "order": 9,
+   "role": "norm1",
+   "label": "Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.8.layernorm_after.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.8.layernorm_after.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.8.layernorm_before.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.8.layernorm_before.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L09.ffn.down",
+   "layer": 9,
+   "slot": "ffn",
+   "order": 4,
+   "role": "ffn",
+   "label": "下投影 · Down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.9.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.9.output.dense.weight",
+     "shape": [
+      192,
+      768
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 147648
+  },
+  {
+   "id": "L09.ffn.up",
+   "layer": 9,
+   "slot": "ffn",
+   "order": 2,
+   "role": "ffn",
+   "label": "上投影 · Up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.9.intermediate.dense.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.9.intermediate.dense.weight",
+     "shape": [
+      768,
+      192
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 148224
+  },
+  {
+   "id": "L09.mixer.attn",
+   "layer": 9,
+   "slot": "mixer",
+   "order": 9,
+   "role": "mixer",
+   "label": "注意力",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.9.attention.attention.key.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.9.attention.attention.key.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.9.attention.attention.query.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.9.attention.attention.query.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.9.attention.attention.value.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.9.attention.attention.value.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 111168
+  },
+  {
+   "id": "L09.mixer.o",
+   "layer": 9,
+   "slot": "mixer",
+   "order": 4,
+   "role": "mixer",
+   "label": "输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.9.attention.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.9.attention.output.dense.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 37056
+  },
+  {
+   "id": "L09.norm1.norm",
+   "layer": 9,
+   "slot": "norm1",
+   "order": 9,
+   "role": "norm1",
+   "label": "Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.9.layernorm_after.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.9.layernorm_after.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.9.layernorm_before.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.9.layernorm_before.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L10.ffn.down",
+   "layer": 10,
+   "slot": "ffn",
+   "order": 4,
+   "role": "ffn",
+   "label": "下投影 · Down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.10.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.10.output.dense.weight",
+     "shape": [
+      192,
+      768
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 147648
+  },
+  {
+   "id": "L10.ffn.up",
+   "layer": 10,
+   "slot": "ffn",
+   "order": 2,
+   "role": "ffn",
+   "label": "上投影 · Up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.10.intermediate.dense.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.10.intermediate.dense.weight",
+     "shape": [
+      768,
+      192
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 148224
+  },
+  {
+   "id": "L10.mixer.attn",
+   "layer": 10,
+   "slot": "mixer",
+   "order": 9,
+   "role": "mixer",
+   "label": "注意力",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.10.attention.attention.key.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.10.attention.attention.key.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.10.attention.attention.query.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.10.attention.attention.query.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.10.attention.attention.value.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.10.attention.attention.value.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 111168
+  },
+  {
+   "id": "L10.mixer.o",
+   "layer": 10,
+   "slot": "mixer",
+   "order": 4,
+   "role": "mixer",
+   "label": "输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.10.attention.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.10.attention.output.dense.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 37056
+  },
+  {
+   "id": "L10.norm1.norm",
+   "layer": 10,
+   "slot": "norm1",
+   "order": 9,
+   "role": "norm1",
+   "label": "Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.10.layernorm_after.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.10.layernorm_after.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.10.layernorm_before.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.10.layernorm_before.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "L11.ffn.down",
+   "layer": 11,
+   "slot": "ffn",
+   "order": 4,
+   "role": "ffn",
+   "label": "下投影 · Down",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.11.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.11.output.dense.weight",
+     "shape": [
+      192,
+      768
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 147648
+  },
+  {
+   "id": "L11.ffn.up",
+   "layer": 11,
+   "slot": "ffn",
+   "order": 2,
+   "role": "ffn",
+   "label": "上投影 · Up",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.11.intermediate.dense.bias",
+     "shape": [
+      768
+     ],
+     "qtype": "F32",
+     "params": 768,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.11.intermediate.dense.weight",
+     "shape": [
+      768,
+      192
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 148224
+  },
+  {
+   "id": "L11.mixer.attn",
+   "layer": 11,
+   "slot": "mixer",
+   "order": 9,
+   "role": "mixer",
+   "label": "注意力",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.11.attention.attention.key.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.11.attention.attention.key.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.11.attention.attention.query.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.11.attention.attention.query.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.11.attention.attention.value.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.11.attention.attention.value.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 111168
+  },
+  {
+   "id": "L11.mixer.o",
+   "layer": 11,
+   "slot": "mixer",
+   "order": 4,
+   "role": "mixer",
+   "label": "输出投影",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.11.attention.output.dense.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.11.attention.output.dense.weight",
+     "shape": [
+      192,
+      192
+     ],
+     "qtype": "F32",
+     "params": 36864,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 37056
+  },
+  {
+   "id": "L11.norm1.norm",
+   "layer": 11,
+   "slot": "norm1",
+   "order": 9,
+   "role": "norm1",
+   "label": "Norm",
+   "fold": {
+    "basis": "per_tensor",
+    "note": "各张量独立处理后分区填充"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.11.layernorm_after.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.11.layernorm_after.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.11.layernorm_before.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.encoder.layer.11.layernorm_before.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 768
+  },
+  {
+   "id": "top.classifier",
+   "group": "end",
+   "slot": "classifier",
+   "role": "classifier",
+   "label": "classifier",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "classifier.bias",
+     "shape": [
+      1000
+     ],
+     "qtype": "F32",
+     "params": 1000,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "classifier.weight",
+     "shape": [
+      1000,
+      192
+     ],
+     "qtype": "F32",
+     "params": 192000,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 193000
+  },
+  {
+   "id": "embed",
+   "group": "end",
+   "slot": "embed",
+   "role": "embed",
+   "label": "Token Embedding",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.embeddings.cls_token",
+     "shape": [
+      1,
+      1,
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 192
+  },
+  {
+   "id": "top.vit_embeddings_patch_embeddings_projection",
+   "group": "end",
+   "slot": "vit_embeddings_patch_embeddings_projection",
+   "role": "vit_embeddings_patch_embeddings_projection",
+   "label": "vit_embeddings_patch_embeddings_projection",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.embeddings.patch_embeddings.projection.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.embeddings.patch_embeddings.projection.weight",
+     "shape": [
+      192,
+      3,
+      16,
+      16
+     ],
+     "qtype": "F32",
+     "params": 147456,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 147648
+  },
+  {
+   "id": "top.vit_embeddings_position_embeddings",
+   "group": "end",
+   "slot": "vit_embeddings_position_embeddings",
+   "role": "vit_embeddings_position_embeddings",
+   "label": "vit_embeddings_position_embeddings",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.embeddings.position_embeddings",
+     "shape": [
+      1,
+      197,
+      192
+     ],
+     "qtype": "F32",
+     "params": 37824,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 37824
+  },
+  {
+   "id": "top.vit_layernorm",
+   "group": "end",
+   "slot": "vit_layernorm",
+   "role": "vit_layernorm",
+   "label": "vit_layernorm",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "vit.layernorm.bias",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "vit.layernorm.weight",
+     "shape": [
+      192
+     ],
+     "qtype": "F32",
+     "params": 192,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 384
+  }
+ ],
+ "geometry_only": [],
+ "topology_id": "1bf8d0da81a796caa0b22deb1b6b6289a98f508c26152c50454a0d5aba4b416c"
+}

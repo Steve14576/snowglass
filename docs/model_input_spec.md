@@ -1,0 +1,220 @@
+# 模型输入规范：从陌生模型到拓扑
+
+这份文档回答一个问题：**拿到一个从 HF / MS 扒来的陌生模型，在没有人看着、也没有人补代码的前提下，能不能自动张成拓扑；不能时怎么如实地说不能。**
+
+它只管「模型文件 → 内部表示 → 拓扑」这一段。拓扑怎么落盘、工程目录怎么组织，见 `project_format.md`；具体算法与排版参数见 `editor_spec.md`。
+
+---
+
+## 1. 目标与非目标
+
+**目标**
+
+- 输入：一个 GGUF，或一个 `safetensors` + `config.json` 目录，或一个 HF repo id。
+- 输出：一份可用的拓扑（`blocks` / `layers` / `sources`），带一份「我识别到哪一步」的报告。
+- 全程无人值守：不得出现"需要人补一条规则才能跑完"的路径。
+
+**非目标**
+
+- 不推断计算图的连接顺序（文件里没有，见 §9）。
+- 不保证语义槽位 100% 正确；判断不了时必须显式降级，不得静默猜测。
+- 不为没有层栈的结构强行造一个层栈（CNN / ONNX 明确拒绝）。
+
+**判据**：一个陌生模型进来的结果只允许三种——**精确识别**、**降级但不假**、**明确拒绝**。不存在第四种「看起来像真的」。
+
+---
+
+## 2. 流水线四段
+
+```
+[1] 适配器       GGUF / safetensors+config → 统一内部表示 IR
+[2] 栈路径识别   把张量名拆成（tower, layer, role）
+[2.5] 命名归一化  HF 的 self_attn.q_proj → 表认识的 attn_q
+[3] 归类         表内 arch → 槽位；表外 → 按 role 前缀降级
+[4] 自检         覆盖 / 形状 / 层一致 / 可画性；不过就不出拓扑
+```
+
+第 2.5 步是实际落地时才发现的必要条件：同一个模型从 GGUF 进来能命中表，
+从 safetensors 进来 0 命中——因为表是按 llama.cpp 的命名写的。
+不归一化，两个入口结果天差地别。
+
+四段是串行的，任何一段失败都要在第 4 段之前停下来并报出原因。
+
+---
+
+## 3. 内部表示 IR
+
+适配器的唯一产物。后续所有步骤只读 IR，不再碰原始文件。
+
+```
+{
+  "format": "gguf" | "safetensors",
+  "arch": "llama" | "qwen35" | "rwkv7" | ... | null,
+  "config": { ... },                       // GGUF 的 KV 表，或 config.json 的原样内容
+  "tensors": {
+    "<name>": { "shape": [...], "dtype": "q4_k" | "bf16" | ..., "params": 12345 }
+  },
+  "towers": {
+    "text":    { "0": { "attn_q.weight": "blk.0.attn_q.weight", ... }, ... },
+    "vision":  { ... },
+    "encoder": { ... },
+    "decoder": { ... }
+  },
+  "globals": { "token_embd.weight": "token_embd.weight", ... }
+}
+```
+
+要点：
+
+- `towers` 的键是可选的塔名，值为「层号 → (role → 原始张量名)」。**所有后续步骤只认 role，不认原始名**，这样两种格式共享同一套归类逻辑。
+- `globals` 装所有不带层号的张量（embedding / 最终 norm / lm_head / 各种头）。
+- `arch` 允许为 `null`（safetensors 缺 config 时）。`null` 不是失败，是「表内查不到」，走降级。
+
+---
+
+## 4. 栈路径识别（已实现，2026-11-30）
+
+原先写死只认 `blk.N.` 和 `v.blk.N.`，whisper 的 `encoder.blocks.0.attn.query` 会整批落进 `globals`，画出来是一排横条而不是柱子。
+
+现已改为**按顺序匹配的路径表**（`build_topology_gguf.STACK_PATTERNS`），第一条命中即用：
+
+| 模式 | 塔 | 说明 |
+|---|---|---|
+`^blk\.(\d+)\.(.+)$` | text | llama.cpp 全家族 |
+`^v\.blk\.(\d+)\.(.+)$` | vision | llama.cpp 视觉塔 |
+`^encoder\.blocks\.(\d+)\.(.+)$` | encoder | whisper |
+`^decoder\.blocks\.(\d+)\.(.+)$` | decoder | whisper |
+`^model\.layers\.(\d+)\.(.+)$` | text | HF 原生 safetensors |
+`^transformer\.h\.(\d+)\.(.+)$` | text | GPT-2 系 |
+`^layers\.(\d+)\.(.+)$` | text | 若干自定义实现 |
+
+规则：
+
+- 表内顺序即优先级；都不命中 → 全部进 `globals`，并在报告里写明「未识别到层栈」。
+- 加一种新命名 = 加一行正则，不改代码分支。
+- 同一模型内出现多个塔（whisper 的 encoder/decoder）时，**两个塔各自成栈**，不合并编号。
+
+---
+
+## 5. 适配器
+
+### 5.1 GGUF（已有）
+
+读 `general.architecture` 与 `<arch>.*` 结构参数，张量表来自文件本身。已实现。
+
+### 5.2 safetensors + config.json（已实现，2026-11-30）
+
+HF 的主流分发形态是 safetensors，不是 GGUF。它其实**更好解析**：
+
+- `model.safetensors.index.json`（分片时）或单文件 header，给出全部张量名 + shape + dtype；
+- safetensors 的 header 是「8 字节长度 + JSON」，**只读 header 就能拿到全部元信息，不需要碰权重数据**；
+- `config.json` 提供结构化字段：`model_type`、`architectures`、`num_hidden_layers`、`hidden_size`、`intermediate_size`、`num_attention_heads`、`num_key_value_heads`、`num_experts`、`vision_config`…
+
+注意两个坑：
+
+1. 有些仓库把视觉塔放在**子目录**（`vision_model/`）或独立 repo，需要按目录探。
+2. `arch` 要取 `config.model_type` 还是 `architectures[0]`，两者不一致时以 `model_type` 为准并记录差异。
+
+### 5.3 repo id（可选）
+
+传 `org/repo` 时先取 `config.json` 与 `*.index.json`，按需只下载 header 部分；不下载权重。
+
+---
+
+## 6. 归类：表内精确，表外降级
+
+- **表内**（`ARCH_SPECS`）：按 §（见 `build_topology_gguf.py`）的槽位与子组定义，输出 `norm1 / mixer / norm2 / ffn / embed / final_norm / lm_head`，并记录每条命中依据。
+- **表外**：按 role 的名字前缀分组成槽位（现有 `classify()`），标签即原名，不做翻译。
+- 两种情况都要在报告里写明用的是哪条路径。
+
+表要满足两条才能无人值守：
+
+1. **可独立更新**：表是数据不是代码，能随包分发、能覆盖本地版本；
+2. **表外可运行**：查不到 arch 时不报错、不阻塞，直接走降级。
+
+---
+
+## 7. 自检四条（无人值守的安全网）
+
+这四条不过，就不写拓扑文件。理由很实在：本轮对话里已经出现过三次「看着对、其实错」——块 id 撞名、Mamba 被误判成线性层、杂项块缺几何。有人在旁边时能发现，无人值守时会直接变成一件错作品。
+
+| # | 检查 | 判据 | 不过时 |
+|---|---|---|---|
+1 | **覆盖** | 每个张量被且仅被吸收一次；未吸收 = 0，重复 = 0 | 报「未吸收 N 个，例如 …」，不出拓扑 |
+2 | **形状** | `head_count × head_dim` == Q 投影行数；`ffn_down` 列数 == `hidden`；同类层的 norm 维度相同 | 报「第 k 层形状与 config 不符」，标出是哪条槽位 |
+3 | **层一致** | 各层的槽位集合相同；少数层不同时，显式标「第 k 层结构不同」，不补齐、不静默 | 允许出拓扑，但报告里必须列出差异层 |
+4 | **可画性** | 至少存在 2 个同构层，才认定「有层栈」 | 报「无层栈，本工具不适用于该结构」，不出图 |
+
+第 4 条是拒绝的理由，不是失败的遮羞布：CNN、纯卷积 OCR、传统 MLP 确实没有可堆叠的层栈，画出来会骗人。
+
+### 验收方式（2026-11-30 追加）
+
+改完生成器后**跑 `scripts/check_models.py`**，对 `data/models` 与 `data/gguf/arch_probe` 下的全部样本批量断言，输出一张表。
+
+不靠“打开一个工程看对不对”——那种验收不可复现，也只盖住一个实例。当前基线 7/7：bert-tiny / llama-tiny / t5-small / vit-tiny / mamba / rwkv7 / tinyllama。
+
+---
+
+## 8. 失败口径
+
+三种结果，三种说法：
+
+| 情形 | 报告怎么写 |
+|---|---|
+精确识别 | `arch=llama，命中架构表，92 块 / 201 张量，自检 4/4 通过` |
+降级 | `arch=x-foo 未登记，按名字分组；未识别 12 张量（列前 5）；结果可看但语义槽位不保证正确` |
+拒绝 | `未识别到层栈（无 stack.N. 结构）；该结构不在本工具射程内` |
+
+硬规则：**不得出现「成功」但没有说明识别路径的报告。** 也不得把降级结果当成精确结果展示。
+
+---
+
+## 9. 边界：GGUF / safetensors 里有与没有的东西
+
+| 有 | 没有 |
+|---|---|
+张量名、形状、dtype、量化类型 | 计算图（谁连谁） |
+架构名（GGUF `general.architecture` / HF `model_type`） | 语义槽位（这个张量是 Q 还是 K） |
+结构超参（层数、hidden、头数、专家数） | 层类型序列（哪层是 full、哪层是 linear），只能从张量存在性推 |
+safetensors 的分片索引 | 任何布局、排布、视觉信息 |
+
+所以「解析」的真实含义是：**读出可读的，用一张可枚举的表补上不可读的，剩下的显式承认**。
+
+---
+
+## 10. 覆盖率声明（当前能承诺的范围）
+
+| 层 | 覆盖 | 现状 |
+|---|---|---|
+L1 结构提取（层数 / 每层张量 / 形状） | ≈100% | GGUF 已实现；safetensors 待做 |
+L2 语义槽位（表内 arch） | 主流 90%+ | 已登记 qwen35 / rwkv7 / mamba / llama |
+L2 语义槽位（表外） | 降级但可看 | 已实现（按名字分组） |
+L3 形态判断（full/linear、MoE、双塔） | 可自动 | 部分实现（layer kind、tower） |
+L4 可画性 | 可判定 | 待补（自检第 4 条） |
+
+「十有八九能成」指的是 L1+L2(表内) 合计；剩下那一两成必须走 §8 的降级或拒绝，不靠猜。
+
+---
+
+## 11. 落地顺序
+
+1. ~~栈路径表化~~ **已完成（2026-11-30）**：`STACK_PATTERNS` + `layer_index` 返回多塔 + 主塔选择。等价证据：qwen35 拓扑逐字节相同（sha `ac432fe115e7`）、RWKV/Mamba/Llama 块数不变（99/98/201）、`test_stack_paths` 11 项全过、`test_arch_probe` 3/3。
+   已知缺口：多塔时只取主塔（text 或层数最多者），其余塔目前**静默忽略**，待补“发现额外塔 N 层，未排布”的报告。
+2. ~~safetensors 适配器~~ **已完成（2026-11-30）**：`scripts/safetensors_source.py` 只读 header + config。
+   实测：bert-tiny 28 块/100 张量、llama-tiny 21/21、vit-tiny 41/200、t5-small 27/83（encoder 未排布已报告）。
+   服务端可直接以目录为源新建工程（`zz-hf-bert`，`binding=safetensors`）。
+   已知边界：一级切片仍只认 GGUF；safetensors 工程能看拓扑，不能切。
+3. **自检四条**：先做 1、4（最容易出错的覆盖与可画性），再做 2、3。
+4. **表扩容 + 独立更新**：把 `ARCH_SPECS` 移到可覆盖的数据文件，代码只保留读取逻辑。
+5. **报告结构**：把 §8 的三种口径做进 `provenance.json`，前端模型卡直接读。
+
+第 1 步是分水岭：做完之后 whisper 类命名能进「可画」范畴；不做，任何非 `blk.N.` 的模型都只能进 globals。
+
+---
+
+## 12. 待定
+
+1. safetensors 的 `arch` 取 `model_type` 还是 `architectures[0]` 不一致时，是否要在工程里记一条「两者不同」的警告。
+2. 层一致检查遇到「只有最后一层不同」（如输出层带额外 norm）时，算差异还是算正常收尾。
+3. 表外降级时，槽位名用原名还是做一次「归一化」（如把 `attn_q` / `query` / `q_proj` 都显示成 `Q`）——前者诚实、后者好看，需要定。
+4. 是否支持「一次加载多个 repo 组成双塔」（视觉塔独立仓库是常见情况）。

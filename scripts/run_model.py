@@ -59,9 +59,25 @@ def digest(value) -> str:
 
 
 def read_arch(gguf: Path) -> str | None:
+    path = Path(gguf)
+    if path.is_dir():
+        # safetensors 模型目录：架构看 config.json 的 model_type
+        cfg = path / "config.json"
+        if not cfg.is_file():
+            return None
+        try:
+            meta = json.loads(cfg.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            return None
+        arch = meta.get("model_type")
+        if not arch:
+            archs = meta.get("architectures") or []
+            arch = archs[0] if archs else None
+        return str(arch) if arch else None
+
     from gguf import GGUFReader
 
-    reader = GGUFReader(str(gguf), "r")
+    reader = GGUFReader(str(path), "r")
     key = "general.architecture"
     if key not in reader.fields:
         return None
