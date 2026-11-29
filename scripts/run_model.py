@@ -39,6 +39,7 @@ BUNDLE = ROOT / "prototype/editor_ux/20261122-055413-124110"
 BACKUPS = ROOT / "out/backups"
 INSTANCES = ROOT / "out/instances"
 DEFAULT_GRID = [16, 16, 32]
+STORE = ROOT / "out" / "slices"
 
 # 已知"每层固定切几块"的特殊配方。命中就沿用，保证老模型的画面不变；
 # 命中不了走 generic（按名字前缀分组），块数会不同，会如实报告。
@@ -124,6 +125,33 @@ def run_slice(topo_path: Path, gguf: Path, mmproj: Path | None, topo: dict, limi
     return job
 
 
+def load_artifact(store: Path, entry: dict) -> dict:
+    """根据 manifest 条目找回原始 result.json（含 parts）。
+
+    slice1 发给父进程的 index 只有身份与索引，**不含 parts**——设计上前端是走 url 现读的。
+    发布成静态缓存时必须把 result.json 实体并进来，否则前端会因为 parts 为空判定缓存无效。
+    """
+    signature = entry.get("slice_signature")
+    if not signature:
+        return {}
+    want = entry.get("data_sha256")
+    for marker in (store / "artifacts" / signature).glob("*/complete.json"):
+        try:
+            index = json.loads(marker.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if want and index.get("data_sha256") != want:
+            continue
+        path = marker.parent / "result.json"
+        if not path.exists():
+            continue
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+    return {}
+
+
 def normalize_tensor(entry: dict) -> dict:
     """切片结果转成编辑器缓存条目：去掉服务 URL，补上 data_file 与 file/name。
 
@@ -143,14 +171,14 @@ def normalize_tensor(entry: dict) -> dict:
     return tensor
 
 
-def build_manifest(topo_path: Path, job: Path | None) -> dict:
+def build_manifest(topo_path: Path, job: Path | None, sources: dict, topology_sha: str) -> dict:
     job_manifest = None
     if job is not None and (job / "manifest.json").exists():
         job_manifest = json.loads((job / "manifest.json").read_text(encoding="utf-8"))
     if not job_manifest:
         return {
             "schema": "snowglass.editor-cache.v1", "status": "empty", "blocks": [], "tensors": [],
-            "source_run": None, "topology_sha256": sha(topo_path),
+            "source_run": None, "topology_sha256": topology_sha, "sources": sources,
             "note": "仅结构：未执行切片，页面可打开但没有雪花",
         }
     return {
@@ -160,6 +188,7 @@ def build_manifest(topo_path: Path, job: Path | None) -> dict:
         "tensors": [normalize_tensor(e) for e in job_manifest["tensors"]],
         "source_run": job_manifest.get("source_run"),
         "topology_sha256": job_manifest["topology_sha256"],
+        "sources": job_manifest.get("sources") or sources,
         "signature": job_manifest.get("signature"),
         "recipe": job_manifest.get("recipe"),
         "failures": job_manifest.get("failures", []),
@@ -167,19 +196,29 @@ def build_manifest(topo_path: Path, job: Path | None) -> dict:
     }
 
 
-def publish(topo_path: Path, topo: dict, job: Path | None) -> dict:
-    """先在同目录建好完整暂存，全部成功后才替换 data/。中途失败不动现场。"""
-    data_dir = BUNDLE / "data"
+def publish(topo_path: Path, topo: dict, job: Path | None, project_dir: Path) -> dict:
+    """发布到工程目录。先写完暂存，再逐个文件换上去；不整目录替换，避免抹掉 project.json。"""
+    project_dir = Path(project_dir)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-    staging = BUNDLE / f".staging-{stamp}"
+    staging = project_dir / f".staging-{stamp}"
     staging.mkdir(parents=True, exist_ok=False)
+    # 先算指纹：下面会把旧文件移走，之后 topo_path 可能已失效。
+    topology_sha = sha(topo_path)
     try:
         (staging / "tensors").mkdir()
         shutil.copy2(topo_path, staging / "topology.json")
-        manifest = build_manifest(topo_path, job)
+        sources = topo.get("sources") or {}
+        manifest = build_manifest(topo_path, job, sources, topology_sha)
         for tensor in manifest["tensors"]:
+            payload = load_artifact(STORE, tensor)
+            # index 里的网格/约定等是发布侧唯一可信来源，覆盖 result.json 的旧值
+            payload.update({k: v for k, v in tensor.items()
+                            if k in ("grid", "sourceConvention", "extraDiagnostics", "channel_status")})
+            payload["data_file"] = tensor["data_file"]
             (staging / "tensors" / tensor["data_file"]).write_text(
-                json.dumps(tensor, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+                json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            # 前端优先读 tensor.url；不补就会回头找 data/tensors/ 而 404。
+            tensor["url"] = "/p/tensors/" + tensor["data_file"]
         (staging / "manifest.json").write_text(
             json.dumps(manifest, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     except Exception:
@@ -187,24 +226,46 @@ def publish(topo_path: Path, topo: dict, job: Path | None) -> dict:
         raise
 
     backup = None
-    if data_dir.exists():
+    # 只有已经发布过才备份；新建工程里 tensors/ 是空目录，不是“旧内容”。
+    if (project_dir / "manifest.json").exists():
         backup = BACKUPS / stamp
-        backup.parent.mkdir(parents=True, exist_ok=True)
-        shutil.move(str(data_dir), str(backup))
-    shutil.move(str(staging), str(data_dir))
+        backup.mkdir(parents=True, exist_ok=True)
+        for name in ("topology.json", "manifest.json", "tensors"):
+            source = project_dir / name
+            if source.exists():
+                shutil.move(str(source), str(backup / name))
+    for name in ("topology.json", "manifest.json", "tensors"):
+        source = staging / name
+        if source.exists():
+            shutil.move(str(source), str(project_dir / name))
+    shutil.rmtree(staging, ignore_errors=True)
 
     provenance = {
-        "bundle": BUNDLE.name,
+        "project": project_dir.name,
         "source_run": manifest["source_run"],
-        "topology_sha256": sha(topo_path),
+        "topology_sha256": topology_sha,
         "manifest_sha256": digest(manifest),
+        "sources": manifest.get("sources") or {},
         "generated_by": "run_model.py",
         "created_at": datetime.now().isoformat(timespec="seconds"),
         "degrade": PROFILE_HINT.get(topo["policy"]["profile"], ""),
     }
-    (BUNDLE / "provenance.json").write_text(json.dumps(provenance, ensure_ascii=False, indent=1), encoding="utf-8")
+    (project_dir / "provenance.json").write_text(json.dumps(provenance, ensure_ascii=False, indent=1), encoding="utf-8")
     return {"backup": backup, "blocks": len(manifest["blocks"]), "tensors": len(manifest["tensors"]),
             "status": manifest["status"]}
+
+
+def resolve_project(args, gguf: Path) -> Path:
+    """命令行路径也落到工程目录；工程不存在就建一个（工程是目录，不是 bundle 里的 data/）。"""
+    import projects as pj
+
+    name = args.project or Path(gguf).stem
+    directory = pj.PROJECTS / (pj.safe_name(name) + pj.SUFFIX)
+    if not directory.is_dir():
+        mmproj = Path(args.mmproj) if args.mmproj and Path(args.mmproj).exists() else None
+        pj.create(name, [gguf], mmproj)
+        print(f"新建工程   : {directory}")
+    return directory
 
 
 def main() -> int:
@@ -214,9 +275,30 @@ def main() -> int:
     ap.add_argument("--profile", default="auto", choices=("auto", "qwen35", "generic"))
     ap.add_argument("--limit", type=int, default=0, help="只切前 N 个块（0=全部），用于快速验证")
     ap.add_argument("--no-slice", action="store_true", help="只出结构，不切片")
-    ap.add_argument("--no-publish", action="store_true", help="只在 out/instances 留下产物，不动编辑器 data/")
+    ap.add_argument("--no-publish", action="store_true", help="只在 out/instances 留下产物，不动工程目录")
     ap.add_argument("--port", type=int, default=8128)
+    ap.add_argument("--from-job", default=None, help="跳过切片，直接把已有任务的结果发布到工程")
+    ap.add_argument("--project", default=None, help="工程名；省略则用 GGUF 文件名")
     args = ap.parse_args()
+
+    # 页面里跑完的切片只写 out/slices；把结果落到工程必须显式发布，否则刷新就没了。
+    if args.from_job:
+        job = ROOT / "out" / "slices" / "jobs" / args.from_job
+        if not (job / "manifest.json").exists():
+            print(f"job 里没有 manifest：{job / 'manifest.json'}")
+            return 1
+        project_dir = resolve_project(args, Path(args.gguf))
+        topo_path = project_dir / "topology.json"
+        if not topo_path.exists():
+            print(f"工程里还没有拓扑：{topo_path}")
+            return 1
+        topo = json.loads(topo_path.read_text(encoding="utf-8"))
+        result = publish(topo_path, topo, job, project_dir)
+        print(f"发布       : {result['status']} / {result['blocks']} 块 / {result['tensors']} 个张量缓存 → {project_dir}")
+        if result["backup"]:
+            print(f"旧内容     : 已移到 {result['backup']}")
+        print(f"打开       : http://localhost:{args.port}/")
+        return 0
 
     gguf = args.gguf.resolve()
     if not gguf.exists():
@@ -253,11 +335,12 @@ def main() -> int:
         print(f"\n未发布。产物在 {instance}")
         return 0
 
-    result = publish(topo_path, topo, job)
-    print(f"发布       : {result['status']} / {result['blocks']} 块 / {result['tensors']} 个张量缓存 → {BUNDLE / 'data'}")
+    project_dir = resolve_project(args, gguf)
+    result = publish(topo_path, topo, job, project_dir)
+    print(f"发布       : {result['status']} / {result['blocks']} 块 / {result['tensors']} 个张量缓存 → {project_dir}")
     if result["backup"]:
         print(f"旧内容     : 已移到 {result['backup']}")
-        print(f"回滚       : Move-Item '{result['backup']}' '{BUNDLE / 'data'}' -Force")
+        print(f"回滚       : 把该目录里的 topology.json / manifest.json / tensors 移回 {project_dir}")
     print(f"\n下一步     : uv run --no-project --with numpy --with gguf --with threadpoolctl --with psutil python scripts/serve_editor.py --port {args.port}")
     print(f"打开       : http://localhost:{args.port}/")
     if not job:

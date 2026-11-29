@@ -29,6 +29,211 @@ if _served_topo.exists():
     os.environ.setdefault('SNOWGLASS_TOPO', str(_served_topo))
 
 import slice1  # noqa: E402  （必须排在环境变量之后）
+import projects as pj  # noqa: E402
+
+
+class ProjectState:
+    """当前打开的工程。一个服务进程同时只开一个；多实例是以后的事。"""
+
+    def __init__(self):
+        self.project = None
+        self.lock = threading.Lock()
+
+    def open(self, name_or_path):
+        with self.lock:
+            project = pj.open_project(name_or_path)
+            self.project = project
+            self._sync_slicer()
+            return project
+
+    def create(self, name, ggufs, mmproj=None):
+        with self.lock:
+            project = pj.create(name, ggufs, mmproj)
+            self.project = project
+            self._sync_slicer()
+            return project
+
+    def adopt(self, project):
+        with self.lock:
+            self.project = project
+            self._sync_slicer()
+
+    def save(self, document=None, extra=None):
+        with self.lock:
+            if self.project is None:
+                raise RuntimeError('没有打开的工程')
+            return self.project.save(document, extra)
+
+    def save_as(self, name, document=None):
+        with self.lock:
+            if self.project is None:
+                raise RuntimeError('没有打开的工程')
+            project = pj.save_as(self.project, name, document)
+            self.project = project
+            self._sync_slicer()
+            return project
+
+    def _sync_slicer(self):
+        """切片的拓扑与源文件必须跟当前工程一致，否则父进程算的签名和子进程对不上。"""
+        project = self.project
+        if project is None:
+            return
+        topo = project.dir / 'topology.json'
+        if not topo.is_file():
+            return
+        roots = project.doc.get('search_roots') or []
+        files = {}
+        for model in project.doc.get('models') or []:
+            for role, entry in (model.get('sources') or {}).items():
+                found = pj.locate(entry, project.dir, roots)
+                if found is not None and role in ('text', 'vision'):
+                    files[role] = found
+        os.environ['SNOWGLASS_TOPO'] = str(topo)
+        slice1.d.TOPO = topo
+        if 'text' in files:
+            os.environ['SNOWGLASS_GGUF'] = str(files['text'])
+            slice1.d.FILES = files
+        if 'vision' in files:
+            os.environ['SNOWGLASS_MMPROJ'] = str(files['vision'])
+        elif 'vision' in slice1.d.FILES:
+            slice1.d.FILES.pop('vision', None)
+            os.environ.pop('SNOWGLASS_MMPROJ', None)
+
+
+def prepare_project(project):
+    """新建的工程还没有拓扑与清单：生成拓扑、写空清单与来源，让页面能直接打开。"""
+    import run_model as rm
+    from datetime import datetime
+
+    roots = project.doc.get('search_roots') or []
+    model = (project.doc.get('models') or [None])[0]
+    if not model:
+        raise ValueError('工程里没有模型')
+    gguf = pj.locate(model['sources']['text'], project.dir, roots)
+    if gguf is None:
+        raise FileNotFoundError('找不到源 GGUF，请先确认文件还在')
+    vision = model['sources'].get('vision')
+    mmproj = pj.locate(vision, project.dir, roots) if vision else None
+    arch = rm.read_arch(gguf)
+    profile = rm.KNOWN_PROFILES.get(arch or '', 'generic')
+    topo = rm.make_topology(gguf, mmproj, profile)
+    topo_path = project.dir / 'topology.json'
+    topo_path.write_text(json.dumps(topo, ensure_ascii=False, indent=1), encoding='utf-8')
+    topology_sha = rm.sha(topo_path)
+    sources = topo.get('sources') or {}
+    manifest = {'schema': 'snowglass.editor-cache.v1', 'status': 'empty', 'blocks': [], 'tensors': [],
+                'source_run': None, 'topology_sha256': topology_sha, 'sources': sources,
+                'note': '新建工程：尚未切碎'}
+    (project.dir / 'manifest.json').write_text(
+        json.dumps(manifest, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    provenance = {'project': project.name, 'source_run': None,
+                  'topology_sha256': topology_sha, 'manifest_sha256': rm.digest(manifest),
+                  'sources': sources, 'generated_by': 'serve_editor.prepare_project',
+                  'created_at': datetime.now().isoformat(timespec='seconds'),
+                  'degrade': rm.PROFILE_HINT.get(profile, '')}
+    (project.dir / 'provenance.json').write_text(json.dumps(provenance, ensure_ascii=False, indent=1), encoding='utf-8')
+    return {'profile': profile, 'arch': arch, 'blocks': len(topo['blocks']),
+            'tensors': topo['model']['tensor_count']}
+
+
+def ingest_job(project, job_id):
+    """把一次切片任务并进当前工程：写 tensors、合并 manifest、补 url。
+
+    切片的真实产物在 out/slices/artifacts，工程目录只是发布位置；
+    所以这里必须用 load_artifact 把 result.json 实体并进来，index 里的 index 不含 parts。
+    """
+    import run_model as rm
+
+    job = ROOT / 'out' / 'slices' / 'jobs' / job_id
+    if not (job / 'manifest.json').is_file():
+        raise FileNotFoundError('任务还没有可发布的清单')
+    job_manifest = json.loads((job / 'manifest.json').read_text(encoding='utf-8'))
+    current_path = project.dir / 'manifest.json'
+    current = json.loads(current_path.read_text(encoding='utf-8')) if current_path.is_file() else {}
+    current.setdefault('schema', 'snowglass.editor-cache.v1')
+    tensors = {t.get('key'): t for t in current.get('tensors') or []}
+    blocks = {b.get('id'): b for b in current.get('blocks') or []}
+    (project.dir / 'tensors').mkdir(exist_ok=True)
+    written = 0
+    for entry in job_manifest.get('tensors') or []:
+        tensor = rm.normalize_tensor(entry)
+        payload = rm.load_artifact(rm.STORE, tensor)
+        if not payload:
+            continue
+        payload.update({k: v for k, v in tensor.items()
+                        if k in ('grid', 'sourceConvention', 'extraDiagnostics', 'channel_status')})
+        payload['data_file'] = tensor['data_file']
+        (project.dir / 'tensors' / tensor['data_file']).write_text(
+            json.dumps(payload, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+        tensor['url'] = '/p/tensors/' + tensor['data_file']
+        tensors[tensor['key']] = tensor
+        written += 1
+    for block in job_manifest.get('blocks') or []:
+        blocks[block['id']] = block
+    current.update({'blocks': list(blocks.values()), 'tensors': list(tensors.values()),
+                    'source_run': job_manifest.get('source_run') or current.get('source_run'),
+                    'topology_sha256': job_manifest.get('topology_sha256') or current.get('topology_sha256'),
+                    'sources': job_manifest.get('sources') or current.get('sources'),
+                    'status': 'complete' if job_manifest.get('status') == 'complete' else 'partial'})
+    current_path.write_text(json.dumps(current, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    for tray in project.doc.get('trays') or []:
+        tray['slice'] = {**(tray.get('slice') or {}), 'level1': 'ready'}
+    project.save()
+    return {'tensors': written, 'blocks': len(blocks), 'status': current['status']}
+
+
+class Downloads:
+    """从 HuggingFace 拉 GGUF 到本地。一次只跑一个，进度可查，先写 .part 再改名。"""
+
+    def __init__(self, target_dir=None):
+        self.dir = Path(target_dir or pj.MODELS)
+        self.lock = threading.Lock()
+        self.thread = None
+        self.state = {'state': 'idle'}
+
+    def start(self, repo, file):
+        if not repo or not file or '/' not in repo or '..' in file or '/' in file or '\\' in file:
+            raise ValueError('需要形如 组织/仓库 加单个文件名')
+        with self.lock:
+            if self.thread is not None and self.thread.is_alive():
+                raise RuntimeError('已有下载任务在运行')
+            self.state = {'state': 'running', 'repo': repo, 'file': file, 'done': 0, 'total': 0,
+                          'started_at': time.time()}
+            self.thread = threading.Thread(target=self._run, args=(repo, file), daemon=True)
+            self.thread.start()
+        return dict(self.state)
+
+    def status(self):
+        with self.lock:
+            return dict(self.state)
+
+    def _run(self, repo, file):
+        import urllib.request
+        from urllib.parse import quote
+
+        self.dir.mkdir(parents=True, exist_ok=True)
+        target = self.dir / file
+        part = target.with_suffix(target.suffix + '.part')
+        url = f'https://huggingface.co/{repo}/resolve/main/{quote(file)}'
+        done = 0
+        try:
+            request = urllib.request.Request(url, headers={'User-Agent': 'snowglass/0.1'})
+            with urllib.request.urlopen(request, timeout=30) as response, part.open('wb') as out:
+                total = int(response.headers.get('Content-Length') or 0)
+                with self.lock:
+                    self.state.update({'total': total})
+                while chunk := response.read(4 * 1024 * 1024):
+                    out.write(chunk)
+                    done += len(chunk)
+                    with self.lock:
+                        self.state['done'] = done
+            part.replace(target)
+            with self.lock:
+                self.state.update({'state': 'complete', 'done': done, 'path': str(target)})
+        except Exception as e:  # 网络/磁盘/授权都在这里如实报告，不静默失败
+            part.unlink(missing_ok=True)
+            with self.lock:
+                self.state.update({'state': 'failed', 'error': str(e)[:300], 'done': done})
 
 
 class Jobs:
@@ -127,9 +332,34 @@ class Jobs:
 
 
 class Handler(SimpleHTTPRequestHandler):
-    def __init__(self, *args, bundle, jobs, port, **kwargs):
+    def __init__(self, *args, bundle, jobs, port, state, downloads, **kwargs):
         self.bundle, self.jobs, self.port = Path(bundle).resolve(), jobs, port
+        self.state, self.downloads = state, downloads
         super().__init__(*args, directory=str(self.bundle), **kwargs)
+
+    def send_project_file(self, rel):
+        """工程目录里的只读资源：拓扑、清单、来源、块云。不允许越界。"""
+        project = self.state.project
+        if project is None:
+            raise FileNotFoundError('没有打开的工程')
+        name = rel.strip('/')
+        if name in ('topology.json', 'manifest.json', 'provenance.json'):
+            target = project.dir / name
+        elif name.startswith('tensors/'):
+            target = project.dir / 'tensors' / Path(name).name
+        elif name.startswith('export/'):
+            target = project.dir / 'export' / Path(name).name
+        else:
+            raise FileNotFoundError('未知工程资源')
+        if not target.is_file():
+            raise FileNotFoundError('工程里没有 ' + name)
+        data = target.read_bytes()
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(data)))
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        self.wfile.write(data)
 
     def allowed(self, write=False):
         try:
@@ -171,7 +401,17 @@ class Handler(SimpleHTTPRequestHandler):
             return
         path = unquote(urlsplit(self.path).path)
         try:
-            if path == '/api/slice1/capabilities':
+            if path == '/api/project':
+                self.send_json(pj.status(self.state.project))
+            elif path == '/api/projects':
+                self.send_json({'projects': pj.list_projects()})
+            elif path == '/api/models':
+                self.send_json({'models': pj.list_models()})
+            elif path == '/api/models/fetch':
+                self.send_json(self.downloads.status())
+            elif path.startswith('/p/'):
+                self.send_project_file(path[3:])
+            elif path == '/api/slice1/capabilities':
                 self.send_json({'kind': 'snowglass.slice1-service.v1', 'token': self.jobs.token,
                                 'active': self.jobs.active(), 'recipe': 'on-demand-v1', 'default_grid': slice1.DEFAULT_GRID,
                                 'pid': os.getpid(), 'topology': str(slice1.d.TOPO),
@@ -217,11 +457,40 @@ class Handler(SimpleHTTPRequestHandler):
             if self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
                 raise ValueError('仅接受 JSON')
             length = int(self.headers.get('Content-Length', '0'))
-            if not 0 < length <= 131072:
+            if not 0 < length <= 8 * 1024 * 1024:
                 raise ValueError('请求大小无效')
             request = json.loads(self.rfile.read(length).decode('utf-8'))
             path = urlsplit(self.path).path
-            if path == '/api/slice1/plan':
+            if path == '/api/project/new':
+                ggufs = request.get('ggufs') or ([request['gguf']] if request.get('gguf') else [])
+                if not ggufs:
+                    raise ValueError('新建工程需要指定至少一个 GGUF')
+                paths = [Path(item) for item in ggufs]
+                for item in paths:
+                    if not item.is_file():
+                        raise FileNotFoundError('找不到 GGUF：' + str(item))
+                mmproj = Path(request['mmproj']) if request.get('mmproj') else None
+                if mmproj is not None and not mmproj.is_file():
+                    raise FileNotFoundError('找不到 mmproj：' + str(mmproj))
+                project = self.state.create(request.get('name') or '未命名', paths, mmproj)
+                info = prepare_project(project)
+                self.state._sync_slicer()
+                self.send_json({**pj.status(project), 'prepared': info}, 201)
+            elif path == '/api/project/open':
+                project = self.state.open(request.get('name') or '')
+                self.send_json(pj.status(project))
+            elif path == '/api/project/save':
+                self.send_json(self.state.save(request.get('document'), request.get('extra')))
+            elif path == '/api/project/save-as':
+                project = self.state.save_as(request.get('name') or '未命名副本', request.get('document'))
+                self.send_json(pj.status(project), 201)
+            elif path == '/api/project/ingest':
+                if self.state.project is None:
+                    raise RuntimeError('没有打开的工程，无法写入切片结果')
+                self.send_json(ingest_job(self.state.project, request.get('job') or ''))
+            elif path == '/api/models/fetch':
+                self.send_json(self.downloads.start(request.get('repo'), request.get('file')), 202)
+            elif path == '/api/slice1/plan':
                 plan = slice1.make_plan(request)
                 print(f"plan 拓扑：{slice1.d.TOPO}  sha={plan.get('topology_sha256', '?')[:16]}", flush=True)
                 self.send_json({k: plan[k] for k in ('request', 'block_count', 'tensor_count', 'signature', 'recipe', 'note')})
@@ -265,11 +534,27 @@ class IPv6Server(ThreadingHTTPServer):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', type=int, default=8128)
+    parser.add_argument('--project', default=None, help='启动时打开的工程名或目录；省略则打开最近修改的一个')
     args = parser.parse_args()
-    # 启动时把实际使用的拓扑写进日志，避免“以为改了其实没生效”的猜谜。
+    state = ProjectState()
+    downloads = Downloads()
+    opened = None
+    try:
+        if args.project:
+            opened = state.open(args.project)
+        else:
+            found = pj.list_projects()
+            if found:
+                state.adopt(pj.open_project(found[0]['dir']))
+                opened = state.project
+    except (OSError, ValueError) as e:
+        print('打开工程失败，以未打开状态启动：' + str(e), flush=True)
+    # 先打开工程再打印，否则会报出默认拓扑，与实际切片用的不一致。
+    print('工程       : ' + (str(opened.dir) if opened else '（无；页面里新建或打开）'), flush=True)
     print('切片拓扑：' + str(slice1.d.TOPO), flush=True)
     jobs = Jobs()
-    handler = functools.partial(Handler, bundle=BUNDLE, jobs=jobs, port=args.port)
+    handler = functools.partial(Handler, bundle=BUNDLE, jobs=jobs, port=args.port,
+                                state=state, downloads=downloads)
     servers = [ThreadingHTTPServer(('127.0.0.1', args.port), handler)]
     try:
         servers.append(IPv6Server(('::1', args.port), handler))

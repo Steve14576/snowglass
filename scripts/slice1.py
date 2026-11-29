@@ -42,6 +42,30 @@ def read_json(path):
     return json.loads(Path(path).read_text(encoding='utf-8'))
 
 
+def source_identity(files, root=ROOT):
+    """源文件身份：相对项目根的路径 + 大小 + mtime。
+
+    不存 sha256：主文件 5.7 GB，每次算哈希太贵。size+mtime 已足够发现"换了一份文件"。
+    项目外的文件（例如暂存在别处）保留绝对路径，并在 path_kind 里标明。
+    产物拿不到源文件身份，就无法回答"这份切片到底来自哪个 GGUF"。
+    """
+    out = {}
+    for role, path in files.items():
+        p = Path(path)
+        if not p.exists():
+            continue
+        resolved = p.resolve()
+        try:
+            path_value = resolved.relative_to(Path(root).resolve()).as_posix()
+            kind = 'project_relative'
+        except ValueError:
+            path_value = resolved.as_posix()
+            kind = 'absolute'
+        st = p.stat()
+        out[role] = {'path': path_value, 'path_kind': kind, 'size': st.st_size, 'mtime_ns': st.st_mtime_ns}
+    return out
+
+
 def scalar(v):
     if isinstance(v, np.generic):
         return v.item()
@@ -340,7 +364,8 @@ def run_job(folder, store=STORE):
                   if all(t['file'] + ':' + t['gguf'] in entries for t in b['tensors'])]
         manifest = {'schema': 'snowglass.slice1.v1', 'source_run': folder.name, 'status': 'complete' if len(entries) == status['total'] else 'partial',
                     'topology_sha256': plan['topology_sha256'], 'signature': plan['signature'], 'request': plan['request'],
-                    'recipe': plan['recipe'], 'blocks': blocks, 'tensors': list(entries.values()), 'failures': failures,
+                    'recipe': plan['recipe'], 'sources': source_identity(d.FILES),
+                    'blocks': blocks, 'tensors': list(entries.values()), 'failures': failures,
                     'completed_blocks': len(blocks), 'requested_blocks': len(plan['blocks']),
                     'note': '仅发布全部成员张量成功的块；源统计独立于灰度、包络和小块毫米边长。'}
         write_new(folder / 'manifest.json', manifest)

@@ -104,6 +104,11 @@
               const manifest=await this.api('jobs/'+id+'/manifest');
               if(manifest.blocks.length){this.install(manifest,id);await this.callbacks.dataChanged(status.state==='complete');}
               if(status.state==='complete'){
+                // 先落盘再报完成：页面的雪花是内存的，不写进工程刷新就没了。
+                if(this.callbacks.persist){
+                  try{await this.callbacks.persist(id);}
+                  catch(e){this.callbacks.message('切片完成，但写入工程失败：'+e.message+'；结果仍在 out/slices。');}
+                }
                 this.callbacks.message(`一级切片完成：${manifest.blocks.length} 块，${status.total} 张量；复用 ${status.reused||0}。`);
                 await this.callbacks.preview();
               }else this.callbacks.message(`任务${status.state==='cancelled'?'已取消':'部分完成'}：成功块已保留；再次执行会校验后复用。`);

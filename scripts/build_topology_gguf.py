@@ -290,6 +290,30 @@ PROFILES = {
 
 # ---------------------------------------------------------------- assemble
 
+def source_identity(gguf: Path | None, mmproj: Path | None) -> dict:
+    """源文件身份：相对项目根的路径 + 大小 + mtime。与 slice1 同一格式。
+
+    拓扑必须能回答"我是从哪两份 GGUF 推出来的"，否则换目录或并存多实例时就对不上号。
+    """
+    out = {}
+    for role, path in (("text", gguf), ("vision", mmproj)):
+        if not path:
+            continue
+        p = Path(path)
+        if not p.exists():
+            continue
+        resolved = p.resolve()
+        try:
+            value = resolved.relative_to(ROOT.resolve()).as_posix()
+            kind = "project_relative"
+        except ValueError:
+            value = resolved.as_posix()
+            kind = "absolute"
+        stat = p.stat()
+        out[role] = {"path": value, "path_kind": kind, "size": stat.st_size, "mtime_ns": stat.st_mtime_ns}
+    return out
+
+
 def check(builder: Builder, label: str) -> list[str]:
     problems = []
     uncovered = builder.uncovered()
@@ -347,6 +371,7 @@ def build(args) -> dict:
             "source": "gguf_header_only",
         },
         "policy": policy,
+        "sources": source_identity(args.gguf, args.mmproj),
         "layers": declared,
         "blocks": blocks,
         "geometry_only": [],

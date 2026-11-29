@@ -20,9 +20,12 @@
   <span id="preview-state" class="view-state" hidden></span>
   <span id="slice-state" class="view-state"></span>
   <div class="file-actions" role="group" aria-label="文件">
-    <button id="save-project">保存工程</button>
-    <button id="open-project">打开工程</button>
+    <button id="new-project">新建</button>
+    <button id="open-project">打开</button>
+    <button id="save-project" title="Ctrl+S">保存</button>
+    <button id="save-as-project">另存为</button>
     <button id="save-mapping">保存灰度映射</button>
+    <span id="project-name" class="project-name" title="当前工程">（未打开）</span>
     <input id="project-file" type="file" accept=".json" hidden>
   </div>
   <div class="header-spacer"></div>
@@ -129,5 +132,29 @@
 </main>
 <footer class="statusbar"><span id="status" role="status">正在加载三维依赖与独立缓存……</span><span id="coverage"></span></footer>
 <dialog id="confirm-dialog"><form method="dialog"><h2 id="confirm-title"></h2><pre id="confirm-body"></pre><div class="dialog-actions"><button value="cancel">取消</button><button id="confirm-ok" value="ok">确认</button></div></form></dialog>
+<dialog id="new-dialog"><form id="new-form">
+  <h2>新建工程</h2>
+  <label class="dialog-row">工程名 <input id="new-name" type="text" placeholder="hello" autocomplete="off"></label>
+  <label class="dialog-row">来源
+    <select id="new-source">
+      <option value="local">本地已有模型（data/gguf）</option>
+      <option value="path">本地路径（手填）</option>
+      <option value="cloud">云端拉取（HuggingFace）</option>
+    </select>
+  </label>
+  <label class="dialog-row" id="new-local-row">模型 <select id="new-model"></select></label>
+  <label class="dialog-row" id="new-path-row" hidden>GGUF 路径 <input id="new-path" type="text" placeholder="D:\models\x.gguf" autocomplete="off"></label>
+  <label class="dialog-row" id="new-cloud-row" hidden>仓库 <input id="new-repo" type="text" placeholder="unsloth/Qwen3.5-9B-GGUF" autocomplete="off"></label>
+  <label class="dialog-row" id="new-cloud-file-row" hidden>文件名 <input id="new-file" type="text" placeholder="Qwen3.5-9B-Q4_K_M.gguf" autocomplete="off"></label>
+  <label class="dialog-row">视觉塔 mmproj（可选） <input id="new-mmproj" type="text" placeholder="留空则不绑视觉塔" autocomplete="off"></label>
+  <p id="new-note" class="dialog-note"></p>
+  <div class="dialog-actions"><button type="button" id="new-cancel">取消</button><button type="button" id="new-ok">创建</button></div>
+</form></dialog>
+<dialog id="open-dialog"><form id="open-form">
+  <h2>打开工程</h2>
+  <ul id="project-list" class="project-list"></ul>
+  <p id="open-note" class="dialog-note"></p>
+  <div class="dialog-actions"><button type="button" id="open-cancel">取消</button><button type="button" id="open-local">从本地 JSON 导入…</button></div>
+</form></dialog>
 <script src="assets/curve_math.js"></script><script src="assets/coordinates.js"></script><script src="assets/layout.js"></script><script src="assets/model.js"></script><script src="assets/annotation_math.js"></script><script src="assets/annotation_state.js"></script><script src="assets/glyph_geometry.js"></script><script src="assets/annotation_view.js"></script><script src="assets/annotation_ui.js"></script><script src="assets/data.js"></script><script src="assets/checks.js"></script><script src="assets/scene.js"></script><script src="assets/pixel_layers.js"></script><script src="assets/progressive_snow.js"></script><script src="assets/tree.js"></script><script src="assets/curve_ui.js"></script><script src="assets/inspector.js"></script><script src="assets/slicing.js"></script><script src="assets/app.js"></script>
 </body></html>

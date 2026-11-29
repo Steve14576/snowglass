@@ -33,9 +33,31 @@
   function download(doc,name){const u=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
   function stamp(){return new Date().toISOString().replace(/[-:.]/g,'');}
   function confirmAction(title,text){const d=$('confirm-dialog');$('confirm-title').textContent=title;$('confirm-body').textContent=text;d.returnValue='';return new Promise(resolve=>{d.addEventListener('close',()=>resolve(d.returnValue==='ok'),{once:true});d.showModal();});}
+
+  // ---- 工程：当前打开的是哪个 .snowglass，以及它的文件从哪读 ----
+  // 页面不再硬编码 data/topology.json：位置由服务告诉你（见 docs/project_format.md）。
+  let project={open:false},dirty=false,token='';
+  const projectApi=(path,body)=>fetch(path,{cache:'no-store',method:body?'POST':'GET',
+    headers:body?{'Content-Type':'application/json','X-Snowglass-Token':token}:{},
+    ...(body?{body:JSON.stringify(body)}:{})})
+    .then(async response=>{const content=await response.json().catch(()=>({}));
+      if(!response.ok)throw Error(content.error||('本机服务 HTTP '+response.status));return content;});
+  function renderProject(){
+    const el=$('project-name');if(!el)return;
+    el.textContent=(dirty?'* ':'')+(project.open?project.name:'（未打开）');
+    el.classList.toggle('dirty',dirty);
+    el.title=project.open?(project.dir||''):'当前没有打开的工程';
+  }
+  function markDirty(){if(dirty)return;dirty=true;renderProject();}
+  function markClean(){dirty=false;renderProject();}
+  async function refreshProject(){try{project=await projectApi('/api/project');}catch(e){project={open:false};}renderProject();return project;}
   try{
-    const [topo,manifest,provenance]=await Promise.all([json('data/topology.json'),json('data/manifest.json'),json('provenance.json')]);await libraries();
+    await refreshProject();
+    const [topo,manifest,provenance]=await Promise.all([json((project.files||{}).topology||'data/topology.json'),json((project.files||{}).manifest||'data/manifest.json'),json((project.files||{}).provenance||'provenance.json')]);await libraries();
     const model=new UXModel.Model(topo,provenance),data=new UXData.Data(manifest);let selected=['L16.down'],preview=['L16.down'],results=[],serial=0,saveTimer,inspector,tree,scene,dataTimer=null,structPending=false,viewMode='prepare',previewLoading=false,previewResults=[],slicing=null,bootDoc=null;
+    // 工程里存着排布、覆盖与视图；打开工程时先恢复它，而不是只加载拓扑。
+    const savedDoc=project.open&&project.document&&Array.isArray(project.document.nodes)&&project.document.nodes.length?project.document:null;
+    if(savedDoc)model.load(UXCoordinates.prepare(savedDoc));
     const previewLoad={loading:false,done:0,total:0,budget:false,failures:[]};
     const observed=()=>selected.length===1&&selected[0]==='global'?preview:selected;
     const snapshot=()=>({...model.snapshot(),slice:slicing?.snapshot(),view:{selected:selected.slice(),preview:preview.slice(),isolate:scene.isolate,exposure:scene.exposure,camera:scene.camera.position.toArray(),target:scene.orbit.target.toArray(),open:[...tree.open]}});
@@ -254,7 +276,96 @@
     $('front-view').onclick=()=>{scene.fit(observed().length?observed():['work'],true);closePop();};
     $('exposure').oninput=()=>{scene.exposure=+$('exposure').value;$('exposure-out').textContent=scene.exposure.toFixed(2);refreshData();};
     $('report-toggle').onclick=()=>{$('report').hidden=!$('report').hidden;renderReport();};$('focus-toggle').onclick=()=>{document.body.classList.toggle('focus');scene.resize();};
-    $('save-project').onclick=()=>download(snapshot(),'snowglass_ux_'+stamp()+'.json');$('open-project').onclick=()=>$('project-file').click();
+        // ---- 文件操作：保存写工程目录，不再下载 JSON；切换工程整页重载 ----
+        function prepareNewDialog(){
+          const rows=project.models||[];
+          $('new-model').innerHTML=rows.length?rows.map(m=>`<option value="${m.path}">${m.name} · ${(m.size/1e9).toFixed(2)} GB</option>`).join(''):'<option value="">（data/gguf 里没有 .gguf 文件）</option>';
+          $('new-name').value=rows[0]?rows[0].name.replace(/\.gguf$/i,''):'';
+          const note=$('new-note');note.textContent='';note.classList.remove('error');
+          syncNewRows();
+        }
+        function syncNewRows(){
+          const kind=$('new-source').value;
+          $('new-local-row').hidden=kind!=='local';
+          $('new-path-row').hidden=kind!=='path';
+          $('new-cloud-row').hidden=kind!=='cloud';
+          $('new-cloud-file-row').hidden=kind!=='cloud';
+        }
+        function prepareOpenDialog(){
+          const items=(project.projects||[]).map(p=>`<li><button type="button" data-open="${p.name}">${p.name}<span class="meta">${(p.models||[]).join(' · ')||'—'}${p.modified_at?' · '+p.modified_at:''}</span></button></li>`).join('');
+          $('project-list').innerHTML=items||'<li><span class="meta">还没有工程；用「新建」开始。</span></li>';
+          const note=$('open-note');note.textContent='';note.classList.remove('error');
+          for(const button of $('project-list').querySelectorAll('[data-open]'))button.onclick=()=>enterProject(button.dataset.open);
+        }
+        async function enterProject(name){
+          const note=$('open-note');note.classList.remove('error');note.textContent='正在打开 '+name+' …';
+          try{
+            if(dirty&&!await confirmAction('切换工程','当前改动尚未保存，切换后会丢失。继续？')){note.textContent='';return;}
+            await projectApi('/api/project/open',{name});
+            location.reload(); // 拓扑、场景与数据都绑在旧工程上，整页重载最稳
+          }catch(e){note.textContent='打开失败：'+e.message;note.classList.add('error');}
+        }
+        async function waitDownload(){
+          for(;;){
+            await new Promise(resolve=>setTimeout(resolve,1500));
+            const state=await projectApi('/api/models/fetch');
+            if(state.state==='complete')return state.path;
+            if(state.state==='failed')throw Error(state.error||'下载失败');
+            const done=(state.done/1e9).toFixed(2),total=state.total?(state.total/1e9).toFixed(2):'?';
+            $('new-note').textContent=`正在下载 ${done} / ${total} GB…`;
+          }
+        }
+        async function createProject(){
+          const button=$('new-ok'),note=$('new-note');button.disabled=true;note.classList.remove('error');
+          try{
+            const name=$('new-name').value.trim()||'未命名';
+            const kind=$('new-source').value;
+            const mmproj=$('new-mmproj').value.trim()||null;
+            let ggufs=[];
+            if(kind==='local'){
+              const picked=$('new-model').value;
+              if(!picked)throw Error('data/gguf 里没有可用的 .gguf；请换「本地路径」或「云端拉取」');
+              ggufs=[picked];
+            }else if(kind==='path'){
+              const typed=$('new-path').value.trim();
+              if(!typed)throw Error('要填一个 GGUF 路径');
+              ggufs=[typed];
+            }else{
+              const repo=$('new-repo').value.trim(),file=$('new-file').value.trim();
+              if(!repo||!file)throw Error('云端要填仓库和文件名');
+              note.textContent='正在连接 HuggingFace…';
+              await projectApi('/api/models/fetch',{repo,file});
+              ggufs=[await waitDownload()];
+            }
+            note.textContent='正在生成拓扑…';
+            project=await projectApi('/api/project/new',{name,ggufs,mmproj});
+            $('new-dialog').close();
+            location.reload();
+          }catch(e){note.textContent='创建失败：'+e.message;note.classList.add('error');}
+          finally{button.disabled=false;}
+        }
+        async function saveProject(){
+          if(!project.open){message('没有打开的工程；先新建或打开一个');return;}
+          try{await projectApi('/api/project/save',{document:snapshot()});markClean();message('已保存 → '+project.name);}
+          catch(e){message('保存失败：'+e.message);}
+        }
+        async function saveAsProject(){
+          if(!project.open){message('没有打开的工程；先新建或打开一个');return;}
+          const name=prompt('另存为（会复制块云，两份工程互不影响）',project.name+'-副本');
+          if(!name)return;
+          try{project=await projectApi('/api/project/save-as',{name,document:snapshot()});markClean();
+            message('已另存为 '+project.name+'；块云已复制。');}
+          catch(e){message('另存为失败：'+e.message);}
+        }
+        $('save-project').onclick=saveProject;
+        $('save-as-project').onclick=saveAsProject;
+        $('new-project').onclick=()=>{prepareNewDialog();$('new-dialog').showModal();};
+        $('open-project').onclick=()=>{prepareOpenDialog();$('open-dialog').showModal();};
+        $('open-local').onclick=()=>{$('open-dialog').close();$('project-file').click();};
+        $('open-cancel').onclick=()=>$('open-dialog').close();
+        $('new-cancel').onclick=()=>$('new-dialog').close();
+        $('new-source').onchange=syncNewRows;
+        $('new-ok').onclick=createProject;
     // 工程里保存的是当时的观察方向与距离；焦点一律归到世界原点，避免旧工程带着偏高的中心把模型推出画面。
     function restoreCamera(doc){
       const camera=doc.view?.camera,target=doc.view?.target;if(!Array.isArray(camera)||camera.length!==3||!Array.isArray(target))return;
@@ -308,11 +419,26 @@
     slicing=new UXSlicing(model,data,{selected:()=>selected,view:()=>viewMode,message,confirm:confirmAction,progress:showProgress,hideProgress,
       dataChanged:async(autoPreview)=>{++serial;scene.progressive.clear();inspector.render();tree.render();renderIdentity();renderModelCard();
         clearTimeout(saveTimer);saveTimer=setTimeout(()=>localStorage.setItem(storageKey,JSON.stringify(snapshot())),400);
-        if(!autoPreview)await refreshData();},preview:async()=>{await enterPreview();}});
+        if(!autoPreview)await refreshData();},preview:async()=>{await enterPreview();},
+      // 切片完成后把结果写进工程目录；不写就会刷新即丢（之前就是这个坑）。
+      persist:async id=>{if(!project.open)return null;const result=await projectApi('/api/project/ingest',{job:id});
+        message(`切片结果已写入工程：${result.tensors} 张量 / ${result.blocks} 块`);return result;}});
     window.uxEditor={model,data,scene,tree,inspector,slicing,select,get selected(){return selected;},get results(){return results;},get viewMode(){return viewMode;},get previewStatus(){return {...scene.progressive.status(),load:{...previewLoad}};},refreshData,refresh,group,ungroup,reparent,getProject:snapshot,renderIdentity,
       loadProject:async doc=>{doc=UXCoordinates.prepare(doc);model.load(doc);await slicing.restore(doc);restoreCamera(doc);select(['work']);},mapping:ids=>data.mapping(ids.length===1&&ids[0]==='global'?['work']:ids,model),saveAnnotations,storageKey};
-    await slicing.initialize(bootDoc);
-    $('coverage').textContent='已有统计可预览 · 一级切片须显式确认';renderModelCard();renderViewState();select(selected);mode('translate');scene.fit(['work']);if(bootDoc){restoreCamera(bootDoc);try{localStorage.setItem(storageKey,JSON.stringify(snapshot()));}catch(e){message('新坐标自动保存失败，请保存工程文件：'+e.message);}}
+    const restored=savedDoc||bootDoc;
+await slicing.initialize(restored);
+token=slicing.token||'';  // 令牌由 capabilities 下发，必须等 initialize 之后才有
+model.listeners.push(()=>markDirty());
+    $('coverage').textContent='已有统计可预览 · 一级切片须显式确认';renderModelCard();renderViewState();
+    if(restored){
+      if(Array.isArray(restored.view?.open))tree.open=new Set(restored.view.open);
+      preview=(restored.view?.preview||preview).filter(id=>model.nodes.has(id));
+      scene.isolate=restored.view?.isolate??false;scene.exposure=restored.view?.exposure??1;
+      $('exposure').value=scene.exposure;$('exposure-out').textContent=scene.exposure.toFixed(2);
+      $('isolate-view').classList.toggle('active',scene.isolate);$('isolate-view').setAttribute('aria-checked',String(scene.isolate));
+      restoreCamera(restored);
+    }
+    select((restored?.view?.selected||selected).filter(id=>model.nodes.has(id)));mode('translate');scene.fit(['work']);markClean();
   }catch(e){
     message('启动失败：'+e.message);console.error(e);
     bootFail('启动失败',e.message,

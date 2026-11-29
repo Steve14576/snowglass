@@ -290,9 +290,11 @@ $$
 - 毛坯预设和自定义尺寸：并入幽灵毛坯（5.4 节），不删除。
 - 残差棒**删除**（用户已明确）。专门的前后错开规则、参数和滑块也删除（Q1 已确认）；局部 gumball 的移动能力保留。
 
-### 5.6 工程保存（暂按推荐接受）
+### 5.6 工程保存
 
-支持"保存工程 / 打开工程"：手动调整、幽灵毛坯和各种参数存成一个 `*.snowglass.json` 文件，同时在浏览器本地自动保存最近一次状态。一级切片的结果另外存在磁盘上（第 7 节），工程文件里只记它的编号。
+工程是 `hello.snowglass/` **目录**，不是单个 json 文件（见 `decisions.md` D15 与 `docs/project_format.md`）。保存写目录内的 `project.json`，包含手动调整、幽灵毛坯、参数、盘与来源（sources）；一级切片结果放在同目录的 `blocks/`，工程里只记签名与状态。浏览器 localStorage 只作崩溃兜底，不再当工程本体。
+
+> 本条旧版写的是「存成一个 `*.snowglass.json` 文件」，已被 D15 取代。
 
 ---
 
@@ -742,6 +744,8 @@ uv run --offline --script tests/test_editor_ux.py --folder prototype/editor_ux/2
 - **历史页归档到 `prototype/_archive/`**：`real_config/`（含作为配色参照的 4.1 与作为布局基准的 4.2）、`editor_legacy/`（第一版 snowglass_editor.html）、`surveys/`（字体／灰度调研页）。只移动不删，原文件名不变。
 - **检查报告归位**：此前散在版本目录根部的 24 份 `verification-<stamp>/` 已移入版本目录下的 `verification/`，文件名未改，所以本文件前文按旧名引用的报告仍可按名找到；后续输出改写到 `verification/run-<stamp>/checks.json`，不再污染版本根目录。
 - 未改动：`prototype/data`、`prototype/contrast_survey`（独立调研，自带数据）、`originals`、服务目录与 `provenance.json` 哈希记录。
+
+> 事后：上面的“未改动”描述的是 11-22 的状态，已不再是目标。D15 已决定把工程数据从工具本体里移出，bundle 内 `data/` 与 `prototype/data` 要改成 `projects/<名字>.snowglass/blocks/`。
 
 ### 2026-11-22 第七轮：准备／预览两态
 
