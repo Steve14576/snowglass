@@ -1116,6 +1116,31 @@ def build(args) -> dict:
 
 
     blocks = bt.blocks + bv.blocks
+
+    # 自检 3：层间槽位一致。只报“某层缺了某个槽”，不报“块数不同”——
+    # qwen 的 linear/full 交替、t5 decoder 多一个 cross，都是合法设计，不是错。
+    # 分塔比较：E/D 的层号会重叠，不分开会互相误报。
+    def tower_of(bid: str) -> str:
+        return bid[:1] if bid[:1] in ("E", "D") and bid[1:2].isdigit() else ""
+    by_layer: dict[tuple[str, int], list[dict]] = defaultdict(list)
+    for b in blocks:
+        if isinstance(b.get("layer"), int):
+            by_layer[(tower_of(b["id"]), b["layer"])].append(b)
+    slot_gaps: list[str] = []
+    for tower in sorted({t for t, _ in by_layer}):
+        layers = sorted(i for t, i in by_layer if t == tower)
+        if len(layers) < 2:
+            continue
+        base_slots = {b.get("slot") for b in by_layer[(tower, layers[0])]}
+        for i in layers[1:]:
+            missing = base_slots - {b.get("slot") for b in by_layer[(tower, i)]}
+            if missing:
+                slot_gaps.append(f"{tower or 'text'} L{i} 缺 {sorted(missing)}")
+    if slot_gaps:
+        LAST_NOTES.append("层间不一致（" + "；".join(slot_gaps[:3])
+                          + ("…" if len(slot_gaps) > 3 else "") + "），照画但柱体可能缺段")
+        print(f"结构       : {LAST_NOTES[-1]}", flush=True)
+
     policy = {"layout_reference": "real_config4.2", "unit_mm": 1, "residual_rod": False,
               "profile": args.profile, "source": "gguf_only", "config_used": False}
     doc = {

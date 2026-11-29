@@ -1,8 +1,8 @@
 {
  "kind": "snowglass.project.v1",
  "name": "zz-hf-bert",
- "created_at": "2026-11-30T02:29:34",
- "modified_at": "2026-11-30T02:29:34",
+ "created_at": "2026-11-30T04:09:58",
+ "modified_at": "2026-11-30T04:13:23",
  "models": [
   {
    "id": "m1",
@@ -39,7 +39,7 @@
     "m1"
    ],
    "slice": {
-    "level1": "none",
+    "level1": "ready",
     "level2": "none"
    }
   }

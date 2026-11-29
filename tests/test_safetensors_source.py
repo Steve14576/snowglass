@@ -110,6 +110,37 @@ class SafetensorsTopologyTests(unittest.TestCase):
         doc = self.build("llama-tiny")
         self.assertFalse(any("seq" in b for b in doc["blocks"]))
 
+    def test_missing_slot_in_a_layer_warns(self):
+        """自检 3：某层缺了 ffn 槽。照画，但报告里必须点名哪一层缺什么。
+
+        只报“缺槽”，不报“块数不同”——qwen 的 linear/full 交替、
+        t5 decoder 的 cross 都是合法设计，报了只会变成噪音。
+        """
+        import json
+        import tempfile
+
+        import numpy as np
+        from safetensors.numpy import save_file
+
+        with tempfile.TemporaryDirectory() as td:
+            folder = Path(td)
+            (folder / "config.json").write_text(json.dumps({"model_type": "synthetic"}), encoding="utf-8")
+            f16 = np.float16
+            save_file({
+                "model.layers.0.attn_q.weight": np.zeros((16, 16), f16),
+                "model.layers.0.ffn_down.weight": np.zeros((16, 16), f16),
+                "model.layers.1.attn_q.weight": np.zeros((16, 16), f16),
+                "model.embed_tokens.weight": np.zeros((10, 16), f16),
+            }, str(folder / "model.safetensors"))
+            args = Namespace(gguf=folder, mmproj=None, profile="generic",
+                             compare=None, output=None)
+            bt.build(args)
+
+        notes = " ".join(bt.LAST_NOTES)
+        self.assertIn("层间不一致", notes)
+        self.assertIn("L1", notes)
+        self.assertIn("ffn", notes)
+
     def test_layer_width_mismatch_warns(self):
         """L4 第二档：命名像层栈、但层宽差很大。照画，但要标出比例。
 

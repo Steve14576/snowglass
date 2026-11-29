@@ -121,6 +121,37 @@ HF 的主流分发形态是 safetensors，不是 GGUF。它其实**更好解析*
 
 ---
 
+### 5.4 切片也走适配器（2026-11-30）
+
+一级切片原先只认 GGUF：`survey_data.TensorSource` 直接依赖 `gguf.quants.dequantize` 与 `GGML_QUANT_SIZES`。但下游（`preprocess.dense` / `survey_math` / 池化 / 写结果）只通过四个接口用源：
+
+```
+source.decode()   # 整个矩阵
+source.rows(a,b)  # 按行读
+source.shape
+source.ref
+```
+
+所以只在“建 source”这一层分派，下游一行未改：
+
+| 位置 | 改了什么 |
+|---|---|
+`safetensors_source.SafetensorsTensor` | 新增：memmap 读字节 + bf16 还原；`sha` 用“分片名 + 大小 + mtime + offset”算 |
+`preprocess.Source` | 按 tensor 类型分派 `decode` / `rows`；safetensors 不反量化，但保留 `restore` |
+`slice1` | 建 source 处（主流程与 reusable 各一处）按“目录 or 文件”分派；目录指纹；convention 默认值 |
+
+**三个必须记住的坑**：
+
+1. **bf16**：numpy 没原生 bf16，当 uint16 读会静默得到整数（实测均值 31414 vs 正确 0.0158）。必须 `(u16.astype(uint32) << 16).view(float32)`。
+2. **目录指纹**：`path.stat()` 对目录不反映内容变化。用“文件数 + 总字节 + 最新 mtime”，与 `projects.source_identity` 同一口径。
+3. **数值约定默认值**：原来写死 `'gguf'` 且从 block 级取。safetensors 走这个默认会跳过 HF 的还原规则。改为按源类型：目录 → `hf`，文件 → `gguf`。
+
+**当前限制（未验证 / 已知弱）**：
+
+- `rows()` 是“整块读再切片”，不是真流式。单张量最大约 235 MB（fp16→fp32），比 GGUF 的量化流式重。
+- `rows()` 只支持 2D；1D 走 `read()`。
+- `feature` / `residual`（SVD 通道）：已在 512×512 的真实矩阵上验过（t5-small 的 `decoder.block.0.SelfAttention.q`，retained=10、energy_fraction=0.0975，feature+residual 与 full 量级一致）。更大的矩阵（>1 亿元素）有 `stream_spectral` 分支，但该分支只支持无需约定还原的二维张量，尚未在 safetensors 与大模型上验证。
+
 ## 6. 归类：表内精确，表外降级
 
 - **表内**（`ARCH_SPECS`）：按 §（见 `build_topology_gguf.py`）的槽位与子组定义，输出 `norm1 / mixer / norm2 / ffn / embed / final_norm / lm_head`，并记录每条命中依据。
@@ -155,9 +186,13 @@ HF 的主流分发形态是 safetensors，不是 GGUF。它其实**更好解析*
 | # | 检查 | 判据 | 不过时 |
 |---|---|---|---|
 1 | **覆盖** | 每个张量被且仅被吸收一次；未吸收 = 0，重复 = 0 | 报「未吸收 N 个，例如 …」，不出拓扑 |
-2 | **形状** | `head_count × head_dim` == Q 投影行数；`ffn_down` 列数 == `hidden`；同类层的 norm 维度相同 | 报「第 k 层形状与 config 不符」，标出是哪条槽位 |
-3 | **层一致** | 各层的槽位集合相同；少数层不同时，显式标「第 k 层结构不同」，不补齐、不静默 | 允许出拓扑，但报告里必须列出差异层 |
+| 2 | **绝对形状**（**未实现**） | `head_count × head_dim` == Q 投影行数；`ffn_down` 列数 == `hidden` | — |
+| 3 | **层间槽位一致** | 某层缺了某个槽（如 L5 没 ffn）时点名；**不报“块数不同”** | 允许出拓扑，报告里列出缺哪层缺什么 |
 | 4 | **可画性** | 有层号即认定有层栈；层宽比值 > 4 时标警告 | 无层号 → 标 `no_stack`，块平铺但**不拒绝** |
+
+**为什么第 2 条没做**：绝对形状校验需要 config 里的 `head_count` / `hidden`，而各架构的形状约定并不统一（有的转置、有的存 GQA 的 kv 维度、mamba 根本没有 q 投影）。写一条“看起来能查”的检查，结果是在合法模型上误报，比不查更糟。所以它挂着，而不是做个半成品。
+
+**第 3 条为什么只报“缺槽”不报“块数不同”**：qwen 的 linear / full 层块数本来就不同，t5 decoder 多一个 cross-attention——都是设计，不是错。把它们当异常报，用户会学会忽略所有警告。只报“某层少了一个本该有的槽”，才是真信号。
 
 第 4 条是拒绝的理由，不是失败的遮羞布：CNN、纯卷积 OCR、传统 MLP 确实没有可堆叠的层栈，画出来会骗人。
 
@@ -174,6 +209,8 @@ HF 的主流分发形态是 safetensors，不是 GGUF。它其实**更好解析*
 **为什么无层不拒绝**：拒绝会把“这个模型里到底有哪些张量”一起关在门外，而那是用户拿这个工具的第一需求。降级保留了块清单，只是不再假装它是柱。
 
 **层宽比怎么算**：每层所属张量的参数总量，取最大/最小。阈值 4 是当场选的，未做敏感性分析。实测 Transformer 族比值为 1（每层完全等宽）；ResNet-18 的 stage 间通道数翻倍，若被识别成层会落在 8 左右。
+
+**第二档的验证**：现实中拿不到这一档的样本（CNN 的命名进不了栈模式），所以用合成样本验的：两层结构相同、尺寸差 5 倍（64 vs 320）→ 参数量比 25 → 字段正确写出，同时不误标 `no_stack`。见 `tests/test_safetensors_source.py::test_layer_width_mismatch_warns`。
 
 ### 验收方式（2026-11-30 追加）
 
@@ -246,7 +283,6 @@ tinyllama-1.1B | 单塔（GGUF） | 201 / 201 |
 2. ~~safetensors 适配器~~ **已完成（2026-11-30）**：`scripts/safetensors_source.py` 只读 header + config。
    实测：bert-tiny 28 块/100 张量、llama-tiny 21/21、vit-tiny 41/200、t5-small 27/83（encoder 未排布已报告）。
    服务端可直接以目录为源新建工程（`zz-hf-bert`，`binding=safetensors`）。
-   已知边界：一级切片仍只认 GGUF；safetensors 工程能看拓扑，不能切。
 3. **自检四条**：先做 1、4（最容易出错的覆盖与可画性），再做 2、3。
 4. **表扩容 + 独立更新**：把 `ARCH_SPECS` 移到可覆盖的数据文件，代码只保留读取逻辑。
 5. **报告结构**：把 §8 的三种口径做进 `provenance.json`，前端模型卡直接读。

@@ -20,6 +20,7 @@ from pathlib import Path
 import numpy as np
 import psutil
 from gguf import GGUFReader
+from safetensors_source import SafetensorsSet
 from threadpoolctl import threadpool_limits
 
 import survey_data as d
@@ -116,12 +117,15 @@ def make_plan(request, topo=None):
     core = {'algorithm': CORE_VERSION, **{p.name: d.sha(p) for p in (
         Path(__file__), Path(m.__file__), Path(processing.__file__))}}
     topology_sha = d.sha(d.TOPO)
+    # 数值约定的默认值按源类型定：safetensors 是 HF 原值，GGUF 是转化后的约定。
+    # 不写的话统一默认 gguf，会让 HF 模型的数值还原规则被静默跳过。
+    default_convention = 'hf' if any(Path(p).is_dir() for p in d.FILES.values()) else 'gguf'
     for item in entries:
         if not isinstance(item, dict) or not {'id','grid'} <= set(item) or set(item)-{'id','grid','source','convention','diagnostics'} or item['id'] not in by_id or item['id'] in seen:
             raise ValueError('块身份无效或重复；毛坯和 MTP 空框不能切权重')
         seen.add(item['id'])
         grid = grid_value(item['grid'])
-        selected, convention, diagnostics = item.get('source','full'), item.get('convention','gguf'), item.get('diagnostics',False)
+        selected, convention, diagnostics = item.get('source','full'), item.get('convention',default_convention), item.get('diagnostics',False)
         if selected not in CHANNELS or convention not in ('gguf','hf') or type(diagnostics) is not bool:
             raise ValueError('统计来源、数值约定或诊断选项无效')
         outputs = ['full'] + (['feature','residual'] if selected in ('feature','residual') else ['rowcol'] if selected == 'rowcol' else [])
@@ -132,9 +136,18 @@ def make_plan(request, topo=None):
         for ref in b['tensors']:
             key = ref['file'] + ':' + ref['gguf']
             path = d.FILES[ref['file']]
-            stat = path.stat()
+            # 目录源的 stat 不可信：改文件内容不会更新目录 mtime。
+            # 用“文件数 + 总字节 + 最新 mtime”做指纹，与 projects.source_identity 同一口径。
+            if path.is_dir():
+                inner = [p for p in path.rglob('*') if p.is_file()]
+                source_id = {'name': path.name, 'files': len(inner),
+                             'bytes': sum(p.stat().st_size for p in inner),
+                             'mtime_ns': max((p.stat().st_mtime_ns for p in inner), default=0)}
+            else:
+                stat = path.stat()
+                source_id = {'name': path.name, 'bytes': stat.st_size, 'mtime_ns': stat.st_mtime_ns}
             identity = {'key': key, 'ref': ref, 'grid': grid, 'core': core,
-                        'source': {'name': path.name, 'bytes': stat.st_size, 'mtime_ns': stat.st_mtime_ns},
+                        'source': source_id,
                         'topology_sha256': topology_sha, 'recipe': 'on-demand-v1', 'pool': 'abs_mean',
                                                 'outputs': outputs, 'sourceConvention': convention, 'extraDiagnostics': diagnostics}
             if key in tasks:
@@ -214,10 +227,17 @@ def worker(connection):
                     configure_grid(task['grid'])
                     ref = task['ref']
                     if current_file != task['source_path']:
-                        reader = GGUFReader(task['source_path'], 'r')
-                        lookup = {t.name: t for t in reader.tensors}
+                        # 源可能是 GGUF 单文件，也可能是 safetensors 模型目录。
+                        # 两种张量对象形状不同，分派建 source，下游不动。
+                        if Path(task['source_path']).is_dir():
+                            reader = SafetensorsSet(Path(task['source_path']), ref['file'])
+                            lookup = None
+                        else:
+                            reader = GGUFReader(task['source_path'], 'r')
+                            lookup = {t.name: t for t in reader.tensors}
                         current_file = task['source_path']
-                    source = processing.Source(lookup[ref['gguf']], ref, task['convention'])
+                    tensor = reader.tensor(ref['gguf']) if lookup is None else lookup[ref['gguf']]
+                    source = processing.Source(tensor, ref, task['convention'])
                     def tick(stage, **info):
                         connection.send({'kind': 'stage', 'stage': stage, **info})
                     tick('解码／统计开始')
@@ -293,10 +313,15 @@ def run_job(folder, store=STORE):
                  svd_enabled=task['source'] in ('feature','residual'), diagnostics=task['diagnostics'], iteration=None, rank=None)
             # 复用前比较当前原张量的压缩字节SHA256，而非只信文件时间戳。
             if source_file != task['source_path']:
-                reader = GGUFReader(task['source_path'], 'r')
-                lookup = {t.name: t for t in reader.tensors}
+                if Path(task['source_path']).is_dir():
+                    reader = SafetensorsSet(Path(task['source_path']), task['ref']['file'])
+                    lookup = None
+                else:
+                    reader = GGUFReader(task['source_path'], 'r')
+                    lookup = {t.name: t for t in reader.tensors}
                 source_file = task['source_path']
-            packed_sha = d.TensorSource(lookup[task['ref']['gguf']], task['ref']).packed_sha256
+            tensor = reader.tensor(task['ref']['gguf']) if lookup is None else lookup[task['ref']['gguf']]
+            packed_sha = processing.Source(tensor, task['ref'], task['convention']).packed_sha256
             found = reusable(task, store, packed_sha)
             if found:
                 index, path = found

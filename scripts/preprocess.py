@@ -1,6 +1,7 @@
 """按需生成统计。只保留必需池化，原谱函数不改；原约定对齐与诊断显式可选。"""
 import numpy as np
 from gguf.quants import dequantize
+from safetensors_source import SafetensorsTensor
 
 import survey_data as d
 import survey_math as m
@@ -15,15 +16,32 @@ class Source(d.TensorSource):
         effective = dict(ref)
         if convention == 'gguf':
             effective['restore'] = None
+        # safetensors 和 GGUF 的 tensor 对象形状不同：前者只有字节位置与 dtype，
+        # 没有 tensor_type / 量化块布局。所以这里分派，而不是硬塞进父类。
+        if isinstance(tensor, SafetensorsTensor):
+            self.tensor = tensor
+            self.ref = effective
+            self.shape = tuple(int(v) for v in tensor.shape)
+            assert self.shape == tuple(ref['shape']), (tensor.name, self.shape, ref['shape'])
+            self.packed_sha256 = tensor.sha
+            return
         super().__init__(tensor, effective)
 
     def decode(self):
-        w = np.ascontiguousarray(dequantize(self.tensor.data, self.tensor.tensor_type).reshape(self.shape), dtype=np.float32)
+        if isinstance(self.tensor, SafetensorsTensor):
+            w = self.tensor.read()
+        else:
+            w = np.ascontiguousarray(dequantize(self.tensor.data, self.tensor.tensor_type).reshape(self.shape), dtype=np.float32)
         if self.ref.get('restore'):
             w = d.restore(w, self.ref['restore'])
         if not np.isfinite(w).all():
             raise ValueError('解码值非有限，不生成替代纹理')
         return w
+
+    def rows(self, start, end):
+        if isinstance(self.tensor, SafetensorsTensor):
+            return self.tensor.read_rows(start, end)
+        return super().rows(start, end)
 
 
 def statuses(source):

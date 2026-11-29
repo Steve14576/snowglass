@@ -239,7 +239,14 @@ class SliceTests(unittest.TestCase):
         jobs=web.Jobs(self.store)
         calls=[]
         jobs.start=lambda req:calls.append(req) or {'id':'slice-1','state':'queued'}
-        factory=lambda *a,**k:web.Handler(*a,bundle=self.folder,jobs=jobs,port=server.server_port,**k)
+        # Handler 现在还需要 state / downloads（加 /api/project/* 与 HF 拉取时引入的），
+        # 状态必须复用同一份，不能每个请求新建。plan 会先检查“有没有打开工程”，
+        # 这里给一个最小占位（本用例不验证工程逻辑，只验证 token / origin / 路径穿越）。
+        from types import SimpleNamespace
+        state=web.ProjectState();state.project=SimpleNamespace(dir=self.folder)
+        downloads=web.Downloads(self.folder)
+        factory=lambda *a,**k:web.Handler(*a,bundle=self.folder,jobs=jobs,port=server.server_port,
+                                          state=state,downloads=downloads,**k)
         server=web.ThreadingHTTPServer(('127.0.0.1',0),factory)
         thread=threading.Thread(target=server.serve_forever,daemon=True)
         thread.start()

@@ -14,6 +14,7 @@ safetensors 的 header 是「8 字节长度 + JSON」，读几 KB 就能拿到�
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -21,12 +22,11 @@ from pathlib import Path
 MAX_HEADER = 100_000_000
 
 
-def _read_header(path: Path) -> dict:
-    """读单个 .safetensors 文件的 JSON header。
+def _read_header(path: Path) -> tuple[dict, int]:
+    """读单个 .safetensors 文件的 JSON header，返回 (header, header 字节数)。
 
     格式：8 字节小端 u64（header 字节数） + header JSON。
-    JSON 里每个键是一个张量名（"__metadata__" 除外），值是
-    {"dtype": "F16", "shape": [...], "data_offsets": [start, end]}。
+    数据区从 8 + header 字节数 处开始，所以算绝对偏移要用它。
     """
     with open(path, "rb") as f:
         raw = f.read(8)
@@ -44,7 +44,7 @@ def _read_header(path: Path) -> dict:
         raise ValueError(f"{path.name} 的 header 不是合法 JSON") from exc
     if not isinstance(header, dict):
         raise ValueError(f"{path.name} 的 header 不是对象")
-    return header
+    return header, size
 
 
 def _shapes_from_header(header: dict, shard: str) -> dict[str, dict]:
@@ -55,6 +55,7 @@ def _shapes_from_header(header: dict, shard: str) -> dict[str, dict]:
         if not isinstance(info, dict) or "shape" not in info:
             continue
         shape = [int(x) for x in info["shape"]]          # safetensors 就是正序，不翻转
+        offsets = info.get("data_offsets") or [0, 0]
         count = 1
         for dim in shape:
             count *= dim
@@ -64,6 +65,8 @@ def _shapes_from_header(header: dict, shard: str) -> dict[str, dict]:
             "shape": shape,
             "qtype": str(info.get("dtype", "")).upper(),  # F16 / BF16 / F32 / I8 …
             "n_elements": count,
+            "begin": int(offsets[0]),
+            "end": int(offsets[1]),
         }
     return items
 
@@ -87,6 +90,58 @@ def _find_shards(folder: Path) -> list[Path]:
     if not files:
         raise FileNotFoundError(f"{folder} 里没有 .safetensors 文件")
     return files
+
+
+# safetensors 的 dtype → numpy。bf16 不在里面：numpy 没有原生 bf16，要单独移位还原。
+DTYPES = {
+    "F16": "float16", "F32": "float32", "F64": "float64",
+    "I8": "int8", "U8": "uint8", "I16": "int16", "I32": "int32", "I64": "int64",
+}
+
+
+class SafetensorsTensor:
+    """一个 safetensors 张量的字节位置。读数据时才 import numpy。"""
+
+    def __init__(self, shard: Path, start: int, end: int, dtype: str,
+                 shape: list[int], name: str):
+        self.shard, self.start, self.end = shard, start, end
+        self.dtype_name, self.shape, self.name = dtype, list(shape), name
+        st = shard.stat()
+        # 缓存签名：分片身份 + 字节区间 + 文件时间。文件一改，签名就变。
+        self.sha = hashlib.sha256(
+            f"{shard.name}:{st.st_size}:{st.st_mtime_ns}:{start}:{end}".encode()).hexdigest()
+
+    def read(self):
+        """整块读成 float32。"""
+        import numpy as np
+
+        raw = np.memmap(self.shard, dtype=np.uint8, mode="r",
+                        offset=self.start, shape=(self.end - self.start,))
+        if self.dtype_name == "BF16":
+            # bf16 就是 fp32 的高 16 位：左移 16 位后当 float32 看。
+            # 不这么转的话，numpy 会把 bf16 当 uint16 读，静默得到一堆整数。
+            u16 = raw.view(np.uint16).reshape(self.shape)
+            return np.ascontiguousarray((u16.astype(np.uint32) << 16).view(np.float32))
+        if self.dtype_name not in DTYPES:
+            raise ValueError(f"不支持的 safetensors dtype：{self.dtype_name}")
+        return np.ascontiguousarray(raw.view(DTYPES[self.dtype_name]).reshape(self.shape),
+                                    dtype=np.float32)
+
+    def read_rows(self, start: int, end: int):
+        """按行读。
+
+        当前是“整块读再切片”，不是真流式：单张量最大约 235 MB（fp16→fp32），
+        比 GGUF 的量化流式重，但远小于整个模型。真要流式可按行偏移 memmap，
+        等遇到大张量再补。
+        """
+        import numpy as np
+
+        if len(self.shape) != 2:
+            raise ValueError("流式路径只支持二维矩阵")
+        rows, _ = self.shape
+        if not 0 <= start < end <= rows:
+            raise ValueError("行范围无效")
+        return np.ascontiguousarray(self.read()[start:end])
 
 
 class SafetensorsSet:
@@ -117,11 +172,21 @@ class SafetensorsSet:
         self.arch = str(arch) if arch else None
 
         self.items: dict[str, dict] = {}
+        self.offsets: dict[str, tuple[Path, int, int, str]] = {}
         for shard in _find_shards(folder):
-            header = _read_header(shard)
+            header, header_len = _read_header(shard)
+            base = 8 + header_len          # 数据区起点
             for name, info in _shapes_from_header(header, shard.name).items():
                 if name in self.items:
                     raise ValueError(f"张量重名：{name}（跨分片重复）")
                 self.items[name] = info
+                self.offsets[name] = (shard, base + info["begin"], base + info["end"], info["qtype"])
         if not self.items:
             raise ValueError(f"{folder} 的 safetensors 里没有任何张量")
+
+    def tensor(self, name: str) -> "SafetensorsTensor":
+        """按名字拿到一个可读的张量描述（只算位置，不读数据）。"""
+        if name not in self.offsets:
+            raise KeyError(f"{self.path} 里没有张量 {name}")
+        shard, start, end, dtype = self.offsets[name]
+        return SafetensorsTensor(shard, start, end, dtype, self.items[name]["shape"], name)

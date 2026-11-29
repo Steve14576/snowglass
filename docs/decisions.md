@@ -462,6 +462,24 @@ projects/hello.snowglass/    project.json + blocks/ + export/
 
 **实测**：`microsoft/resnet-18` → `no_stack=true`、101 块 / 122 张量全部吸收、模型卡显示“无层栈 · 仅平铺张量”。`check_models.py` 现在区分三态：OK / NO-STACK（降级）/ FAIL，当前 11/11（其中 1 个降级）。
 
+**第二档用合成样本验**：现实中拿不到样本（CNN 的命名进不了栈模式），所以在测试里现场造一个——两层结构相同、尺寸差 5 倍，参数量比 25，字段正确写出且不误标 `no_stack`。
+
+**自检第 3 条落地（11-30）**：层间槽位一致。只报“某层缺了某个槽”（如 L5 没 ffn），**不报“块数不同”**——qwen 的 linear/full 交替、t5 decoder 的 cross 都是设计，当异常报会让人学会忽略警告。分塔比较（E/D 层号重叠，不分开会互相误报），结果只进 `LAST_NOTES`，不拒绝出图。
+
+**自检第 2 条明确不做**：绝对形状校验需要 config 里的 `head_count` / `hidden`，而各架构形状约定不统一（转置 / GQA 的 kv 维度 / mamba 无 q 投影）。写一条会在合法模型上误报的检查，比不查更糟。
+
+**一级切片不再绑死 GGUF（11-30）**。切片的下游（`preprocess.dense` / `survey_math` / 池化 / 写结果）只用四个接口：`decode()` / `rows()` / `shape` / `ref`。所以只在“建 source”这一层分派：
+
+- `safetensors_source.SafetensorsTensor`：新增，memmap 读字节，bf16 靠左移 16 位还原。
+- `preprocess.Source`：按 tensor 类型分派 `decode` / `rows`；safetensors 不反量化，但保留 `restore`。
+- `slice1`：建 source 两处按“目录 or 文件”分派；目录指纹替代 `path.stat()`；convention 默认值按源类型（目录 → `hf`，文件 → `gguf`）。
+
+**三个坑（实测）**：bf16 当 uint16 读会静默得到整数（均值 31414 vs 正确 0.0158）；目录的 `stat()` 不反映内容变化；`convention` 写死 `'gguf'` 会让 HF 的还原规则被静默跳过。
+
+**验证**：bert-tiny（F32）端到端跑通——plan 1 块 / 2 张量 → start 2/2 → ingest 2 个张量文件，灰度 0~0.075；mixtral-tiny（BF16）解码实测均值 0.0158，与 bert 的 F32 0.0162 同量级。
+
+**限制**：`rows()` 是“整块读再切片”不是真流式（单张量最大 ~235 MB）；只支持 2D；SVD 通道只在小于 32×32 的张量上验过，大矩阵未验。
+
 **视觉塔也表化（11-30）**：`profile_qwen35_vision` 那个函数里硬编码着 `v.blk.N.ln1` 这些全名，换一个视觉塔就得再写一个函数——那又是“为某个模型开分叉”。现在改成 `VISION_SPECS` 表 + `build_vision_from_spec` 执行器，与文本塔同构。qwen35 的 110 个视觉块**逐字节不变**（整体 sha 仍为 `ac432fe115e7`）。
 
 至此文本与视觉都没有按架构分支的代码；加架构或视觉塔 = 加一条表。配套的验收不再是“打开工程看”，而是 `scripts/check_models.py` 对全部样本批量断言（当前 7/7）。
