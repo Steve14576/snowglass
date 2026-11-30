@@ -188,9 +188,19 @@
       $('view-preview').setAttribute('aria-selected',String(viewMode==='preview'));
       $('view-secondary').setAttribute('aria-selected',String(viewMode==='preview2'));
       const always=$('preview-detail').querySelector('[value="always"]');if(viewMode==='preview2'){always?.remove();}else if(!always)$('preview-detail').add(new Option('始终完整','always'));
-      const badge=$('preview-state');
-      if(viewMode==='preview'&&previewResults.length){badge.hidden=false;badge.textContent=`${previewResults.length} 块 · ${previewResults.reduce((n,r)=>n+r.count,0)} 候选格`;}
-      else if(viewMode==='preview2'){badge.hidden=false;badge.textContent=secondary.status().occupied+' 个占用subcell';}else badge.hidden=true;
+      const badge=$('preview-state'),stale=$('preview-stale');
+      stale.hidden=true;
+      if(viewMode==='preview'&&previewResults.length){badge.hidden=false;badge.textContent=`${previewResults.length} 块 · ${previewResults.reduce((n,r)=>n+r.count,0)} 候选格`;
+        // 过期角标：签名比对显示旧结果仍在，但不冒充当前参数的输出。
+        if(slicing&&previewResults.some(r=>!slicing.fresh(r.id))){stale.hidden=false;stale.textContent='一级结果已过期：参数已变化；点「一级切片」重算';}}
+      else if(viewMode==='preview2'){const owners=[...new Set(UXProduction.catalog(model,['work']).map(i=>i.owner))],l2=slicing?.l2State(owners)||{recorded:0,stale:0};
+        if(!secondary.sources.size&&!previewLoad.loading){badge.hidden=false;badge.textContent='二级预览：尚无占用缓存；点「二级切片」开始';}
+        else{badge.hidden=false;badge.textContent=secondary.status().occupied+' 个占用subcell';
+          if(l2.recorded===0){stale.hidden=false;stale.textContent='工程内无二级签名记录';}
+          else if(l2.stale){stale.hidden=false;stale.textContent=`二级结果已过期：${l2.stale}/${l2.recorded} 个源参数已变化；点「二级切片」重算`;}}}
+      else if(viewMode==='preview'&&!previewResults.length&&!previewLoad.loading){badge.hidden=false;badge.textContent='一级预览：尚无统计；点「一级切片」开始';}
+      else badge.hidden=true;
+      badge.title=badge.textContent;stale.title=stale.textContent;
       const state=scene?.progressive?.status();$('preview-render').hidden=viewMode==='prepare';
       if(state&&viewMode!=='prepare'){
         const phase=state.mode==='overview'?'始终轻量':previewLoad.budget||state.budget?'显示资源上限'
@@ -492,7 +502,7 @@
       persist:async id=>{if(!project.open)return null;const result=await projectApi('/api/project/ingest',{job:id});
         message(`切片结果已写入工程：${result.tensors} 张量 / ${result.blocks} 块`);return result;}});
     secondaryReader=new UXSecondary.Reader(slicing,()=>project.dir);
-    production=new UXProduction.Controller(model,data,slicing,{selected:()=>selected,message,confirm:confirmAction,snapshot,projectDirectory:()=>project.dir,
+    production=new UXProduction.Controller(model,data,slicing,{selected:()=>selected,message,confirm:confirmAction,snapshot,projectDirectory:()=>project.dir,dirty:saveView,
       secondaryReady:async()=>{await slicing.restore2();if(viewMode==='preview2')await refreshSecondary();else await setView('preview2');}});slicing.production=production;
     $('slice-2').onclick=()=>production.prepare('slice2');
     window.uxEditor={model,data,scene,tree,inspector,slicing,production,secondary,primary,setView,select,get selected(){return selected;},get results(){return results;},get viewMode(){return viewMode;},get previewStatus(){return {...scene.progressive.status(),load:{...previewLoad}};},refreshData,refresh,group,ungroup,reparent,getProject:snapshot,renderIdentity,

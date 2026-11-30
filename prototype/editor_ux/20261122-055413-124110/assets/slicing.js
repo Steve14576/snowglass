@@ -10,6 +10,8 @@
       this.tasks=[];this.pollTimer=null;this.polling=false;this.errors=0;this.last=null;
       // 二级：不读权重，只把编辑器输出灰度展开成 subcell；ready2 是工程里已有 l2 的块。
       this.slice2=false;this.running2=false;this.cancel2=false;this.ready2=new Set();
+      // 二级签名：上次二级切片完成时逐块记录；参数变化后比对得「已过期」。
+      this.l2Signatures={};
       $('slice-1').onclick=()=>this.start();
       $('slice-2').onclick=()=>this.start2();
       $('export').onclick=()=>this.callbacks.message('导出器尚未接入：OBJ/STL 导出在下一轮实现；二级块云已在工程 blocks/ 里。');
@@ -26,29 +28,56 @@
     requestFor(id){return {id,grid:this.grid(id),source:this.model.resolve(id,'channel').value,
       convention:this.model.resolve(id,'sourceConvention').value,diagnostics:this.model.resolve(id,'extraDiagnostics').value};}
     summary(){const ids=this.blocks();return {total:ids.length,ready:ids.filter(id=>this.fresh(id)).length};}
+    // ---- 切片签名：唯一真源。重切结果会不一样的参数才进签名；位姿与 a/b/c 不进 ----
+    // 一级部分用张量内容哈希：一级重切后灰度逐位相同则二级不陪绑过期。
+    l1Fingerprint(id){
+      const group=this.data.groups.get(id);if(!group)return ['no-stats'];
+      const channel=this.model.resolve(id,'channel').value,sha=i=>i?.data_sha256||null;
+      return group.tensors.map(ref=>{const s=this.data.sources(ref,id,this.model);
+        return [ref.file,ref.gguf,!!s?.matched,sha(s?.providers?.full),sha(s?.providers?.[channel]),sha(s?.providers?.signed)];});
+    }
+    // 框壳／文字在二级是按当时几何体素化的，厚度与灰度进签名；毫米三边不进（占用按位复用）。
+    structureFingerprint(id){
+      const r=k=>this.model.resolve(id,k).value;
+      const labels=[];
+      for(const n of this.model.nodes.values())if(n.type==='label'&&Array.isArray(n.data.members)&&n.data.members.includes(id))
+        labels.push([n.id,this.model.resolve(n.id,'labelEnabled').value,this.model.resolve(n.id,'labelDepth').value,
+          this.model.resolve(n.id,'labelGray').value,n.data.text,this.model.resolve(n.id,'labelFont').value]);
+      return {frameT:r('frameT'),shellT:r('shellT'),frameGray:r('frameGray'),shellGray:r('shellGray'),labels};
+    }
+    l2Signature(id){
+      const keys=['channel','sourceConvention','extraDiagnostics','windowMode','black','white','curve','filter','cutoff'];
+      const params=Object.fromEntries(keys.map(k=>[k,this.model.resolve(id,k).value]));
+      return JSON.stringify([this.model.provenance.topology_sha256,id,this.model.subcellCounts(id),params,this.structureFingerprint(id),this.l1Fingerprint(id)]);
+    }
+    l2State(ids){let recorded=0,stale=0;for(const id of ids){const sig=this.l2Signatures[id];
+      if(typeof sig!=='string')continue;recorded++;if(sig!==this.l2Signature(id))stale++;}return {recorded,stale};}
+    recordL2(ids){for(const id of ids)if(this.model.nodes.get(id)?.type==='block')this.l2Signatures[id]=this.l2Signature(id);}
     render(){
-      const button=$('slice-1'),scope=$('slice-scope').value,ids=this.blocks(scope),pending=ids.some(id=>!this.fresh(id));
-      const preview=this.callbacks.view()==='preview';
-      button.disabled=!this.online||!!this.active||this.running2||!!this.production?.busy||!ids.length||(preview&&!pending);
+      const busy=!!this.active||this.running2||!!this.production?.busy;
+      const button=$('slice-1'),scope=$('slice-scope').value,ids=this.blocks(scope);
+      // 契约：切片按钮只要服务在线就不灭；任务互斥与「是否过期」都走提示与确认框，不靠禁用。
+      button.disabled=!this.online;
       button.textContent=this.active?'切片中…':'一级切片';
-      button.title=!this.online?'请用本机计算服务启动；静态预览不能执行 Python':this.active?'任务正在运行':
-        pending?'统计来源、约定或网格尚未生成；点击切片按需计算':'当前范围所需统计匹配，无需重新切片';
-      const b2=$('slice-2'),ready=ids.length&&ids.every(id=>this.fresh(id));
-      b2.disabled=this.production?(!this.production.online||this.production.busy||!!this.active||this.running2):(!this.slice2||this.running2||!!this.active||!ready);
+      button.title=!this.online?'请用本机计算服务启动；静态预览不能执行 Python':this.active?'一级任务正在运行；可取消，视图仍可自由查看':this.running2?'二级任务正在运行':this.production?.busy?'生产任务进行中':'随时可执行一次保险重切；点击后确认，匹配的完成块自动复用';
+      const b2=$('slice-2');
+      const anyL1=[...this.data.groups.keys()].some(id=>this.model.nodes.get(id)?.type==='block'&&this.data.fresh(id,this.model));
+      b2.disabled=!this.online||!this.slice2||!anyL1;
       b2.textContent=this.running2?'二级切片中…':'二级切片';
-      b2.title=!this.slice2?'本机服务未提供二级切片；请重启服务':this.running2?'二级切片进行中':this.active?'一级任务正在运行':
-        !ids.length?'当前范围没有可切片的功能块':!ready?'范围内有块的一级统计未匹配；先跑一级切片':
-        '把当前输出灰度（窗口／曲线／筛除后）展开成 subcell 块云写入工程 blocks/；一级结果不动';
+      b2.title=!this.online?'请用本机计算服务启动；静态预览不能执行 Python':!this.slice2?'本机服务未提供二级切片；请重启服务':!anyL1?'工程内还没有任何有效一级结果；先跑一级切片':this.running2?'二级切片进行中':this.active?'一级任务正在运行':this.production?.busy?'生产任务进行中':'随时可执行一次保险二级重切；点击后确认，内容相同的缓存自动复用';
       const exp=$('export');
       exp.disabled=!(this.ready2.size&&!this.running2);
-      exp.title=this.running2?'二级切片进行中':this.ready2.size?'导出器尚未接入；OBJ/STL 导出在下一轮实现':'先跑二级切片，工程里还没有 subcell 块云';
-      $('slice-scope').disabled=!!this.active||this.running2||!!this.production?.busy;
-      $('view-prepare').disabled=!!this.active;$('view-preview').disabled=!!this.active;$('view-secondary').disabled=!!this.active;
-      const s=this.summary(),badge=$('slice-state');
+      exp.title=this.running2?'二级切片进行中':this.ready2.size?'选择格式导出；导出不重切':'先跑二级切片，工程里还没有 subcell 块云';
+      $('slice-scope').disabled=busy;
+      const s=this.summary(),badge=$('slice-state'),l2=this.l2State(ids);
       // 0/0 不是"没有数据"，而是"当前范围里没有可切片的功能块"（例如选中为空）。
       // 全局状态看左侧模型卡的"雪花"行，不要用这个徽标去推断整个模型。
       const scopeName=scope==='selected'?'选中范围':'全模型';
-      badge.textContent=this.running2?'二级切片进行中':this.active?'计算任务进行中':(s.total===0?`${scopeName}没有可切片的功能块`:`${s.ready}/${s.total} 块统计匹配`+(s.ready<s.total?' · 待切片':'')+(this.ready2.size?` · l2 ${this.ready2.size} 块`:''));
+      const l1Word=s.total===0?'':s.ready<s.total?' · 一级已过期':' · 一级最新';
+      const l2Word=l2.recorded===0?' · 二级未切片':l2.stale?' · 二级已过期':' · 二级最新';
+      badge.textContent=this.running2?'二级切片进行中':this.active?'计算任务进行中':(s.total===0?`${scopeName}没有可切片的功能块`:
+        `${s.ready}/${s.total} 块统计匹配${l1Word}${l2Word}`+(this.ready2.size?` · l2 缓存 ${this.ready2.size} 块`:''));
+      badge.title=badge.textContent;
       badge.classList.toggle('warning',s.total===0||s.ready<s.total);this.production?.render();
     }
     async api(path,body){
@@ -76,6 +105,9 @@
       try{const listing=await fetch('/api/slice2/list',{cache:'no-store'});if(listing.ok){const doc=await listing.json();this.ready2=new Set((doc.blocks||[]).map(b=>b.block));}}catch(e){/* 离线静态页跳过 */}
     }
     async restore(doc){
+      const l2=doc?.slice?.l2Signatures;
+      if(l2&&typeof l2==='object'&&!Array.isArray(l2))
+        for(const [id,sig] of Object.entries(l2))if(this.model.nodes.get(id)?.type==='block'&&typeof sig==='string')this.l2Signatures[id]=sig;
       for(const id of doc?.slice?.tasks||[]){
         if(typeof id!=='string'||!/^slice-[0-9-]+$/.test(id))throw Error('工程切片编号无效');
         if(this.tasks.includes(id))continue;
@@ -89,13 +121,17 @@
       this.data.merge(manifest);
       if(!this.tasks.includes(id))this.tasks.push(id);
     }
-    snapshot(){return {tasks:this.tasks.slice(),active:this.active,production:this.production?.job||null};}
+    snapshot(){return {tasks:this.tasks.slice(),active:this.active,production:this.production?.job||null,l2Signatures:{...this.l2Signatures}};}
     async start(){
-      if(!this.online||this.active||this.running2||this.production?.busy)return;
+      if(!this.online)return;
+      if(this.active||this.running2||this.production?.busy){this.callbacks.message('已有切片／生产任务进行中；等它结束或先取消，再发起新任务。');return;}
       try{
         const ids=this.blocks($('slice-scope').value),request={blocks:ids.map(id=>this.requestFor(id))};
+        if(!ids.length){this.callbacks.message('当前范围没有可切片的功能块');return;}
+        const pending=ids.some(id=>!this.fresh(id));
         const plan=await this.api('plan',request);
         if(!await this.callbacks.confirm('执行一级切片',
+          (pending?'参数已变化：将重新计算；匹配的完成块自动复用。\n':'参数未变：将复用已有缓存；不会重复计算。\n')+
           `本次范围：${plan.block_count} 个块，${plan.tensor_count} 个张量。\n`+
           `按快照计算：谱来源 ${request.blocks.filter(b=>['feature','residual'].includes(b.source)).length} 块；行列来源 ${request.blocks.filter(b=>b.source==='rowcol').length} 块；额外诊断 ${request.blocks.filter(b=>b.diagnostics).length} 块。\n`+
           'full只做直接池化；谱来源才运行SVD。GGUF原值／HF约定按各块选项处理。大张量仍需分块读取。\n'+
@@ -163,14 +199,17 @@
       // 兼容旧调用方；主编辑器经生产任务控制器执行完整作品。
       // 二级不读权重：输入是编辑器按当前输出映射算好的灰度（D7 同一求值规则），
       // 服务端只做展开与打包（D5c）。逐块 POST，块间可取消。
-      if(!this.slice2||this.running2||this.active)return;
+      if(!this.slice2){this.callbacks.message('本机服务未提供二级切片；请重启服务');return;}
+      if(this.running2||this.active||this.production?.busy){this.callbacks.message('已有切片／生产任务进行中；等它结束或先取消，再发起新任务。');return;}
       const scope=$('slice-scope').value,ids=this.blocks(scope);
       if(!ids.length){this.callbacks.message('当前范围没有可切片的功能块');return;}
       const stale=ids.filter(id=>!this.fresh(id));
       if(stale.length){this.callbacks.message('先跑一级切片：'+stale.slice(0,3).join('、')+(stale.length>3?' 等 '+stale.length+' 块':'')+' 的统计未匹配，不用旧数据冒充当前设置。');return;}
       const frozen=new UXModel.Model(this.model.topo,this.model.provenance);frozen.restore(this.model.snapshot());
       const subs=new Set(ids.map(id=>frozen.subcellCounts(id).join('×')));
+      const l2=this.l2State(ids);
       if(!await this.callbacks.confirm('执行二级切片',
+        (l2.recorded===0?'二级未切片：将首次展开写入工程。\n':l2.stale?`参数已变化：${l2.stale}/${l2.recorded} 个块与上次二级签名不一致，将重新计算。\n`:'二级参数未变：内容相同的缓存自动复用。\n')+
         `本次范围：${ids.length} 个块。\n`+
         `每 cell 的 subcell 数量 i×j×k：${[...subs].join('；')}；填充 round(g×i×j×k) 个位置，g=0 整格消失。\n`+
         'a/b/c 是 cell 三边 mm，只参与空间尺寸，不参与池化或占用计算。\n'+
@@ -191,7 +230,7 @@
               pieces:result.pieces.map(p=>({tensor:p.key,name:p.name,grid:p.grid,region:p.region,data_sha256:p.data_sha256,channel:p.used,
                 gray:b64(new Uint8Array(Array.from(p.gray,g=>Math.round(Math.max(0,Math.min(1,g))*255))))}))};
             const written=await this.post2('write',body);
-            this.ready2.add(id);done++;
+            this.ready2.add(id);this.recordL2([id]);done++;
           }catch(e){failures.push(id+'：'+e.message);}
         }
       }finally{

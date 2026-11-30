@@ -1,0 +1,1 @@
+{"id":"task-20261201-040243-2c4d8082","action":"slice2","format":null,"state":"cancelled","stage":"准备输入","completed":98,"total":98,"scope":"work","elapsed_seconds":8.5,"error":null,"result":null,"estimate":{"sources":98,"solids":1010432,"bytes":84,"exact_bytes":false,"geometry":"independent-solids-no-fusion","note":"3MF未压缩/OBJ/STEP为量级估算；内存有界，不保证下游CAM一实体一爆点"}}

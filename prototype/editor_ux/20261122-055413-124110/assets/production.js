@@ -57,12 +57,13 @@
     showDownload(result){const a=document.getElementById('production-download');a.href=result.download_url;a.hidden=false;a.textContent='下载最近导出与清单';}
     openExport(){if(this.busy)return;document.getElementById('export-note').textContent='3MF保留一级体积灰度；OBJ/STL/STEP要求匹配二级缓存，每个1为独立封闭实体。不融合、不抽点；下游CAM一实体一爆点需验证。';document.getElementById('export-dialog').showModal();}
     async prepare(action,format){
-      if(this.busy||this.slicing.active||this.slicing.running2)return;
-      let job=null;this.job=null;this.cancelRequested=false;this.busy=true;document.getElementById('production-download').hidden=true;this.slicing.render();
+      if(this.busy||this.slicing.active||this.slicing.running2){this.callbacks.message('已有切片／生产任务进行中；等它结束或先取消，再发起新任务。');return;}
+      let job=null;this.job=null;this.cancelRequested=false;this.busy=true;this.lastOwners=null;document.getElementById('production-download').hidden=true;this.slicing.render();
       try{
         const frozen=new UXModel.Model(this.model.topo,this.model.provenance);frozen.restore(this.model.snapshot());
         const scope=document.getElementById('slice-scope').value,ids=scope==='selected'?this.callbacks.selected():['work'],items=catalog(frozen,ids,action==='export'&&format==='3mf'?1:2);
         if(!items.length)throw Error('当前范围没有生产内容');
+        const owners=[...new Set(items.map(i=>i.owner))];this.lastOwners=owners;
         document.getElementById('production-text').textContent='准备冻结输入；不读取权重、不启动切片';
         job=await this.api('prepare',{action,format,topology_sha256:frozen.provenance.topology_sha256,source_ids:items.map(s=>s.id),document:this.callbacks.snapshot(),warnings:action==='export'?{...UXChecks.run(frozen),layout:frozen.layoutWarnings}:null,project_dir:this.callbacks.projectDirectory(),scope});this.job=job.id;
         for(let i=0;i<items.length;i++){
@@ -73,20 +74,24 @@
           await this.api('jobs/'+job.id+'/source',payload);
         }
         const p=await this.api('jobs/'+job.id+'/plan',{}),size=(p.bytes/1e9).toFixed(3);
+        const l2=action==='slice2'?this.slicing.l2State(owners):null;
         const ok=await this.callbacks.confirm(action==='slice2'?'执行完整作品二级切片':'执行 '+format.toUpperCase()+' 导出',
+          (action==='slice2'?(l2.recorded===0?'二级未切片：将首次展开写入工程。\n':l2.stale?`参数已变化：${l2.stale}/${l2.recorded} 个源与上次二级签名不一致，将重新计算。\n`:'二级参数未变：内容相同的缓存自动复用。\n'):'')+
           `${p.sources} 个内容源；${action==='export'?p.solids+' 个独立实体；体量 '+size+' GB（'+(p.exact_bytes?'精确原文件':'量级估算')+'）':'包含权重cell、启用框壳和文字。'}\n`+
           '结果另存工程目录，旧完成版本不覆盖；可取消，已有二级结果保留。\n'+
           (action==='export'?'只读相应层结果，不重切；不融合subcell。3MF需体积扩展支持；STL不保留对象身份。':'只将已有灰度离散为0/1；框壳文字使用格中心判内的体素化近似，边界不能当作厂家加工仿真。'));
         if(!ok||this.cancelRequested){await this.api('jobs/'+job.id+'/cancel',{});this.busy=false;this.slicing.render();this.render();return;}
         await this.api('jobs/'+job.id+'/start',{});this.poll();
-      }catch(e){if(job)await this.api('jobs/'+job.id+'/cancel',{}).catch(()=>{});this.busy=false;this.slicing.render();this.render();this.callbacks.message('未启动：'+e.message);}
+      }catch(e){if(job)await this.api('jobs/'+job.id+'/cancel',{}).catch(()=>{});this.busy=false;this.lastOwners=null;this.slicing.render();this.render();this.callbacks.message('未启动：'+e.message);}
     }
     async poll(){if(!this.job)return;try{const s=await this.api('jobs/'+this.job+'/status');document.getElementById('production-text').textContent=`${s.stage} · ${s.completed}/${s.total} · ${s.elapsed_seconds}s`;
       if(['complete','failed','cancelled','interrupted'].includes(s.state)){
         this.busy=false;this.slicing.render();this.render();if(s.state==='complete'){
-          if(s.action==='slice2'){this.callbacks.message('二级完成：匹配缓存已存进工程，进入二级预览。');await this.callbacks.secondaryReady().catch(e=>this.callbacks.message('二级已写入；预览未载入：'+e.message));}
+          if(s.action==='slice2'){
+            if(this.lastOwners)this.slicing.recordL2(this.lastOwners);this.lastOwners=null;this.callbacks.dirty?.();
+            this.callbacks.message('二级完成：匹配缓存已存进工程，进入二级预览。');await this.callbacks.secondaryReady().catch(e=>this.callbacks.message('二级已写入；预览未载入：'+e.message));}
           else{this.showDownload(s.result);this.callbacks.message('导出完成：'+s.result.solids+' 个独立实体；文件和清单已保存。');}
-        }else this.callbacks.message(s.error||s.stage);return;}
+        }else{this.lastOwners=null;this.callbacks.message(s.error||s.stage);}return;}
     }catch(e){this.callbacks.message('任务连接中断，正在重连；后台不因页面断线而停止。');}this.timer=setTimeout(()=>this.poll(),1000);}
     async cancel(){
       if(!this.busy)return;
