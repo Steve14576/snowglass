@@ -1,0 +1,2026 @@
+{
+ "schema_version": 2,
+ "config": {
+  "source": "gguf_only"
+ },
+ "model": {
+  "name": "bert-tiny",
+  "architecture": "bert",
+  "n_layers": 5,
+  "vision_layers": 0,
+  "vision_architecture": null,
+  "tensor_count": 100,
+  "layer_types": [
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention"
+  ]
+ },
+ "coverage": {
+  "status": "verified",
+  "text_tensors": 100,
+  "vision_tensors": 0,
+  "source": "gguf_header_only"
+ },
+ "policy": {
+  "layout_reference": "real_config4.2",
+  "unit_mm": 1,
+  "residual_rod": false,
+  "profile": "generic",
+  "source": "gguf_only",
+  "config_used": false
+ },
+ "sources": {
+  "text": {
+   "path": "data/models/bert-tiny",
+   "path_kind": "project_relative",
+   "size": 0,
+   "mtime_ns": 1795974130404180300
+  }
+ },
+ "layers": [
+  {
+   "index": 0,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 1,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 2,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 3,
+   "kind": "full",
+   "type": "full_attention"
+  },
+  {
+   "index": 4,
+   "kind": "full",
+   "type": "full_attention"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "embed",
+   "group": "end",
+   "slot": "embed",
+   "role": "embed",
+   "label": "Token Embedding",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.embeddings.word_embeddings.weight",
+     "shape": [
+      1124,
+      32
+     ],
+     "qtype": "F32",
+     "params": 35968,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 35968
+  },
+  {
+   "id": "L00.post_attn_norm",
+   "layer": 0,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Attention 后 Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "seq": 1,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.0.attention.output.LayerNorm.weight",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.0.attention.output.LayerNorm.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 64
+  },
+  {
+   "id": "L00.mixer.q",
+   "layer": 0,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 0,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.0.attention.self.query.weight",
+     "shape": [
+      32,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.0.attention.self.query.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1056
+  },
+  {
+   "id": "L00.mixer.k",
+   "layer": 0,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 0,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.0.attention.self.key.weight",
+     "shape": [
+      32,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.0.attention.self.key.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1056
+  },
+  {
+   "id": "L00.mixer.v",
+   "layer": 0,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 0,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.0.attention.self.value.weight",
+     "shape": [
+      32,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.0.attention.self.value.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1056
+  },
+  {
+   "id": "L00.mixer.o",
+   "layer": 0,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 0,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.0.attention.output.dense.weight",
+     "shape": [
+      32,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.0.attention.output.dense.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1056
+  },
+  {
+   "id": "L00.post_ffn_norm",
+   "layer": 0,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "FFN 后 Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "seq": 3,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.0.output.LayerNorm.weight",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.0.output.LayerNorm.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 64
+  },
+  {
+   "id": "L00.up",
+   "layer": 0,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_up",
+   "label": "FFN · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 2,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.0.intermediate.dense.weight",
+     "shape": [
+      37,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1184,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.0.intermediate.dense.bias",
+     "shape": [
+      37
+     ],
+     "qtype": "F32",
+     "params": 37,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1221
+  },
+  {
+   "id": "L00.down",
+   "layer": 0,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_down",
+   "label": "FFN · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 2,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.0.output.dense.weight",
+     "shape": [
+      32,
+      37
+     ],
+     "qtype": "F32",
+     "params": 1184,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.0.output.dense.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1216
+  },
+  {
+   "id": "L01.post_attn_norm",
+   "layer": 1,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Attention 后 Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "seq": 1,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.1.attention.output.LayerNorm.weight",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.1.attention.output.LayerNorm.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 64
+  },
+  {
+   "id": "L01.mixer.q",
+   "layer": 1,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 0,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.1.attention.self.query.weight",
+     "shape": [
+      32,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.1.attention.self.query.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1056
+  },
+  {
+   "id": "L01.mixer.k",
+   "layer": 1,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 0,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.1.attention.self.key.weight",
+     "shape": [
+      32,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.1.attention.self.key.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1056
+  },
+  {
+   "id": "L01.mixer.v",
+   "layer": 1,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 0,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.1.attention.self.value.weight",
+     "shape": [
+      32,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.1.attention.self.value.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1056
+  },
+  {
+   "id": "L01.mixer.o",
+   "layer": 1,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 0,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.1.attention.output.dense.weight",
+     "shape": [
+      32,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.1.attention.output.dense.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1056
+  },
+  {
+   "id": "L01.post_ffn_norm",
+   "layer": 1,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "FFN 后 Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "seq": 3,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.1.output.LayerNorm.weight",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.1.output.LayerNorm.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 64
+  },
+  {
+   "id": "L01.up",
+   "layer": 1,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_up",
+   "label": "FFN · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 2,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.1.intermediate.dense.weight",
+     "shape": [
+      37,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1184,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.1.intermediate.dense.bias",
+     "shape": [
+      37
+     ],
+     "qtype": "F32",
+     "params": 37,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1221
+  },
+  {
+   "id": "L01.down",
+   "layer": 1,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_down",
+   "label": "FFN · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 2,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.1.output.dense.weight",
+     "shape": [
+      32,
+      37
+     ],
+     "qtype": "F32",
+     "params": 1184,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.1.output.dense.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1216
+  },
+  {
+   "id": "L02.post_attn_norm",
+   "layer": 2,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Attention 后 Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "seq": 1,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.2.attention.output.LayerNorm.weight",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.2.attention.output.LayerNorm.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 64
+  },
+  {
+   "id": "L02.mixer.q",
+   "layer": 2,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 0,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.2.attention.self.query.weight",
+     "shape": [
+      32,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.2.attention.self.query.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1056
+  },
+  {
+   "id": "L02.mixer.k",
+   "layer": 2,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 0,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.2.attention.self.key.weight",
+     "shape": [
+      32,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.2.attention.self.key.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1056
+  },
+  {
+   "id": "L02.mixer.v",
+   "layer": 2,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 0,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.2.attention.self.value.weight",
+     "shape": [
+      32,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.2.attention.self.value.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1056
+  },
+  {
+   "id": "L02.mixer.o",
+   "layer": 2,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 0,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.2.attention.output.dense.weight",
+     "shape": [
+      32,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.2.attention.output.dense.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1056
+  },
+  {
+   "id": "L02.post_ffn_norm",
+   "layer": 2,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "FFN 后 Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "seq": 3,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.2.output.LayerNorm.weight",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.2.output.LayerNorm.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 64
+  },
+  {
+   "id": "L02.up",
+   "layer": 2,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_up",
+   "label": "FFN · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 2,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.2.intermediate.dense.weight",
+     "shape": [
+      37,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1184,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.2.intermediate.dense.bias",
+     "shape": [
+      37
+     ],
+     "qtype": "F32",
+     "params": 37,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1221
+  },
+  {
+   "id": "L02.down",
+   "layer": 2,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_down",
+   "label": "FFN · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 2,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.2.output.dense.weight",
+     "shape": [
+      32,
+      37
+     ],
+     "qtype": "F32",
+     "params": 1184,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.2.output.dense.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1216
+  },
+  {
+   "id": "L03.post_attn_norm",
+   "layer": 3,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Attention 后 Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "seq": 1,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.3.attention.output.LayerNorm.weight",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.3.attention.output.LayerNorm.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 64
+  },
+  {
+   "id": "L03.mixer.q",
+   "layer": 3,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 0,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.3.attention.self.query.weight",
+     "shape": [
+      32,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.3.attention.self.query.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1056
+  },
+  {
+   "id": "L03.mixer.k",
+   "layer": 3,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 0,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.3.attention.self.key.weight",
+     "shape": [
+      32,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.3.attention.self.key.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1056
+  },
+  {
+   "id": "L03.mixer.v",
+   "layer": 3,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 0,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.3.attention.self.value.weight",
+     "shape": [
+      32,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.3.attention.self.value.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1056
+  },
+  {
+   "id": "L03.mixer.o",
+   "layer": 3,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 0,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.3.attention.output.dense.weight",
+     "shape": [
+      32,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.3.attention.output.dense.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1056
+  },
+  {
+   "id": "L03.post_ffn_norm",
+   "layer": 3,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "FFN 后 Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "seq": 3,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.3.output.LayerNorm.weight",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.3.output.LayerNorm.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 64
+  },
+  {
+   "id": "L03.up",
+   "layer": 3,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_up",
+   "label": "FFN · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 2,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.3.intermediate.dense.weight",
+     "shape": [
+      37,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1184,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.3.intermediate.dense.bias",
+     "shape": [
+      37
+     ],
+     "qtype": "F32",
+     "params": 37,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1221
+  },
+  {
+   "id": "L03.down",
+   "layer": 3,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_down",
+   "label": "FFN · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 2,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.3.output.dense.weight",
+     "shape": [
+      32,
+      37
+     ],
+     "qtype": "F32",
+     "params": 1184,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.3.output.dense.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1216
+  },
+  {
+   "id": "L04.post_attn_norm",
+   "layer": 4,
+   "slot": "norm1",
+   "role": "norm",
+   "label": "Attention 后 Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "seq": 1,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.4.attention.output.LayerNorm.weight",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.4.attention.output.LayerNorm.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 64
+  },
+  {
+   "id": "L04.mixer.q",
+   "layer": 4,
+   "slot": "mixer",
+   "order": 0,
+   "role": "attn_q",
+   "label": "Attention · Q",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 0,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.4.attention.self.query.weight",
+     "shape": [
+      32,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.4.attention.self.query.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1056
+  },
+  {
+   "id": "L04.mixer.k",
+   "layer": 4,
+   "slot": "mixer",
+   "order": 1,
+   "role": "attn_k",
+   "label": "Attention · K",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 0,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.4.attention.self.key.weight",
+     "shape": [
+      32,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.4.attention.self.key.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1056
+  },
+  {
+   "id": "L04.mixer.v",
+   "layer": 4,
+   "slot": "mixer",
+   "order": 2,
+   "role": "attn_v",
+   "label": "Attention · V",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 0,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.4.attention.self.value.weight",
+     "shape": [
+      32,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.4.attention.self.value.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1056
+  },
+  {
+   "id": "L04.mixer.o",
+   "layer": 4,
+   "slot": "mixer",
+   "order": 3,
+   "role": "attn_o",
+   "label": "Attention · 输出投影",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 0,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.4.attention.output.dense.weight",
+     "shape": [
+      32,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.4.attention.output.dense.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1056
+  },
+  {
+   "id": "L04.post_ffn_norm",
+   "layer": 4,
+   "slot": "norm2",
+   "role": "norm",
+   "label": "FFN 后 Norm",
+   "fold": {
+    "basis": "aspect_1d",
+    "note": "一维张量按长度因式分解成小块"
+   },
+   "seq": 3,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.4.output.LayerNorm.weight",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.4.output.LayerNorm.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 64
+  },
+  {
+   "id": "L04.up",
+   "layer": 4,
+   "slot": "ffn",
+   "order": 0,
+   "role": "mlp_up",
+   "label": "FFN · up",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 2,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.4.intermediate.dense.weight",
+     "shape": [
+      37,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1184,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.4.intermediate.dense.bias",
+     "shape": [
+      37
+     ],
+     "qtype": "F32",
+     "params": 37,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1221
+  },
+  {
+   "id": "L04.down",
+   "layer": 4,
+   "slot": "ffn",
+   "order": 1,
+   "role": "mlp_down",
+   "label": "FFN · down",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "seq": 2,
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.4.output.dense.weight",
+     "shape": [
+      32,
+      37
+     ],
+     "qtype": "F32",
+     "params": 1184,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.encoder.layer.4.output.dense.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1216
+  },
+  {
+   "id": "top.bert_embeddings_layernorm",
+   "group": "end",
+   "slot": "bert_embeddings_layernorm",
+   "role": "bert_embeddings_layernorm",
+   "label": "bert_embeddings_layernorm",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.embeddings.LayerNorm.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.embeddings.LayerNorm.weight",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 64
+  },
+  {
+   "id": "top.bert_embeddings_position_embeddings",
+   "group": "end",
+   "slot": "bert_embeddings_position_embeddings",
+   "role": "bert_embeddings_position_embeddings",
+   "label": "bert_embeddings_position_embeddings",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.embeddings.position_embeddings.weight",
+     "shape": [
+      512,
+      32
+     ],
+     "qtype": "F32",
+     "params": 16384,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 16384
+  },
+  {
+   "id": "top.bert_embeddings_position_ids",
+   "group": "end",
+   "slot": "bert_embeddings_position_ids",
+   "role": "bert_embeddings_position_ids",
+   "label": "bert_embeddings_position_ids",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.embeddings.position_ids",
+     "shape": [
+      1,
+      512
+     ],
+     "qtype": "I64",
+     "params": 512,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 512
+  },
+  {
+   "id": "top.bert_embeddings_token_type_embeddings",
+   "group": "end",
+   "slot": "bert_embeddings_token_type_embeddings",
+   "role": "bert_embeddings_token_type_embeddings",
+   "label": "bert_embeddings_token_type_embeddings",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.embeddings.token_type_embeddings.weight",
+     "shape": [
+      16,
+      32
+     ],
+     "qtype": "F32",
+     "params": 512,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 512
+  },
+  {
+   "id": "top.bert_pooler_dense",
+   "group": "end",
+   "slot": "bert_pooler_dense",
+   "role": "bert_pooler_dense",
+   "label": "bert_pooler_dense",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "bert.pooler.dense.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "bert.pooler.dense.weight",
+     "shape": [
+      32,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1056
+  },
+  {
+   "id": "top.classifier",
+   "group": "end",
+   "slot": "classifier",
+   "role": "classifier",
+   "label": "classifier",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "classifier.bias",
+     "shape": [
+      2
+     ],
+     "qtype": "F32",
+     "params": 2,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "classifier.weight",
+     "shape": [
+      2,
+      32
+     ],
+     "qtype": "F32",
+     "params": 64,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 66
+  },
+  {
+   "id": "top.cls_predictions",
+   "group": "end",
+   "slot": "cls_predictions",
+   "role": "cls_predictions",
+   "label": "cls_predictions",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "cls.predictions.bias",
+     "shape": [
+      1124
+     ],
+     "qtype": "F32",
+     "params": 1124,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1124
+  },
+  {
+   "id": "top.cls_predictions_decoder",
+   "group": "end",
+   "slot": "cls_predictions_decoder",
+   "role": "cls_predictions_decoder",
+   "label": "cls_predictions_decoder",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "cls.predictions.decoder.weight",
+     "shape": [
+      1124,
+      32
+     ],
+     "qtype": "F32",
+     "params": 35968,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 35968
+  },
+  {
+   "id": "top.cls_predictions_transform_layernorm",
+   "group": "end",
+   "slot": "cls_predictions_transform_layernorm",
+   "role": "cls_predictions_transform_layernorm",
+   "label": "cls_predictions_transform_layernorm",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "cls.predictions.transform.LayerNorm.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "cls.predictions.transform.LayerNorm.weight",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 64
+  },
+  {
+   "id": "top.cls_predictions_transform_dense",
+   "group": "end",
+   "slot": "cls_predictions_transform_dense",
+   "role": "cls_predictions_transform_dense",
+   "label": "cls_predictions_transform_dense",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "cls.predictions.transform.dense.bias",
+     "shape": [
+      32
+     ],
+     "qtype": "F32",
+     "params": 32,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "cls.predictions.transform.dense.weight",
+     "shape": [
+      32,
+      32
+     ],
+     "qtype": "F32",
+     "params": 1024,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 1056
+  },
+  {
+   "id": "top.cls_seq_relationship",
+   "group": "end",
+   "slot": "cls_seq_relationship",
+   "role": "cls_seq_relationship",
+   "label": "cls_seq_relationship",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "cls.seq_relationship.bias",
+     "shape": [
+      2
+     ],
+     "qtype": "F32",
+     "params": 2,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "cls.seq_relationship.weight",
+     "shape": [
+      2,
+      32
+     ],
+     "qtype": "F32",
+     "params": 64,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 66
+  },
+  {
+   "id": "top.qa_outputs",
+   "group": "end",
+   "slot": "qa_outputs",
+   "role": "qa_outputs",
+   "label": "qa_outputs",
+   "fold": {
+    "basis": "aspect",
+    "note": "长轴按块的长宽比分解成两个因子，由编辑器按块尺寸决定"
+   },
+   "tensors": [
+    {
+     "file": "text",
+     "gguf": "qa_outputs.bias",
+     "shape": [
+      2
+     ],
+     "qtype": "F32",
+     "params": 2,
+     "restore": null,
+     "binding": "safetensors"
+    },
+    {
+     "file": "text",
+     "gguf": "qa_outputs.weight",
+     "shape": [
+      2,
+      32
+     ],
+     "qtype": "F32",
+     "params": 64,
+     "restore": null,
+     "binding": "safetensors"
+    }
+   ],
+   "params": 66
+  }
+ ],
+ "geometry_only": [],
+ "topology_id": "1634c529d39b03329a159348dfa5b19af6b7c4fd79d4172a8878f699e3c8efa7"
+}

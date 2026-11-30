@@ -17,6 +17,7 @@
     <button id="view-prepare" role="tab" aria-selected="true" title="结构编辑，不显示雪花">准备</button>
     <button id="view-preview" role="tab" aria-selected="false" title="显示全部已缓存雪花">预览</button>
   </div>
+  <button id="outline-toggle" title="显示每个块的定位包络（浅蓝；只显示，不进切片）" aria-pressed="true">块包络</button>
   <span id="preview-state" class="view-state" hidden></span>
   <span id="slice-state" class="view-state"></span>
   <div class="file-actions" role="group" aria-label="文件">
@@ -45,7 +46,7 @@
 <aside id="sidebar" aria-label="对象与属性">
   <section class="model-card" id="model-card" aria-label="当前模型"></section>
   <section class="tree-panel">
-    <div class="panel-heading"><h2>对象树</h2>
+    <div class="panel-heading"><h2>归属树</h2>
       <div class="mini-actions"><button id="new-box">＋长方体</button><button id="new-cylinder">＋圆柱</button></div>
     </div>
     <div class="tree-tools">
@@ -59,7 +60,7 @@
       <div class="batch-row"><select id="slot" aria-label="按功能列选择"><option value="mixer">序列混合</option><option value="ffn">FFN</option><option value="norm1">Norm 1</option><option value="norm2">Norm 2</option><option value="vision">视觉塔</option></select><button id="select-column">选该列</button></div>
     </details>
     <input id="tree-search" type="search" placeholder="查找对象、层号、张量" aria-label="查找对象">
-    <div id="tree" role="tree" aria-label="操作对象树"></div>
+    <div id="tree" role="tree" aria-label="模型归属树"></div>
     <div class="tree-actions">
       <button id="group">打组</button>
       <button id="ungroup">解组</button>
@@ -67,7 +68,12 @@
       <button id="remove">删除</button>
     </div>
   </section>
-  <div id="tree-splitter" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="调整对象树与属性高度"></div>
+  <section class="group-tree-panel" aria-label="组树">
+    <div class="panel-heading"><h2>组树</h2><span class="tree-hint">同一对象 · 同一状态</span></div>
+    <input id="group-tree-search" type="search" placeholder="查找操作组、标签组或成员" aria-label="查找组和成员">
+    <div id="group-tree" role="tree" aria-label="操作组与标签组树"></div>
+  </section>
+  <div id="tree-splitter" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="调整归属树与属性高度"></div>
   <section class="property-panel">
     <div class="panel-heading"><h2 id="property-title">对象属性</h2><span id="property-kind"></span></div>
     <div id="property-summary"></div>
@@ -150,7 +156,13 @@
   <p id="new-note" class="dialog-note"></p>
   <div class="dialog-actions"><button type="button" id="new-cancel">取消</button><button type="button" id="new-ok">创建</button></div>
 </form></dialog>
-<dialog id="open-dialog"><form id="open-form">
+<dialog id="saveas-dialog"><form id="saveas-form">
+        <h2>另存为</h2>
+        <label class="dialog-row">新工程名 <input id="saveas-name" type="text" autocomplete="off"></label>
+        <p id="saveas-note" class="dialog-note">会复制块云；两份工程互不影响。</p>
+        <div class="dialog-actions"><button type="button" id="saveas-cancel">取消</button><button type="button" id="saveas-ok">另存为</button></div>
+        </form></dialog>
+    <dialog id="open-dialog"><form id="open-form">
   <h2>打开工程</h2>
   <ul id="project-list" class="project-list"></ul>
   <p id="open-note" class="dialog-note"></p>

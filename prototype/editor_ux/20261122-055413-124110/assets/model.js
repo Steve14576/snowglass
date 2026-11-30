@@ -3,14 +3,18 @@
   'use strict';
   const clone=CurveMath.copy,I=()=>new THREE.Matrix4(),arr=m=>m.toArray(),matrix=a=>new THREE.Matrix4().fromArray(a);
   const GRID_DEFAULTS={gridX:16,gridY:16,gridZ:32};
+  // 二级细分的 a·b·c 是一级切片的参数（用户拍板）：一级产出 cell 时就带着
+  // “每个 cell 内部再分多少”的规格，二级只是按它执行，不再有自己的细分参数。
+  const GRID2_DEFAULTS={subA:4,subB:4,subC:4};
   const LEGACY_DEFAULTS={...GRID_DEFAULTS,sourceConvention:'hf',extraDiagnostics:false};
-  const DEFAULTS={...GRID_DEFAULTS,sourceConvention:'gguf',extraDiagnostics:false,channel:'full',windowMode:'range',black:0,white:1,curve:CurveMath.linear(),filter:false,cutoff:.25,
-    frameT:.04,shellT:.02,frameGray:.18,shellGray:.024,snowSize:.012,gap:0,widthMode:'equal',visible:true,include:true,
+  const DEFAULTS={...GRID_DEFAULTS,...GRID2_DEFAULTS,sourceConvention:'gguf',extraDiagnostics:false,channel:'full',windowMode:'range',black:0,white:1,curve:CurveMath.linear(),filter:false,cutoff:.25,
+    frameT:.04,shellT:.02,frameGray:0,shellGray:0,snowSize:.012,snowScaleX:1,snowScaleY:1,snowScaleZ:1,snowRotX:0,snowRotY:0,snowRotZ:0,gap:0,widthMode:'equal',visible:true,include:true,
     labelEnabled:true,labelFont:'Microsoft YaHei',labelSize:.7,labelDepth:.1,labelGray:.5,squash:.55,depth:6.2,pitch:.08,dotUm:60,speed:4500};
   const LOCAL=Object.keys(DEFAULTS).filter(k=>!['squash','depth','pitch','dotUm','speed'].includes(k));
   function validParam(key,v){
     if(!Object.hasOwn(DEFAULTS,key))throw Error('未知参数 '+key);
     if(Object.hasOwn(GRID_DEFAULTS,key)&&(!Number.isInteger(v)||v<1||v>64))throw Error('统计网格须为1–64的整数');
+    if(Object.hasOwn(GRID2_DEFAULTS,key)&&(!Number.isInteger(v)||v<1||v>16))throw Error('二级细分须为1–16的整数');
     if(key==='curve')return CurveMath.validate(v);
     if(key==='labelFont'){if(typeof v!=='string'||!v.trim()||v.length>60)throw Error('字体名不能为空且不超过60字');return true;}
     if(typeof v!==typeof DEFAULTS[key]||(typeof v==='number'&&!Number.isFinite(v)))throw Error('参数类型无效');
@@ -18,6 +22,8 @@
     if(['frameT','shellT','frameGray','shellGray','labelDepth','labelGray'].includes(key)&&v<0)throw Error('厚度与灰度不能为负；0 表示没有该结构件／不显影');
     if(key==='labelDepth'&&v>5)throw Error('文字厚度不能超过5 mm');
     if(['snowSize','labelSize','squash','depth','pitch','dotUm','speed'].includes(key)&&v<=0)throw Error('尺寸与精度必须为正');
+    if(key==='snowRotX'||key==='snowRotY'||key==='snowRotZ'){if(typeof v!=='number'||!Number.isFinite(v))throw Error('雪花旋转无效');return true;}
+    if(key==='snowScaleX'||key==='snowScaleY'||key==='snowScaleZ'){if(typeof v!=='number'||!Number.isFinite(v)||Math.abs(v)<1e-4)throw Error('雪花缩放不能为0');return true;}
     if(['frameGray','shellGray','labelGray','cutoff'].includes(key)&&(v<0||v>1))throw Error('灰度／门槛范围是0–1');
     if(key==='sourceConvention'&&!['gguf','hf'].includes(v))throw Error('权重数值约定无效');
     if(key==='channel'&&!['full','feature','rowcol','residual'].includes(v))throw Error('统计通道无效');
@@ -109,10 +115,44 @@
     drop(id,key){if(id==='global')return;const before=JSON.stringify(this.resolve(id,key).value);delete this.nodes.get(id).overrides[key];if(before!==JSON.stringify(this.resolve(id,key).value))UXAnnotationState.fontChanged(this,id,key);}
     inherit(id,key){if(id==='global')return;this.commit(()=>this.drop(id,key));}
     rename(id,name){if(this.nodes.get(id).type==='label'){UXAnnotationState.text(this,id,String(name));return;}if(!['group','ghost','labelGroup'].includes(this.nodes.get(id).type))throw Error('只改操作组／毛坯／标签名，不改源张量身份');this.commit(()=>this.nodes.get(id).name=String(name).slice(0,120));}
-    delta(ids,delta,operation=null){for(const id of this.roots(ids)){const n=this.nodes.get(id);if(['project','global','reference','annotationRoot'].includes(n.type))continue;
-      if(UXAnnotationState.is(n)){UXAnnotationState.delta(this,id,delta,operation);continue;}
-      const parent=this.chain(n.parent);n.local=arr(parent.clone().invert().multiply(delta).multiply(parent).multiply(matrix(n.local)));}}
-    transform(ids,delta,operation=null){this.commit(()=>this.delta(ids,delta,operation));}
+    geometryBase(id){const n=this.nodes.get(id);
+      if(n.type==='block')return this.bases.get(id).matrix.clone();
+      if(n.type==='ghost'){const d=n.data;return UXCoordinates.basis().multiply(I().makeScale(...(d.shape==='box'?d.dims:[2*d.radius,d.height,2*d.radius])));}
+      return I();
+    }
+    individualFrames(ids){return this.leaves(ids).map(id=>({id,frame:UXAnnotationState.is(this.nodes.get(id))?this.chain(id):this.world(id)}));}
+    applyIndividualFrames(records,change,translation=null){
+      const linear=change.clone();linear.elements[12]=linear.elements[13]=linear.elements[14]=0;
+      for(const {id,frame} of records){
+        const position=new THREE.Vector3().setFromMatrixPosition(frame);if(translation)position.add(translation);
+        const target=linear.clone().multiply(frame).setPosition(position),n=this.nodes.get(id);
+        if(UXAnnotationState.is(n)){UXAnnotationState.setFrame(this,id,target);continue;}
+        // world = 父链 × local × 几何基；写回用父链的逆，不能用含旧 local 的自身链。
+        n.local=arr(this.chain(n.parent).invert().multiply(target).multiply(this.geometryBase(id).invert()));
+      }
+    }
+    setLocal(id,local,operation=null,translation=null){
+      const n=this.nodes.get(id);if(UXAnnotationState.is(n)){UXAnnotationState.setLocal(this,id,local,operation,translation);return;}
+      // 与标签 setLocal 同一流程：先冻结旧世界状态，组照常记变换，再补偿每个成员。
+      const before=this.chain(id),records=n.type==='group'&&this.groupCenter(id)==='individual'?this.individualFrames([id]):[];
+      n.local=local.toArray();const change=this.chain(id).multiply(before.invert());
+      const hasLinear=[0,1,2,4,5,6,8,9,10].some(i=>Math.abs(change.elements[i]-I().elements[i])>1e-10);
+      if(records.length&&operation!=='translate'&&(operation||hasLinear))this.applyIndividualFrames(records,change,translation);
+    }
+    delta(ids,delta,operation=null,center='group'){
+      const roots=this.roots(ids);
+      if(!['group','individual'].includes(center))throw Error('选区变换中心无效');
+      const hasLinear=[0,1,2,4,5,6,8,9,10].some(i=>Math.abs(delta.elements[i]-I().elements[i])>1e-10);
+      if(center==='individual'&&operation!=='translate'&&(operation||hasLinear)){
+        this.applyIndividualFrames(this.individualFrames(roots),delta);return;
+      }
+      for(const id of roots){const n=this.nodes.get(id);if(['project','global','reference','annotationRoot'].includes(n.type))continue;
+        if(UXAnnotationState.is(n)){UXAnnotationState.delta(this,id,delta,operation);continue;}
+        const parent=this.chain(n.parent),local=parent.clone().invert().multiply(delta).multiply(parent).multiply(matrix(n.local));
+        this.setLocal(id,local,operation);
+      }
+    }
+    transform(ids,delta,operation=null,center='group'){this.commit(()=>this.delta(ids,delta,operation,center));}
     /** 相对默认位置的参数化变换：偏移(mm)、旋转(弧度)、缩放倍数。 */
     localTRS(id){
       const m=matrix(this.nodes.get(id).local),t=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();m.decompose(t,q,s);
@@ -125,10 +165,10 @@
       if([...t,...r,...s].some(v=>!Number.isFinite(v)))throw Error('变换数值无效');
       if(s.some(v=>Math.abs(v)<1e-6))throw Error('缩放不能为0');
       const m=new THREE.Matrix4().compose(new THREE.Vector3(...t),new THREE.Quaternion().setFromEuler(new THREE.Euler(...r,'XYZ')),new THREE.Vector3(...s));
-      this.commit(()=>{if(UXAnnotationState.is(n)){const old=this.localTRS(id),linear=['r','s'].some(k=>trs[k].some((v,i)=>Math.abs(v-old[k][i])>1e-9));
-        const shift=new THREE.Vector3(...trs.t.map((v,i)=>v-old.t[i])).applyMatrix3(new THREE.Matrix3().setFromMatrix4(UXAnnotationState.beforeLocal(this,id)));
-        UXAnnotationState.setLocal(this,id,m,linear?'affine':'translate',shift);
-      }else n.local=m.toArray();});
+      const old=this.localTRS(id),linear=['r','s'].some(k=>trs[k].some((v,i)=>Math.abs(v-old[k][i])>1e-9));
+      const parent=UXAnnotationState.is(n)?UXAnnotationState.beforeLocal(this,id):this.chain(n.parent);
+      const shift=new THREE.Vector3(...trs.t.map((v,i)=>v-old.t[i])).applyMatrix3(new THREE.Matrix3().setFromMatrix4(parent));
+      this.commit(()=>this.setLocal(id,m,linear?'affine':'translate',shift));
     }
     move(id,parent){
       const n=this.nodes.get(id),target=this.nodes.get(parent);if(!n)throw Error('对象不存在');
@@ -146,7 +186,9 @@
       const chains=ids.map(id=>this.ancestors(id));const parent=chains[0].find(id=>chains.every(c=>c.includes(id)));
       if(!parent||parent==='project')throw Error('首批不跨作品与参照打组');
       const center=this.bounds(ids).getCenter(new THREE.Vector3()).applyMatrix4(this.chain(parent).invert());
-      let id;do{id='group-'+this.seq++;}while(this.nodes.has(id));const n=new Node(id,'group','组 '+(this.seq-1),parent);n.local=arr(I().makeTranslation(...center.toArray()));this.nodes.set(id,n);
+      let id;do{id='group-'+this.seq++;}while(this.nodes.has(id));const n=new Node(id,'group','组 '+(this.seq-1),parent);n.local=arr(I().makeTranslation(...center.toArray()));
+      // 变换中心默认“总体”；与标签组同一个词与同一个语义（annotation_state 的实践）。
+      n.data={transformCenter:'group'};this.nodes.set(id,n);
       ids.forEach(v=>this.move(v,id));result=id;
     },true);return result;}
     ungroup(id,keep=false){if(this.nodes.get(id)?.type==='labelGroup')return UXAnnotationState.ungroup(this,id,keep);this.commit(()=>{const g=this.nodes.get(id);if(g?.type!=='group')throw Error('先选一个操作组');
@@ -159,6 +201,9 @@
     createLabels(plan,append=false){return UXAnnotationState.create(this,plan,append);}
     setLabelText(id,text){UXAnnotationState.text(this,id,text);}
     setLabelCenter(id,value){UXAnnotationState.setCenter(this,id,value);}
+    /** 操作组的变换中心：'group'（总体，绕组中心）| 'individual'（各自，绕每块自身中心）。 */
+    setGroupCenter(id,value){const n=this.nodes.get(id);if(n?.type!=='group'||!['group','individual'].includes(value))throw Error('变换中心无效');this.commit(()=>{n.data={...(n.data||{}),transformCenter:value};});}
+    groupCenter(id){const n=this.nodes.get(id);return n?.type==='group'?(n.data?.transformCenter||'group'):'group';}
     setLabelAlignment(id,value){UXAnnotationState.setAlignment(this,id,value);}
     annotations(ids){return UXAnnotationState.exportLabels(this,ids);}
     newGhost(shape){let id;this.commit(()=>{id='ghost-'+Date.now().toString(36)+'-'+this.seq++;const n=new Node(id,'ghost','参照毛坯 '+this.seq,'refs');n.data={shape,dims:[25,40,25],radius:12.5,height:40,margin:2.5};this.nodes.set(id,n);if(!this.primaryGhost)this.primaryGhost=id;});return id;}
@@ -179,6 +224,7 @@
         if(!Array.isArray(n.local)||n.local.length!==16||n.local.some(v=>!Number.isFinite(v))||Math.abs(matrix(n.local).determinant())<1e-12||Math.abs(n.local[3])+Math.abs(n.local[7])+Math.abs(n.local[11])>1e-8||Math.abs(n.local[15]-1)>1e-8)throw Error('变换矩阵无效');
         for(const [key,v] of Object.entries(n.overrides||{})){if(!LOCAL.includes(key)||['global','project','reference','ghost'].includes(n.type)||(key==='labelEnabled'&&!UXAnnotationState.is(n)))throw Error('非法局部参数');validParam(key,v);}
         if(n.type==='block'){if(n.id!==n.sourceId||(!this.topo.blocks.some(b=>b.id===n.sourceId)&&n.sourceId!=='mtp')||sources.has(n.sourceId))throw Error('源块身份不能重复或更换');sources.add(n.sourceId);}
+        if(n.type==='group'&&n.data?.transformCenter!==undefined&&!['group','individual'].includes(n.data.transformCenter))throw Error('操作组变换中心无效');
         if(n.type==='ghost'){const d=n.data;if(!d||!['box','cylinder'].includes(d.shape)||!Array.isArray(d.dims)||d.dims.length!==3||[...d.dims,d.radius,d.height].some(v=>!Number.isFinite(v)||v<=0)||!Number.isFinite(d.margin)||d.margin<0)throw Error('毛坯属性无效');}
         map.set(n.id,n);
       }
@@ -198,6 +244,7 @@
         if(doc.view.preview!==undefined&&(!Array.isArray(doc.view.preview)||doc.view.preview.some(id=>!map.has(id))))throw Error('参考预览状态无效');
         if(doc.view.isolate!==undefined&&typeof doc.view.isolate!=='boolean')throw Error('隔离显示状态无效');
         if(doc.view.exposure!==undefined&&(!Number.isFinite(doc.view.exposure)||doc.view.exposure<=0))throw Error('屏幕曝光无效');
+        if(doc.view.groupOpen!==undefined&&(!Array.isArray(doc.view.groupOpen)||doc.view.groupOpen.some(id=>typeof id!=='string')))throw Error('组树展开状态无效');
       }
       return true;
     }

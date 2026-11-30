@@ -121,7 +121,24 @@ HF 的主流分发形态是 safetensors，不是 GGUF。它其实**更好解析*
 
 ---
 
-### 5.4 切片也走适配器（2026-11-30）
+### 5.4 从 HuggingFace 直接拉（2026-11-30）
+
+`Downloads` 支持两种模式，入口同一个：`POST /api/models/fetch {repo, file?}`。
+
+| 模式 | 何时触发 | 落到哪里 | 拉什么 |
+|---|---|---|---|
+单文件 | `file` 非空（如 `xxx.Q4_K_M.gguf`） | `data/gguf/<file>` | 就这一个文件 |
+整个仓库 | `file` 为空或 null | `data/models/<org__repo>/` | 只取 `config.json` + `*.safetensors` + `*.safetensors.index.json` |
+
+为什么仓库模式只拉三类：拓扑要 `config.json`，切片要权重与分片索引；tokenizer、`.bin`、README 与切片无关，拉下来只是浪费带宽。
+
+进度按文件计数（`file_index` / `file_count`），单个文件内再按字节。拉完 `path` 是目录，直接能当 `POST /api/project/new` 的源。
+
+实测：`hf-internal-testing/tiny-random-bert` → 2 个文件（config + 508 KB 权重）→ 建工程 53 块 → 切片 2/2 → ingest 成功。
+
+**仍缺**：操作系统层“双击 .gguf 用 Snowglass 打开”的关联。那是注册表与进程复用，不是代码逻辑，暂不做。
+
+### 5.5 切片也走适配器（2026-11-30）
 
 一级切片原先只认 GGUF：`survey_data.TensorSource` 直接依赖 `gguf.quants.dequantize` 与 `GGML_QUANT_SIZES`。但下游（`preprocess.dense` / `survey_math` / 池化 / 写结果）只通过四个接口用源：
 
@@ -214,9 +231,16 @@ source.ref
 
 ### 验收方式（2026-11-30 追加）
 
-改完生成器后**跑 `scripts/check_models.py`**，对 `data/models` 与 `data/gguf/arch_probe` 下的全部样本批量断言，输出一张表。
+改完生成器后跑两个脚本：
 
-不靠“打开一个工程看对不对”——那种验收不可复现，也只盖住一个实例。当前基线 7/7：bert-tiny / llama-tiny / t5-small / vit-tiny / mamba / rwkv7 / tinyllama。
+| 脚本 | 验什么 | 当前 |
+|---|---|---|
+`scripts/check_models.py` | 拓扑：全部样本批量断言（覆盖 / 层数 / id / 声明数） | **12/12**（含 1 个 NO-STACK） |
+`scripts/check_slices.py` | 切片：每个样本建工程 → plan → start → ingest | **12/12** |
+
+两个都不靠“打开一个工程看”——那种验收不可复现，也只盖住一个实例。
+
+注意跑单测需带依赖：`uv run --no-project --with numpy --with gguf --with safetensors --with psutil --with threadpoolctl python -m unittest ...`（`safetensors` 是合成 bf16 样本用的）。
 
 ---
 

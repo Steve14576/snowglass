@@ -3,7 +3,7 @@
   'use strict';
   class Scene {
     constructor(element,model,onSelect,onHover,onGesture){
-      const T=THREE;this.model=model;this.element=element;this.onSelect=onSelect;this.onHover=onHover;this.onGesture=onGesture;this.selected=[];this.exposure=1;this.scopeAll=false;this.snowMeshes=new Map();this.isolate=false;this.observation=[];
+      const T=THREE;this.model=model;this.element=element;this.onSelect=onSelect;this.onHover=onHover;this.onGesture=onGesture;this.selected=[];this.selectionCenter='group';this.exposure=1;this.scopeAll=false;this.snowMeshes=new Map();this.isolate=false;this.observation=[];
       this.renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));this.renderer.setClearColor(0x000000);element.append(this.renderer.domElement);
       this.initWorldAxes();
       this.scene=new T.Scene();this.camera=new T.PerspectiveCamera(42,1,.001,2000);this.camera.up.set(0,0,1);this.orbit=new T.OrbitControls(this.camera,this.renderer.domElement);this.orbit.addEventListener('change',()=>this.render());
@@ -12,15 +12,20 @@
       this.proxy=new T.InstancedMesh(this.unit,new T.MeshBasicMaterial({visible:false}),1000);
             // MoE 专家：块内分隔条。单独一个 mesh，不挤占 frames 的 5000 容量。
             this.dividers=new T.InstancedMesh(this.unit,new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending}),4000);
+            // 定位包络：浅蓝、固定色、纯显示。★不进切片★——它不读任何 result 灰度，
+            // 所以切片缓存与数值流程完全不受它影响；它的唯一作用是回答“块在哪”。
+            this.outline=new T.InstancedMesh(this.unit,new T.MeshBasicMaterial({color:0xc4eeff,transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide}),6000);
+            this.showOutline=true;
       // r128首帧编译前就分配实例颜色，防止之后仍用不含灰度的白色材质程序。
       this.frames.setColorAt(0,new T.Color(0,0,0));this.shells.setColorAt(0,new T.Color(0,0,0));this.dividers.setColorAt(0,new T.Color(0,0,0));
       [this.frames,this.shells,this.proxy,this.dividers].forEach(m=>{m.count=0;m.frustumCulled=false;this.scene.add(m);});
+      this.outline.count=0;this.outline.frustumCulled=false;this.scene.add(this.outline);
       this.highlights=new T.Group();this.ghosts=new T.Group();this.snow=new T.Group();[this.highlights,this.ghosts,this.snow].forEach(g=>this.scene.add(g));this.annotationView=new UXAnnotationView(this);
       this.pivot=new T.Object3D();this.scene.add(this.pivot);this.gumball=new T.TransformControls(this.camera,this.renderer.domElement);this.gumball.setSize(.75);this.scene.add(this.gumball);this.gumball.addEventListener('change',()=>this.render());this.mode='translate';
-      this.gumball.addEventListener('dragging-changed',e=>{this.orbit.enabled=!e.value;if(e.value){model.beginGesture();this.startPivot=this.pivot.matrixWorld.clone();this.startLocals=new Map(model.roots(this.selected).flatMap(id=>[id,...model.descendants(id)]).map(id=>[id,model.nodes.get(id).local.slice()]));}
+      this.gumball.addEventListener('dragging-changed',e=>{this.orbit.enabled=!e.value;if(e.value){model.beginGesture();this.startSelectionCenter=this.selectionCenter;this.startPivot=this.pivot.matrixWorld.clone();this.startLocals=new Map(model.roots(this.selected).flatMap(id=>[id,...model.descendants(id)]).map(id=>[id,model.nodes.get(id).local.slice()]));}
         else{model.endGesture();this.syncPivot();this.onGesture(false);}});
       this.gumball.addEventListener('objectChange',()=>{if(!this.startPivot||!this.gumball.dragging)return;this.pivot.updateMatrixWorld();const d=this.pivot.matrixWorld.clone().multiply(this.startPivot.clone().invert());
-        if(Math.abs(d.determinant())<1e-12)return;model.updateGesture(()=>{for(const [id,local] of this.startLocals)model.nodes.get(id).local=local.slice();model.delta(this.selected,d,this.mode);});this.onGesture(true);});
+        if(Math.abs(d.determinant())<1e-12)return;model.updateGesture(()=>{for(const [id,local] of this.startLocals)model.nodes.get(id).local=local.slice();model.delta(this.selected,d,this.mode,this.startSelectionCenter);});this.onGesture(true);});
       this.ray=new T.Raycaster();this.mouse=new T.Vector2();this.blockIds=[];this.boxMode=false;this.down=null;
       const canvas=this.renderer.domElement;
       // 右键留给平移视角：捕获阶段先关手柄，避免右键落在手柄上时误移对象；左键才参与选择与框选。
@@ -104,7 +109,7 @@
     pick(e){const r=this.renderer.domElement.getBoundingClientRect();this.mouse.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);this.scene.updateMatrixWorld();this.ray.setFromCamera(this.mouse,this.camera);
       if(e.altKey){const h=this.ray.intersectObjects(this.ghostHits||[],false)[0];return h?.object.userData.id||null;}const label=this.annotationView.pick(this.ray),hit=this.ray.intersectObject(this.proxy,false)[0];return label&&(!hit||label.distance<hit.distance)?label.object.userData.id:hit?this.blockIds[hit.instanceId]:null;}
     structure(){
-      const T=THREE,M=this.model;let fi=0,si=0,pi=0,di=0;this.blockIds=[];this.clear(this.highlights);
+      const T=THREE,M=this.model;let fi=0,si=0,pi=0,di=0,oi=0;this.blockIds=[];this.clear(this.highlights);
       const parOf=new Map((M.topo.blocks||[]).map(b=>[b.id,b.parallel||1]));
       const selected=new Set(M.leaves(this.selected)),observed=new Set(M.leaves(this.observation).filter(id=>M.nodes.get(id).type==='block'));
       for(const n of M.nodes.values())if(n.type==='block'&&M.resolve(n.id,'visible').value&&(!this.isolate||!observed.size||observed.has(n.id))){
@@ -121,6 +126,15 @@
           for(const yy of [-y/2+sh/2,y/2-sh/2])piece(this.shells,si++,[0,yy,0],[x,sh,z],sg);
           for(const zz of [-z/2+sh/2,z/2-sh/2])piece(this.shells,si++,[0,0,zz],[x,Math.max(.00001,y-2*sh),sh],sg);
           for(const xx of [-x/2+sh/2,x/2-sh/2])piece(this.shells,si++,[xx,0,0],[sh,Math.max(.00001,y-2*sh),Math.max(.00001,z-2*sh)],sg);
+        }
+        // 定位包络：6 个薄板围成盒，和“壳”同形态，但固定浅蓝、不读 frameGray；
+        // 也不读任何 result——它不进切片，只回答“这个块占多大一块地方”。
+        if(this.showOutline){
+          const oh=Math.min(.02,Math.min(...dims)/4);
+          const raw=(c,d)=>this.outline.setMatrixAt(oi++,basis.clone().multiply(new T.Matrix4().makeTranslation(...c)).multiply(new T.Matrix4().makeScale(...d)));
+          for(const yy of [-y/2+oh/2,y/2-oh/2])raw([0,yy,0],[x,oh,z]);
+          for(const zz of [-z/2+oh/2,z/2-oh/2])raw([0,0,zz],[x,Math.max(.00001,y-2*oh),oh]);
+          for(const xx of [-x/2+oh/2,x/2-oh/2])raw([xx,0,0],[oh,Math.max(.00001,y-2*oh),Math.max(.00001,z-2*oh)]);
         }
         // MoE 专家并行：块内画 N-1 条分隔，看起来是一个块裂成 N 条。
         // 不拆块、不改 bases——它确实只是一个张量，裂开的是 FFN 那一段，
@@ -141,7 +155,7 @@
           glow.matrixAutoUpdate=false;glow.matrix.copy(m).multiply(new T.Matrix4().makeScale(1.045,1.045,1.045));this.highlights.add(glow);
         }
       }
-      this.frames.count=fi;this.shells.count=si;this.proxy.count=pi;this.dividers.count=di;for(const mesh of [this.frames,this.shells,this.proxy,this.dividers]){mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;}
+      this.frames.count=fi;this.shells.count=si;this.proxy.count=pi;this.dividers.count=di;this.outline.count=oi;for(const mesh of [this.frames,this.shells,this.proxy,this.dividers,this.outline]){mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;}
       this.clear(this.ghosts);this.ghostHits=[];
       for(const n of M.nodes.values())if(n.type==='ghost'){
         const d=n.data,inner=UXChecks.inset(M,n.id),world=M.geometryFrame(n.id);
@@ -159,17 +173,26 @@
       const T=THREE,M=this.model,used=new Set();this.renderedSnow=0;
       for(const result of results){if(!M.nodes.has(result.id)||!M.resolve(result.id,'visible').value)continue;const world=M.world(result.id),q=new T.Quaternion();world.decompose(new T.Vector3(),q,new T.Vector3());
         const side=M.resolve(result.id,'snowSize').value;
+        // 每块雪花姿态：在块的局部坐标系里先缩放后旋转（绕块中心）。
+        // 不改 bases/layout——这是渲染层的姿态叠加，与排布逻辑解耦。
+        const sc=[M.resolve(result.id,'snowScaleX').value,M.resolve(result.id,'snowScaleY').value,M.resolve(result.id,'snowScaleZ').value];
+        const rot=[M.resolve(result.id,'snowRotX').value,M.resolve(result.id,'snowRotY').value,M.resolve(result.id,'snowRotZ').value];
+        const identityPose=sc.every(v=>Math.abs(v-1)<1e-9)&&rot.every(v=>Math.abs(v)<1e-9);
+        const pose=identityPose?null:new T.Matrix4().multiplyMatrices(
+          new T.Matrix4().makeRotationFromEuler(new T.Euler(...rot,'XYZ')),
+          new T.Matrix4().makeScale(...sc));
+        const worldPose=pose?new T.Matrix4().multiplyMatrices(world,pose):world;
         for(const p of result.pieces){
           const key=result.id+'|'+p.key+'|'+p.name;used.add(key);let mesh=this.snowMeshes.get(key);
           if(mesh&&mesh.instanceMatrix.count!==p.gray.length){this.snow.remove(mesh);mesh.material.dispose();mesh.dispose?.();this.snowMeshes.delete(key);mesh=null;}
           if(!mesh){mesh=new T.InstancedMesh(this.unit,new T.MeshBasicMaterial(),p.gray.length);mesh.frustumCulled=false;this.snowMeshes.set(key,mesh);this.snow.add(mesh);}
-          const geometryKey=JSON.stringify([world.elements,side,p.region,p.grid,result.settings.filter?[p.data_sha256,p.used,result.settings.windowMode,result.settings.black,result.settings.white,result.settings.cutoff]:false]);
+          const geometryKey=JSON.stringify([worldPose.elements,side,p.region,p.grid,result.settings.filter?[p.data_sha256,p.used,result.settings.windowMode,result.settings.black,result.settings.white,result.settings.cutoff]:false]);
           const colorKey=JSON.stringify([result.signature,p.data_sha256,this.exposure]);
           const updatePositions=mesh.userData.geometryKey!==geometryKey,updateColors=mesh.userData.colorKey!==colorKey;
           if(!updatePositions&&!updateColors){this.renderedSnow+=mesh.count;continue;}
           const mat=new T.Matrix4(),pos=new T.Vector3(),color=new T.Color(),size=new T.Vector3(side,side,side);let count=0;
           for(let i=0;i<p.gray.length;i++){if(!p.mask[i])continue;
-            if(updatePositions){pos.fromArray(UXData.position(p,i)).applyMatrix4(world);mat.compose(pos,q,size);mesh.setMatrixAt(count,mat);}
+            if(updatePositions){pos.fromArray(UXData.position(p,i)).applyMatrix4(worldPose);mat.compose(pos,q,size);mesh.setMatrixAt(count,mat);}
             if(updateColors||updatePositions){const g=Math.min(1,p.gray[i]*this.exposure);mesh.setColorAt(count,color.setRGB(g,g,g));}count++;
           }
           mesh.count=count;if(updatePositions)mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;

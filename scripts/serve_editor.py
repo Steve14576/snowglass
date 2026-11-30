@@ -206,22 +206,33 @@ def ingest_job(project, job_id):
 
 
 class Downloads:
-    """从 HuggingFace 拉 GGUF 到本地。一次只跑一个，进度可查，先写 .part 再改名。"""
+    """从 HuggingFace 拉模型到本地。两种模式：
+
+    - 单文件（file 非空）：落到 data/gguf/<file>，用于 GGUF。
+    - 整个仓库（file 为空）：只取 config.json + *.safetensors + *.index.json，
+      落到 data/models/<org__repo>/，用于 HF 原版 safetensors。
+
+    一次只跑一个，进度可查，先写 .part 再改名。
+    """
 
     def __init__(self, target_dir=None):
-        self.dir = Path(target_dir or pj.MODELS)
+        self.dir = Path(target_dir or pj.MODELS)   # data/gguf
         self.lock = threading.Lock()
         self.thread = None
         self.state = {'state': 'idle'}
 
-    def start(self, repo, file):
-        if not repo or not file or '/' not in repo or '..' in file or '/' in file or '\\' in file:
-            raise ValueError('需要形如 组织/仓库 加单个文件名')
+    def start(self, repo, file=None):
+        if not repo or '/' not in repo or '..' in repo:
+            raise ValueError('需要形如 组织/仓库')
+        file = (file or '').strip() or None
+        # 文件名允许子目录（部分仓库把视觉塔放在子目录），但不能跳出目标目录。
+        if file is not None and ('..' in file or file.startswith('/') or '\\' in file):
+            raise ValueError('文件名不合法')
         with self.lock:
             if self.thread is not None and self.thread.is_alive():
                 raise RuntimeError('已有下载任务在运行')
             self.state = {'state': 'running', 'repo': repo, 'file': file, 'done': 0, 'total': 0,
-                          'started_at': time.time()}
+                          'file_index': 0, 'file_count': 1, 'started_at': time.time()}
             self.thread = threading.Thread(target=self._run, args=(repo, file), daemon=True)
             self.thread.start()
         return dict(self.state)
@@ -230,33 +241,69 @@ class Downloads:
         with self.lock:
             return dict(self.state)
 
+    @staticmethod
+    def _list_repo(repo):
+        """仓库模式：只列切片与拓扑需要的那几个文件，不拉 tokenizer/权重以外的东西。"""
+        import json as _json
+        import urllib.request
+
+        url = f'https://huggingface.co/api/models/{repo}'
+        request = urllib.request.Request(url, headers={'User-Agent': 'snowglass/0.1'})
+        with urllib.request.urlopen(request, timeout=60) as response:
+            doc = _json.loads(response.read().decode())
+        names = [item.get('rfilename', '') for item in (doc.get('siblings') or [])]
+        keep = [n for n in names if n == 'config.json'
+                or n.endswith('.safetensors')
+                or n.endswith('.safetensors.index.json')]
+        if not keep:
+            raise ValueError(f'{repo} 里没有 safetensors 权重（可能是 GGUF 仓库或需要登录）')
+        return sorted(keep)
+
     def _run(self, repo, file):
         import urllib.request
         from urllib.parse import quote
 
-        self.dir.mkdir(parents=True, exist_ok=True)
-        target = self.dir / file
-        part = target.with_suffix(target.suffix + '.part')
-        url = f'https://huggingface.co/{repo}/resolve/main/{quote(file)}'
-        done = 0
+        part = None
         try:
-            request = urllib.request.Request(url, headers={'User-Agent': 'snowglass/0.1'})
-            with urllib.request.urlopen(request, timeout=30) as response, part.open('wb') as out:
-                total = int(response.headers.get('Content-Length') or 0)
-                with self.lock:
-                    self.state.update({'total': total})
-                while chunk := response.read(4 * 1024 * 1024):
-                    out.write(chunk)
-                    done += len(chunk)
+            if file:
+                targets, root = [file], self.dir
+            else:
+                targets = self._list_repo(repo)
+                root = self.dir.parent / 'models' / repo.replace('/', '__')
+            root.mkdir(parents=True, exist_ok=True)
+            count = len(targets)
+            written = 0
+            for index, name in enumerate(targets):
+                target = root / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                part = target.with_suffix(target.suffix + '.part')
+                url = f'https://huggingface.co/{repo}/resolve/main/{quote(name)}'
+                request = urllib.request.Request(url, headers={'User-Agent': 'snowglass/0.1'})
+                done = 0
+                with urllib.request.urlopen(request, timeout=60) as response, part.open('wb') as out:
+                    size = int(response.headers.get('Content-Length') or 0)
                     with self.lock:
-                        self.state['done'] = done
-            part.replace(target)
+                        self.state.update({'file': name, 'file_index': index, 'file_count': count,
+                                           'done': 0, 'total': size})
+                    while chunk := response.read(4 * 1024 * 1024):
+                        out.write(chunk)
+                        done += len(chunk)
+                        written += len(chunk)
+                        with self.lock:
+                            self.state['done'] = done
+                part.replace(target)
+                part = None
             with self.lock:
-                self.state.update({'state': 'complete', 'done': done, 'path': str(target)})
+                self.state.update({'state': 'complete', 'done': written,
+                                   'path': str(root if not file else root / file)})
         except Exception as e:  # 网络/磁盘/授权都在这里如实报告，不静默失败
-            part.unlink(missing_ok=True)
+            if part is not None:
+                try:
+                    part.unlink(missing_ok=True)
+                except OSError:
+                    pass
             with self.lock:
-                self.state.update({'state': 'failed', 'error': str(e)[:300], 'done': done})
+                self.state.update({'state': 'failed', 'error': str(e)[:300]})
 
 
 class Jobs:
@@ -388,16 +435,26 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             address = ipaddress.ip_address(self.client_address[0])
             if not address.is_loopback:
-                return False
+                return self._deny(f'非回环地址 {self.client_address[0]}')
         except ValueError:
-            return False
+            return self._deny('地址无法解析')
         hosts = {f'localhost:{self.port}', f'127.0.0.1:{self.port}', f'[::1]:{self.port}'}
         if self.headers.get('Host') not in hosts:
-            return False
+            return self._deny(f'Host 不在白名单：{self.headers.get("Host")!r}')
         origin = self.headers.get('Origin')
         if origin and origin not in {'http://' + h for h in hosts}:
-            return False
-        return not write or secrets.compare_digest(self.headers.get('X-Snowglass-Token', ''), self.jobs.token)
+            return self._deny(f'Origin 不在白名单：{origin!r}')
+        if not write:
+            return True
+        got = self.headers.get('X-Snowglass-Token', '')
+        if not secrets.compare_digest(got, self.jobs.token):
+            return self._deny(f'令牌不匹配：收到 {len(got)} 字节 / 期望 {len(self.jobs.token)} 字节')
+        return True
+
+    def _deny(self, reason):
+        """写操作被拒时把"为什么拒"打出来；不然页面上只有一句笼统的 403。"""
+        print(f'拒绝写操作 {self.path}: {reason}', flush=True)
+        return False
 
     def send_json(self, value, code=200):
         data = json.dumps(value, ensure_ascii=False, allow_nan=False).encode('utf-8')
@@ -493,11 +550,12 @@ class Handler(SimpleHTTPRequestHandler):
                     # 源可以是 GGUF 单文件，也可以是 safetensors 模型目录
                     if not (item.is_file() or item.is_dir()):
                         raise FileNotFoundError('找不到模型源：' + str(item))
-                # 主模型必须是带层元数据的文本模型；mmproj（arch=clip）放错列会建出空壳工程。
+                # 主模型拒收的是“视觉塔附件”（mmproj，arch=clip）：把它当主模型会建出空壳工程。
+                # vit 不在此列：它是完整的图像分类模型，有自己的层栈与分类头，能当主模型。
                 import run_model as probe
                 for item in paths:
                     arch = probe.read_arch(item)
-                    if not arch or arch in ('clip', 'vit'):
+                    if not arch or arch == 'clip':
                         raise ValueError(f'{item.name} 不是可切片的主模型（architecture={arch}）；视觉塔 mmproj 请填到「视觉塔」一栏')
                 mmproj = Path(request['mmproj']) if request.get('mmproj') else None
                 if mmproj is not None and not mmproj.is_file():

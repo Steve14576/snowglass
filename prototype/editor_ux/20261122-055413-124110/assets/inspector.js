@@ -63,6 +63,12 @@
     transform(body){
       const M=this.model,ids=this.ids,single=ids.length===1?M.nodes.get(ids[0]):null;
       const editable=single&&!['global','project','reference','annotationRoot'].includes(single.type);
+      if(ids.length>1&&this.actions.transformCenter){
+        const row=document.createElement('div');row.className='prop-row';const label=document.createElement('label');label.textContent='旋转／缩放中心';label.htmlFor='selection-transform-center';
+        const input=document.createElement('select');input.id=label.htmlFor;input.add(new Option('总体（选区中心）','group'));input.add(new Option('各自（每个成员中心）','individual'));input.value=this.actions.selectionCenter();
+        input.onchange=()=>this.actions.transformCenter(input.value);row.append(label,input);body.append(row);
+        this.note(body,'临时多选也可各自旋转／缩放；更换选区回到总体。打组后的中心模式存于组自身。平移不受此模式影响。');
+      }
       if(!editable){
         const box=M.bounds(ids);if(box.isEmpty())return;
         this.note(body,'多选或不可直接变换的对象：下面是世界读数，只读。要参数化整体变换，先把它们打成组再选中该组。');
@@ -75,6 +81,13 @@
         const input=document.createElement('select');input.id=label.htmlFor;input.add(new Option('整组中心','group'));input.add(new Option('各标签自身中心','individual'));input.value=UXAnnotationState.centerMode(M,single.id);
         input.onchange=()=>this.safe(()=>M.setLabelCenter(single.id,input.value));row.append(label,input);body.append(row);
         this.note(body,'整组会改变排布；各自中心只改朝向／尺寸，保持每个标签中心。平移仍统一操作。父组记录控制变换，子标签位置会补偿；作用于此组全部后代标签。');
+      }
+      if(single.type==='group'){
+        // 与标签组同一个双中心实践，用在操作组／块组上。
+        const row=document.createElement('div');row.className='prop-row';const label=document.createElement('label');label.textContent='旋转／缩放中心';label.htmlFor='group-transform-center';
+        const input=document.createElement('select');input.id=label.htmlFor;input.add(new Option('总体（绕组中心）','group'));input.add(new Option('各自（绕每块自身中心）','individual'));input.value=M.groupCenter(single.id);
+        input.onchange=()=>this.safe(()=>M.setGroupCenter(single.id,input.value));row.append(label,input);body.append(row);
+        this.note(body,'总体会改变组内相对排布；各自只改每块朝向／姿态，保持每块中心。平移两种模式相同。此开关存在组上，各组互不影响。');
       }
       this.note(body,'相对默认位置的参数化值，可直接复制记录。父级XYZ使用Z向上的约定（X右、Y后、Z上）；偏移与旋转相对上级默认槽位，缩放是倍数。gumball与数字共用状态，权重网格的局部轴另行记录。');
       const trs=M.localTRS(single.id);
@@ -141,6 +154,11 @@
       else this.note(gray,'多选先查看共同参数；要统一编辑曲线可打组，避免把临时选区当持久组。');
       const support=this.section('filter','独立位置筛选');this.field(support,'filter','启用筛选');this.field(support,'cutoff','曲线前输入门槛');this.note(support,'默认关闭；比较窗口后的输入，不受曲线反转影响，不是无用权重判断。');
       const structure=this.section('structure','框、壳与雪花几何');for(const [key,label] of [['frameT','框截面 mm'],['frameGray','框输出灰度'],['shellT','包络壳厚 mm'],['shellGray','壳输出灰度'],['snowSize','雪花边长 mm']])this.field(structure,key,label);
+      // 二级细分 a·b·c 是一级切片参数（产出 cell 时就带着规格），不是二级的。
+      const sub=this.section('subcell','二级细分（cell → subcell）');for(const [key,label] of [['subA','细分 a（x 向）'],['subB','细分 b（y 向）'],['subC','细分 c（z 向）']])this.field(sub,key,label);
+      this.note(sub,'每个 cell 内部再分 a·b·c 个 0/1 子格；值改变要重跑二级切片才生效，一级缓存不受影响。');
+      const pose=this.section('snowpose','雪花姿态（每块可覆盖）');for(const [key,label] of [['snowScaleX','雪花拉伸 x 倍'],['snowScaleY','雪花拉伸 y 倍'],['snowScaleZ','雪花拉伸 z 倍'],['snowRotX','雪花旋转 x°'],['snowRotY','雪花旋转 y°'],['snowRotZ','雪花旋转 z°']])this.field(pose,key,label);
+      this.note(pose,'拉伸与旋转都绕块自身中心；选组时配合下方的变换中心决定“总体／各自”。');
       this.note(structure,'厚度 0 = 不生成该结构件（导出也没有）；灰度 0 只是不显影，几何仍在。两者不同。');
       this.note(structure,'雪花边长默认0.012mm只供这批缓存观察，不是加工推荐；固定毫米值不随包络缩放。形状暂用已有立方体。',true);
       const layout=this.section('layout','排布配方');this.field(layout,'gap','块间隙增减 mm');this.field(layout,'widthMode','槽位组块宽',[['equal','同组等宽'],['params','按参数规模']]);
