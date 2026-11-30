@@ -3,9 +3,9 @@
   'use strict';
   const typeNames={global:'全局配置',root:'模型根',tower:'塔',layer:'层',group:'操作组',block:'权重功能块',ghost:'幽灵毛坯',reference:'参照集合',project:'工程',annotationRoot:'标注',labelGroup:'标签组',label:'独立标签'};
   const RANGES={
-    gridX:[1,64,1],gridY:[1,64,1],gridZ:[1,64,1],
+    gridX:[1,64,1],gridY:[1,64,1],gridZ:[1,64,1],subI:[1,16,1],subJ:[1,16,1],subK:[1,16,1],
     frameT:[0,.5,.001],shellT:[0,.5,.001],frameGray:[0,1,.005],shellGray:[0,1,.002],
-    snowSize:[.002,.08,.001],gap:[-.3,.3,.005],labelSize:[.1,4,.05],labelDepth:[0,5,.01],labelGray:[0,1,.005],
+    cellA:[.002,.08,.001],cellB:[.002,.08,.001],cellC:[.002,.08,.001],gap:[-.3,.3,.005],labelSize:[.1,4,.05],labelDepth:[0,5,.01],labelGray:[0,1,.005],
     black:[-.5,1.5,.01],white:[-.5,2.5,.01],cutoff:[0,1,.005],
     squash:[.2,2,.01],depth:[1,30,.1],pitch:[.02,.3,.005],dotUm:[20,120,1],speed:[500,20000,100]
   };
@@ -153,14 +153,20 @@
       if(ids.length===1){const container=document.createElement('div');gray.append(container);this.curveUI=new UXCurveUI(container,M,ids[0],text=>this.error(text));}
       else this.note(gray,'多选先查看共同参数；要统一编辑曲线可打组，避免把临时选区当持久组。');
       const support=this.section('filter','独立位置筛选');this.field(support,'filter','启用筛选');this.field(support,'cutoff','曲线前输入门槛');this.note(support,'默认关闭；比较窗口后的输入，不受曲线反转影响，不是无用权重判断。');
-      const structure=this.section('structure','框、壳与雪花几何');for(const [key,label] of [['frameT','框截面 mm'],['frameGray','框输出灰度'],['shellT','包络壳厚 mm'],['shellGray','壳输出灰度'],['snowSize','雪花边长 mm']])this.field(structure,key,label);
-      // 二级细分 a·b·c 是一级切片参数（产出 cell 时就带着规格），不是二级的。
-      const sub=this.section('subcell','二级细分（cell → subcell）');for(const [key,label] of [['subA','细分 a（x 向）'],['subB','细分 b（y 向）'],['subC','细分 c（z 向）']])this.field(sub,key,label);
-      this.note(sub,'每个 cell 内部再分 a·b·c 个 0/1 子格；值改变要重跑二级切片才生效，一级缓存不受影响。');
-      const pose=this.section('snowpose','雪花姿态（每块可覆盖）');for(const [key,label] of [['snowScaleX','雪花拉伸 x 倍'],['snowScaleY','雪花拉伸 y 倍'],['snowScaleZ','雪花拉伸 z 倍'],['snowRotX','雪花旋转 x°'],['snowRotY','雪花旋转 y°'],['snowRotZ','雪花旋转 z°']])this.field(pose,key,label);
-      this.note(pose,'拉伸与旋转都绕块自身中心；选组时配合下方的变换中心决定“总体／各自”。');
+      const cell=this.section('cell','cell 三边尺寸 · a/b/c（mm）');
+      for(const [key,label] of [['cellA','a · cell 局部 X 边长 mm'],['cellB','b · cell 局部 Y 边长 mm'],['cellC','c · cell 局部 Z 边长 mm']])this.field(cell,key,label);
+      this.note(cell,'每个一级灰度 cell 自身的长方体尺寸，不是统计格数或中心间距；三边独立继承。改尺寸即时更新几何，不改池化、灰度或二级占用位，不触发重新切片。');
+      this.note(cell,'三边沿 cell 自身局部轴；随块朝向旋转，但不随包络缩放。默认三边各0.012 mm沿用原显示尺寸，不是加工推荐；轻量概览只标中心，不表达长方体外形。',true);
+      const sub=this.section('subcell','二级离散化 · subcell 数量 i/j/k');
+      for(const [key,label] of [['subI','i · cell 内 X 向 subcell 个数'],['subJ','j · cell 内 Y 向 subcell 个数'],['subK','k · cell 内 Z 向 subcell 个数']])this.field(sub,key,label);
+      this.note(sub,'数量无单位；每个 cell 有 i×j×k 个0/1位置，填充数 round(g×i×j×k)。只读取已有灰度，改数量后显式执行二级切片；一级统计不重算。');
+      const capacities=ids.map(id=>M.subcellCounts(id).reduce((n,v)=>n*v,1));
+      this.note(sub,capacities.every(n=>n===capacities[0])?`${capacities[0]} 个 subcell 位置 · ${capacities[0]+1} 个密度档位（含全空）；默认4×4×4 = 64位置、65档位。`:'所选对象的 subcell 数量不同；每个对象的密度档位为 i×j×k+1。');
+      if(ids.length===1)this.note(sub,'subcell 三边 mm：'+M.cellSize(ids[0]).map((v,axis)=>Number((v/M.subcellCounts(ids[0])[axis]).toPrecision(6))).join(' × ')+'（a/i、b/j、c/k）。');
+      const structure=this.section('structure','框与包络壳');for(const [key,label] of [['frameT','框截面 mm'],['frameGray','框输出灰度'],['shellT','包络壳厚 mm'],['shellGray','壳输出灰度']])this.field(structure,key,label);
+      const pose=this.section('snowpose','cell 中心排布变换（每块可覆盖）');for(const [key,label] of [['snowScaleX','中心排布局部 X 缩放倍数'],['snowScaleY','中心排布局部 Y 缩放倍数'],['snowScaleZ','中心排布局部 Z 缩放倍数'],['snowRotX','中心排布局部 X 旋转 rad'],['snowRotY','中心排布局部 Y 旋转 rad'],['snowRotZ','中心排布局部 Z 旋转 rad']])this.field(pose,key,label);
+      this.note(pose,'这组旧姿态参数只改变 cell 中心相对块中心的排布，不改变单个 cell 的 a/b/c，也不重算统计。旋转沿用原内部弧度口径。');
       this.note(structure,'厚度 0 = 不生成该结构件（导出也没有）；灰度 0 只是不显影，几何仍在。两者不同。');
-      this.note(structure,'雪花边长默认0.012mm只供这批缓存观察，不是加工推荐；固定毫米值不随包络缩放。形状暂用已有立方体。',true);
       const layout=this.section('layout','排布配方');this.field(layout,'gap','块间隙增减 mm');this.field(layout,'widthMode','槽位组块宽',[['equal','同组等宽'],['params','按参数规模']]);
       if(global){this.field(layout,'squash','纵向压缩配方');this.field(layout,'depth','基础配方深度 mm');}this.note(layout,'配方不是空间变换；块宽以原层槽位组为单位，不在任意打组中重分参数量。');
       const compose=this.section('compose','显示与作品组成');this.field(compose,'visible','屏幕可见');this.field(compose,'include','进入作品');this.note(compose,'屏幕隐藏不等于不进作品；两者分开。');

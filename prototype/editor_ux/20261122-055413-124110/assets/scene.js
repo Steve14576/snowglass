@@ -171,26 +171,18 @@
     }
     drawSnow(results){
       const T=THREE,M=this.model,used=new Set();this.renderedSnow=0;
-      for(const result of results){if(!M.nodes.has(result.id)||!M.resolve(result.id,'visible').value)continue;const world=M.world(result.id),q=new T.Quaternion();world.decompose(new T.Vector3(),q,new T.Vector3());
-        const side=M.resolve(result.id,'snowSize').value;
-        // 每块雪花姿态：在块的局部坐标系里先缩放后旋转（绕块中心）。
-        // 不改 bases/layout——这是渲染层的姿态叠加，与排布逻辑解耦。
-        const sc=[M.resolve(result.id,'snowScaleX').value,M.resolve(result.id,'snowScaleY').value,M.resolve(result.id,'snowScaleZ').value];
-        const rot=[M.resolve(result.id,'snowRotX').value,M.resolve(result.id,'snowRotY').value,M.resolve(result.id,'snowRotZ').value];
-        const identityPose=sc.every(v=>Math.abs(v-1)<1e-9)&&rot.every(v=>Math.abs(v)<1e-9);
-        const pose=identityPose?null:new T.Matrix4().multiplyMatrices(
-          new T.Matrix4().makeRotationFromEuler(new T.Euler(...rot,'XYZ')),
-          new T.Matrix4().makeScale(...sc));
-        const worldPose=pose?new T.Matrix4().multiplyMatrices(world,pose):world;
+      for(const result of results){if(!M.nodes.has(result.id)||!M.resolve(result.id,'visible').value)continue;
+        const geometry=UXData.cellGeometry(result.id,M),worldPose=geometry.centers,q=geometry.rotation;
+        // 单个 cell 用固定毫米三边，中心排布独立；与渐进绘制、保存共用几何定义。
         for(const p of result.pieces){
           const key=result.id+'|'+p.key+'|'+p.name;used.add(key);let mesh=this.snowMeshes.get(key);
           if(mesh&&mesh.instanceMatrix.count!==p.gray.length){this.snow.remove(mesh);mesh.material.dispose();mesh.dispose?.();this.snowMeshes.delete(key);mesh=null;}
           if(!mesh){mesh=new T.InstancedMesh(this.unit,new T.MeshBasicMaterial(),p.gray.length);mesh.frustumCulled=false;this.snowMeshes.set(key,mesh);this.snow.add(mesh);}
-          const geometryKey=JSON.stringify([worldPose.elements,side,p.region,p.grid,result.settings.filter?[p.data_sha256,p.used,result.settings.windowMode,result.settings.black,result.settings.white,result.settings.cutoff]:false]);
+          const geometryKey=JSON.stringify([geometry.description,p.region,p.grid,result.settings.filter?[p.data_sha256,p.used,result.settings.windowMode,result.settings.black,result.settings.white,result.settings.cutoff]:false]);
           const colorKey=JSON.stringify([result.signature,p.data_sha256,this.exposure]);
           const updatePositions=mesh.userData.geometryKey!==geometryKey,updateColors=mesh.userData.colorKey!==colorKey;
           if(!updatePositions&&!updateColors){this.renderedSnow+=mesh.count;continue;}
-          const mat=new T.Matrix4(),pos=new T.Vector3(),color=new T.Color(),size=new T.Vector3(side,side,side);let count=0;
+          const mat=new T.Matrix4(),pos=new T.Vector3(),color=new T.Color(),size=new T.Vector3(...geometry.size);let count=0;
           for(let i=0;i<p.gray.length;i++){if(!p.mask[i])continue;
             if(updatePositions){pos.fromArray(UXData.position(p,i)).applyMatrix4(worldPose);mat.compose(pos,q,size);mesh.setMatrixAt(count,mat);}
             if(updateColors||updatePositions){const g=Math.min(1,p.gray[i]*this.exposure);mesh.setColorAt(count,color.setRGB(g,g,g));}count++;

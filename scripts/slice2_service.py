@@ -27,36 +27,76 @@ def _grid(value, name):
     return value
 
 
-def write_block(project_dir, topo, request):
-    """展开一个块的输出灰度并落盘；返回统计。request 见 docs §6.4。"""
+def _vector(value, length, name, positive=False):
+    if (not isinstance(value, list) or len(value) != length
+            or any(type(v) not in (int, float) or not np.isfinite(v) or (positive and v <= 0) for v in value)):
+        raise ValueError(name + ' 无效')
+    return value
+
+
+def _geometry(value):
+    if not isinstance(value, dict):
+        raise ValueError('cell 几何定义无效')
+    size = _vector(value.get('size_abc_mm'), 3, 'cell 三边 a/b/c', True)
+    orientation = _vector(value.get('orientation_xyzw'), 4, 'cell 朝向')
+    centers = _vector(value.get('centers_matrix_mm'), 16, 'cell 中心矩阵')
+    if not np.isclose(np.linalg.norm(orientation), 1, atol=1e-6, rtol=0):
+        raise ValueError('cell 朝向四元数须为单位长度')
+    matrix = np.asarray(centers).reshape(4, 4, order='F')
+    if abs(np.linalg.det(matrix)) < 1e-12 or not np.allclose(matrix[3], [0, 0, 0, 1], atol=1e-8, rtol=0):
+        raise ValueError('cell 中心矩阵须为可逆仿射矩阵')
+    if value.get('coordinateSystem') != 'snowglass.xyz-z-up.v1' or value.get('center_order') != 'x-major-y-middle-z-fast':
+        raise ValueError('cell 坐标或索引约定不支持')
+    return {**value, 'size_abc_mm': size, 'orientation_xyzw': orientation, 'centers_matrix_mm': centers}
+
+
+def write_block(project_dir, topo, request, expected_topology_sha=None):
+    """已有灰度按 i/j/k 离散化；a/b/c 只记录几何，不参与占用计算。"""
+    if not isinstance(request, dict):
+        raise ValueError('二级请求须为对象')
+    if expected_topology_sha is not None and request.get('topology_sha256') != expected_topology_sha:
+        raise ValueError('二级请求与当前工程拓扑不匹配')
     block = str(request.get('block') or '')
     if not _BLOCK_ID.fullmatch(block):
         raise ValueError('块编号无效')
     known = {b['id'] for b in topo.get('blocks') or []} | {b['id'] for b in topo.get('geometry_only') or []}
     if block not in known:
         raise ValueError('当前拓扑里没有块 ' + block)
-    sub = request.get('sub')
-    if (not isinstance(sub, list) or len(sub) != 3
-            or not all(isinstance(v, int) and 1 <= v <= 64 for v in sub)):
-        raise ValueError('subcell 细分须为三个 1–64 的整数')
-    pieces = request.get('pieces') or []
-    if not pieces:
+    # sub 是旧接口的计数名称；新接口只用 ijk。旧产物不会被这里自动迁写。
+    ijk = request.get('ijk', request.get('sub'))
+    if 'ijk' in request and 'sub' in request and request['ijk'] != request['sub']:
+        raise ValueError('新旧 subcell 数量冲突')
+    if (not isinstance(ijk, list) or len(ijk) != 3
+            or not all(type(v) is int and 1 <= v <= 64 for v in ijk)):
+        raise ValueError('subcell 数量 i/j/k 须为三个 1–64 的整数')
+    geometry = _geometry(request['cell_geometry']) if 'cell_geometry' in request else None
+    pieces = request.get('pieces')
+    if not isinstance(pieces, list) or not pieces:
         raise ValueError('没有可展开的统计')
-    n = sub[0] * sub[1] * sub[2]
+    n = ijk[0] * ijk[1] * ijk[2]
     entries, bin_parts = [], []
     gray_sha, total_on, total_cells, offset = hashlib.sha256(), 0, 0, 0
     for piece in pieces:
+        if not isinstance(piece, dict):
+            raise ValueError('二级分区须为对象')
         grid = _grid(piece.get('grid'), str(piece.get('name') or piece.get('tensor') or '未知'))
-        raw = base64.b64decode(piece.get('gray') or '')
+        region = piece.get('region')
+        if geometry is not None:
+            if not isinstance(region, dict):
+                raise ValueError('cell 中心分区缺失')
+            _vector(region.get('min'), 3, '分区起点')
+            _vector(region.get('size'), 3, '分区尺寸', True)
+        raw = base64.b64decode(piece.get('gray') or '', validate=True)
         if len(raw) != grid[0] * grid[1] * grid[2]:
             raise ValueError(f"{piece.get('name') or piece.get('tensor')}：灰度长度与网格不符")
         gray_sha.update(raw)
         g = np.frombuffer(raw, dtype=np.uint8).astype(np.float64) / 255.0
-        packed = s2.expand_all(g, *sub)
+        packed = s2.expand_all(g, *ijk)
         total_on += int(np.round(g * n).sum())
         entries.append({'tensor': str(piece.get('tensor') or '')[:200],
                         'name': str(piece.get('name') or '')[:200], 'grid': grid,
-                        'cells': int(g.size), 'offset': offset, 'bytes': len(packed)})
+                        'cells': int(g.size), 'offset': offset, 'bytes': len(packed),
+                        'region': region, 'data_sha256': piece.get('data_sha256'), 'channel': piece.get('channel')})
         bin_parts.append(packed)
         offset += len(packed)
         total_cells += int(g.size)
@@ -68,7 +108,11 @@ def write_block(project_dir, topo, request):
     tmp = bin_path.with_suffix('.bin.part')
     tmp.write_bytes(data)
     tmp.replace(bin_path)
-    header = {'schema': SCHEMA, 'block': block, 'sub': sub,
+    header = {'schema': SCHEMA, 'block': block, 'ijk': ijk,
+              'bit_order': 'xyz-lexicographic-z-fast-msb-first',
+              'fill_order': 'normalized-euclidean-radius-xyz-ties', 'quantizer': 'round-half-to-even',
+              'geometry_binding': 'current-project-node', 'cell_geometry_at_slice': geometry,
+              'subcell_size_at_slice_mm': [v / count for v, count in zip(geometry['size_abc_mm'], ijk)] if geometry else None,
               'topology_sha256': str(request.get('topology_sha256') or ''),
               'pieces': entries, 'cells': total_cells, 'subcells_on': total_on,
               'bytes': len(data), 'bin_sha256': hashlib.sha256(data).hexdigest(),
@@ -94,7 +138,8 @@ def list_blocks(project_dir):
             continue
         if doc.get('schema') != SCHEMA:
             continue
-        out.append({'block': doc.get('block'), 'sub': doc.get('sub'),
+        out.append({'block': doc.get('block'), 'ijk': doc.get('ijk', doc.get('sub')),
+                    'geometry_known': doc.get('cell_geometry_at_slice') is not None,
                     'cells': doc.get('cells'), 'subcells_on': doc.get('subcells_on'),
                     'bytes': doc.get('bytes'), 'created_at': doc.get('created_at')})
     return {'blocks': out}

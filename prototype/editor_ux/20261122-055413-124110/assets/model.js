@@ -3,25 +3,27 @@
   'use strict';
   const clone=CurveMath.copy,I=()=>new THREE.Matrix4(),arr=m=>m.toArray(),matrix=a=>new THREE.Matrix4().fromArray(a);
   const GRID_DEFAULTS={gridX:16,gridY:16,gridZ:32};
-  // 二级细分的 a·b·c 是一级切片的参数（用户拍板）：一级产出 cell 时就带着
-  // “每个 cell 内部再分多少”的规格，二级只是按它执行，不再有自己的细分参数。
-  const GRID2_DEFAULTS={subA:4,subB:4,subC:4};
+  // a/b/c 是 cell 的物理边长；i/j/k 是内部子格数量。两者都不参与一级池化。
+  const CELL_DEFAULTS={cellA:.012,cellB:.012,cellC:.012};
+  const GRID2_DEFAULTS={subI:4,subJ:4,subK:4};
+  const PARAM_ALIASES={snowSize:'cellA',subA:'subI',subB:'subJ',subC:'subK'};
   const LEGACY_DEFAULTS={...GRID_DEFAULTS,sourceConvention:'hf',extraDiagnostics:false};
-  const DEFAULTS={...GRID_DEFAULTS,...GRID2_DEFAULTS,sourceConvention:'gguf',extraDiagnostics:false,channel:'full',windowMode:'range',black:0,white:1,curve:CurveMath.linear(),filter:false,cutoff:.25,
-    frameT:.04,shellT:.02,frameGray:0,shellGray:0,snowSize:.012,snowScaleX:1,snowScaleY:1,snowScaleZ:1,snowRotX:0,snowRotY:0,snowRotZ:0,gap:0,widthMode:'equal',visible:true,include:true,
+  const DEFAULTS={...GRID_DEFAULTS,...CELL_DEFAULTS,...GRID2_DEFAULTS,sourceConvention:'gguf',extraDiagnostics:false,channel:'full',windowMode:'range',black:0,white:1,curve:CurveMath.linear(),filter:false,cutoff:.25,
+    frameT:.04,shellT:.02,frameGray:0,shellGray:0,snowScaleX:1,snowScaleY:1,snowScaleZ:1,snowRotX:0,snowRotY:0,snowRotZ:0,gap:0,widthMode:'equal',visible:true,include:true,
     labelEnabled:true,labelFont:'Microsoft YaHei',labelSize:.7,labelDepth:.1,labelGray:.5,squash:.55,depth:6.2,pitch:.08,dotUm:60,speed:4500};
   const LOCAL=Object.keys(DEFAULTS).filter(k=>!['squash','depth','pitch','dotUm','speed'].includes(k));
   function validParam(key,v){
+    key=PARAM_ALIASES[key]||key;
     if(!Object.hasOwn(DEFAULTS,key))throw Error('未知参数 '+key);
     if(Object.hasOwn(GRID_DEFAULTS,key)&&(!Number.isInteger(v)||v<1||v>64))throw Error('统计网格须为1–64的整数');
-    if(Object.hasOwn(GRID2_DEFAULTS,key)&&(!Number.isInteger(v)||v<1||v>16))throw Error('二级细分须为1–16的整数');
+    if(Object.hasOwn(GRID2_DEFAULTS,key)&&(!Number.isInteger(v)||v<1||v>16))throw Error('subcell 数量 i/j/k 须为1–16的整数');
     if(key==='curve')return CurveMath.validate(v);
     if(key==='labelFont'){if(typeof v!=='string'||!v.trim()||v.length>60)throw Error('字体名不能为空且不超过60字');return true;}
     if(typeof v!==typeof DEFAULTS[key]||(typeof v==='number'&&!Number.isFinite(v)))throw Error('参数类型无效');
     // 框／壳厚度允许 0：语义是“没有这个结构件”，与灰度0（几何仍在但不显影）不同。
     if(['frameT','shellT','frameGray','shellGray','labelDepth','labelGray'].includes(key)&&v<0)throw Error('厚度与灰度不能为负；0 表示没有该结构件／不显影');
     if(key==='labelDepth'&&v>5)throw Error('文字厚度不能超过5 mm');
-    if(['snowSize','labelSize','squash','depth','pitch','dotUm','speed'].includes(key)&&v<=0)throw Error('尺寸与精度必须为正');
+    if((Object.hasOwn(CELL_DEFAULTS,key)||['labelSize','squash','depth','pitch','dotUm','speed'].includes(key))&&v<=0)throw Error('尺寸与精度必须为正');
     if(key==='snowRotX'||key==='snowRotY'||key==='snowRotZ'){if(typeof v!=='number'||!Number.isFinite(v))throw Error('雪花旋转无效');return true;}
     if(key==='snowScaleX'||key==='snowScaleY'||key==='snowScaleZ'){if(typeof v!=='number'||!Number.isFinite(v)||Math.abs(v)<1e-4)throw Error('雪花缩放不能为0');return true;}
     if(['frameGray','shellGray','labelGray','cutoff'].includes(key)&&(v<0||v>1))throw Error('灰度／门槛范围是0–1');
@@ -66,8 +68,10 @@
         this.bases.set(s.id,{...picked,dims,matrix:I().makeTranslation(...picked.slot.center).multiply(UXCoordinates.basis()).multiply(I().makeScale(...dims))});
       }
     }
-    resolve(id,key){let n=this.nodes.get(id);while(n&&n.type!=='global'){if(Object.hasOwn(n.overrides,key))return {value:n.overrides[key],source:n.id,own:n.id===id};n=this.nodes.get(n.parent);}
+    resolve(id,key){key=PARAM_ALIASES[key]||key;let n=this.nodes.get(id);while(n&&n.type!=='global'){if(Object.hasOwn(n.overrides,key))return {value:n.overrides[key],source:n.id,own:n.id===id};n=this.nodes.get(n.parent);}
       return {value:this.nodes.get('global').values[key],source:'global',own:id==='global'};}
+    cellSize(id){return ['cellA','cellB','cellC'].map(key=>this.resolve(id,key).value);}
+    subcellCounts(id){return ['subI','subJ','subK'].map(key=>this.resolve(id,key).value);}
     children(id){return [...this.nodes.values()].filter(n=>n.parent===id);}
     descendants(id){const out=[];for(const n of this.children(id)){out.push(n.id,...this.descendants(n.id));}return out;}
     roots(ids){const set=new Set(ids.filter(id=>this.nodes.has(id)));return [...set].filter(id=>{let n=this.nodes.get(id);while(n.parent){if(set.has(n.parent))return false;n=this.nodes.get(n.parent);}return true;});}
@@ -103,16 +107,19 @@
     endGesture(){if(!this.gesture)return;const before=this.gesture;this.gesture=null;if(JSON.stringify(before)!==JSON.stringify(this.snapshot())){this.history.push(before);if(this.history.length>100)this.history.shift();this.future=[];this.emit();}}
     undo(){if(!this.history.length)return;this.future.push(this.snapshot());this.restore(this.history.pop());this.emit();}
     redo(){if(!this.future.length)return;this.history.push(this.snapshot());this.restore(this.future.pop());this.emit();}
-    put(id,key,v){validParam(key,v);const n=this.nodes.get(id);if(!n)throw Error('对象不存在');const changed=JSON.stringify(this.resolve(id,key).value)!==JSON.stringify(v);
+    put(id,key,v){
+      // 旧脚本的标量入口仍可用：写 snowSize 同时写三边；新界面只使用 cellA/B/C。
+      if(key==='snowSize'){validParam(key,v);['cellA','cellB','cellC'].forEach(k=>this.put(id,k,v));return;}
+      key=PARAM_ALIASES[key]||key;validParam(key,v);const n=this.nodes.get(id);if(!n)throw Error('对象不存在');const changed=JSON.stringify(this.resolve(id,key).value)!==JSON.stringify(v);
       if(UXAnnotationState.is(n)&&!UXAnnotationState.STYLE.includes(key))throw Error('标注只接受字体、字号、厚度、灰度和启用状态；文字是自己的内容');
       if(key==='labelEnabled'&&n.type!=='global'&&!UXAnnotationState.is(n))throw Error('标签启用状态只属于独立标注，不属于源模型');
       if(Object.hasOwn(GRID_DEFAULTS,key)){const cells=Object.keys(GRID_DEFAULTS).reduce((a,k)=>a*(k===key?v:this.resolve(id,k).value),1);if(cells>65536)throw Error('当前每分区最多65536格（资源限制）');}
       if(key==='black'||key==='white'){const low=key==='black'?v:this.resolve(id,'black').value,high=key==='white'?v:this.resolve(id,'white').value;if(high<=low)throw Error('白端必须高于黑端');}
       if(n.type==='global'){n.values[key]=clone(v);if(changed)UXAnnotationState.fontChanged(this,id,key);return;}
       if(!LOCAL.includes(key)||['reference','ghost','project'].includes(n.type))throw Error('此对象不能覆盖该参数');n.overrides[key]=clone(v);if(changed)UXAnnotationState.fontChanged(this,id,key);}
-    set(id,key,v){validParam(key,v);if(JSON.stringify(this.resolve(id,key).value)===JSON.stringify(v))return;this.commit(()=>this.put(id,key,v));}
+    set(id,key,v){validParam(key,v);if(key==='snowSize'?this.cellSize(id).every(size=>size===v):JSON.stringify(this.resolve(id,key).value)===JSON.stringify(v))return;this.commit(()=>this.put(id,key,v));}
     lock(id,key){this.commit(()=>this.put(id,key,clone(this.resolve(id,key).value)));}
-    drop(id,key){if(id==='global')return;const before=JSON.stringify(this.resolve(id,key).value);delete this.nodes.get(id).overrides[key];if(before!==JSON.stringify(this.resolve(id,key).value))UXAnnotationState.fontChanged(this,id,key);}
+    drop(id,key){if(id==='global')return;if(key==='snowSize'){['cellA','cellB','cellC'].forEach(k=>this.drop(id,k));return;}key=PARAM_ALIASES[key]||key;const before=JSON.stringify(this.resolve(id,key).value);delete this.nodes.get(id).overrides[key];if(before!==JSON.stringify(this.resolve(id,key).value))UXAnnotationState.fontChanged(this,id,key);}
     inherit(id,key){if(id==='global')return;this.commit(()=>this.drop(id,key));}
     rename(id,name){if(this.nodes.get(id).type==='label'){UXAnnotationState.text(this,id,String(name));return;}if(!['group','ghost','labelGroup'].includes(this.nodes.get(id).type))throw Error('只改操作组／毛坯／标签名，不改源张量身份');this.commit(()=>this.nodes.get(id).name=String(name).slice(0,120));}
     geometryBase(id){const n=this.nodes.get(id);

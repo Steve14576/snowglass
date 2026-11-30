@@ -276,6 +276,20 @@ class SliceTests(unittest.TestCase):
             with self.assertRaises(HTTPError) as escape:
                 request('/api/slice1/files/../../data/gguf/secret/result.json')
             self.assertEqual(escape.exception.code,400)
+            import base64
+            second={'block':'A','ijk':[2,2,2],'topology_sha256':s.d.sha(s.d.TOPO),
+                    'pieces':[{'tensor':'a.weight','name':'main','grid':[2,2,2],
+                               'gray':base64.b64encode(bytes([0,255,128,64,0,255,128,0])).decode()}]}
+            with self.assertRaises(HTTPError) as no_token:
+                request('/api/slice2/write',second)
+            self.assertEqual(no_token.exception.code,403)
+            _,written=request('/api/slice2/write',second,token)
+            self.assertEqual(written['cells'],8)
+            _,listing=request('/api/slice2/list')
+            self.assertEqual(listing['blocks'][0]['ijk'],[2,2,2])
+            with self.assertRaises(HTTPError) as wrong_topology:
+                request('/api/slice2/write',{**second,'topology_sha256':'wrong'},token)
+            self.assertEqual(wrong_topology.exception.code,400)
         finally:
             server.shutdown();server.server_close();thread.join(2)
 

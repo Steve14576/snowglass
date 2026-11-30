@@ -137,8 +137,9 @@
       const size=model.bounds(['work']).getSize(new THREE.Vector3());line('模型世界包围盒：'+size.toArray().map(v=>v.toFixed(3)).join(' × ')+' mm');
       line('进入作品功能块：'+report.solids+'；仿射盒重叠：'+report.overlaps.length+' 对',report.overlaps.length?'danger':null);
       for(const g of report.ghosts)line(g.name+(g.primary?'（主参照）':'')+'：'+g.outside.length+'块出界'+(g.invalid?'，内预留区域为空':'')+(g.approx?'，圆柱内偏移保守近似':''),g.outside.length?'danger':g.invalid?'warn':null);
-      for(const r of results.slice(0,8)){if(!r.pieces.length)continue;const m=model.world(r.id),side=model.resolve(r.id,'snowSize').value;
-        const spacing=r.pieces.flatMap(p=>p.grid.map((n,i)=>new THREE.Vector3().setFromMatrixColumn(m,i).length()*p.region.size[i]/n)),tight=Math.min(...spacing)<side;
+      for(const r of results.slice(0,8)){if(!r.pieces.length)continue;const geometry=UXData.cellGeometry(r.id,model),m=geometry.centers;
+        const axisSpacing=p=>p.grid.map((n,i)=>new THREE.Vector3().setFromMatrixColumn(m,i).length()*p.region.size[i]/n);
+        const spacing=r.pieces.flatMap(axisSpacing),tight=r.pieces.some(p=>axisSpacing(p).some((value,axis)=>value<geometry.size[axis]));
         line(r.id+'：'+r.count+'候选格，'+r.positive+'正灰度格，'+r.masked+'显式筛除；轴向最小间距 '+Math.min(...spacing).toFixed(5)+' mm'+(tight?'，小于雪花边长，存在干涉风险':''),tight?'warn':null);
       }
       if(results.length>8)line(`其余 ${results.length-8} 块只在预览中绘制，不逐块列出。`);

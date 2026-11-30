@@ -34,6 +34,14 @@ class FillOrderTests(unittest.TestCase):
     def test_deterministic(self):
         self.assertTrue(np.array_equal(s2.fill_order(3, 5, 2), s2.fill_order(3, 5, 2)))
 
+    def test_ijk_keywords_and_non_integer_counts(self):
+        order = s2.fill_order(i=2, j=3, k=4)
+        self.assertEqual(len(order), 24)
+        self.assertEqual(len(s2.expand_all(np.array([1.0]), i=2, j=3, k=4)), 3)
+        for dims in ((2.5, 3, 4), (True, 3, 4)):
+            with self.assertRaises(ValueError):
+                s2.fill_order(*dims)
+
     def test_rejects_bad_dims(self):
         with self.assertRaises(ValueError):
             s2.fill_order(0, 2, 2)
@@ -74,6 +82,15 @@ class PackingTests(unittest.TestCase):
         packed = s2.pack_bits(cells, 64)
         self.assertEqual(len(packed), 97 * 8)               # 64 bit = 8 字节
         self.assertTrue(np.array_equal(s2.unpack_bits(packed, 97, 64), cells))
+
+    def test_radial_selection_packs_spatial_xyz_indices(self):
+        order = s2.fill_order(4, 4, 4)
+        bits = s2.expand_cell(1 / 64, 4, 4, 4)
+        packed = s2.pack_bits(bits[None], 64)
+        index = int(order[0])
+        expected = bytearray(8)
+        expected[index // 8] = 1 << (7 - index % 8)
+        self.assertEqual(packed, bytes(expected))
 
     def test_odd_bit_count_roundtrip(self):
         cells = np.array([[1, 0, 1, 1, 0, 0]], dtype=np.uint8)

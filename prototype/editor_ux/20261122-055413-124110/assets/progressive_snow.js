@@ -61,11 +61,11 @@
       for(const r of this.records.values())this.remove(r);this.records.clear();this.scene.drawSnow([]);this.notify();
     }
     offer(result){
-      if(!this.enabled)return;const s=this.scene,M=s.model,T=THREE,world=M.world(result.id),q=new T.Quaternion();world.decompose(new T.Vector3(),q,new T.Vector3());
+      if(!this.enabled)return;const s=this.scene,M=s.model,T=THREE,shape=UXData.cellGeometry(result.id,M),world=shape.centers,q=shape.rotation;
       const used=new Set();
       for(const p of result.pieces){
         const key=result.id+'|'+p.key+'|'+p.name;used.add(key);
-        const geometry=JSON.stringify([world.elements,M.resolve(result.id,'snowSize').value,p.region,p.grid]),signature=JSON.stringify([geometry,result.signature,p.data_sha256,s.exposure]);
+        const geometry=JSON.stringify([shape.description,p.region,p.grid]),signature=JSON.stringify([geometry,result.signature,p.data_sha256,s.exposure]);
         let r=this.records.get(key);if(r?.signature===signature)continue;
         if(r){this.remove(r);this.records.delete(key);}
         const capacity=Math.max(0,Math.min(this.samples,p.gray.length,LIMITS.overviewPoints-this.points));
@@ -75,9 +75,9 @@
           positions.push(...UXData.position(p,i));const g=Math.min(1,p.gray[i]*s.exposure);colors.push(g,g,g);
         }
         const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-        geo.computeBoundingSphere();const light=new T.Points(geo,new T.PointsMaterial({size:M.resolve(result.id,'snowSize').value,vertexColors:true,sizeAttenuation:true,depthWrite:true}));
+        geo.computeBoundingSphere();const light=new T.Points(geo,new T.PointsMaterial({size:Math.max(...shape.size),vertexColors:true,sizeAttenuation:true,depthWrite:true}));
         light.matrixAutoUpdate=false;light.matrix.copy(world);light.matrixWorldNeedsUpdate=true;light.userData.sourceId=result.id;this.overview.add(light);this.points+=positions.length/3;
-        r={key,id:result.id,p,result,signature,geometry,world:world.clone(),q:q.clone(),side:M.resolve(result.id,'snowSize').value,light,chunks:[],offset:0,count:0,ready:false};this.records.set(key,r);
+        r={key,id:result.id,p,result,signature,geometry,world:world.clone(),q:q.clone(),size:shape.size.slice(),light,chunks:[],offset:0,count:0,ready:false};this.records.set(key,r);
       }
       for(const [key,r] of this.records)if(r.id===result.id&&!used.has(key)){this.remove(r);this.records.delete(key);}
       this.budget=false;this.schedule();
@@ -86,8 +86,8 @@
       if(!this.enabled)return;const s=this.scene,worlds=new Map();let displayed=0;
       for(const r of this.records.values()){
         if(!s.model.nodes.has(r.id)){r.light.visible=false;r.chunks.forEach(m=>m.visible=false);continue;}
-        if(!worlds.has(r.id))worlds.set(r.id,s.model.world(r.id));const world=worlds.get(r.id);
-        const current=JSON.stringify([world.elements,s.model.resolve(r.id,'snowSize').value,r.p.region,r.p.grid])===r.geometry;
+        if(!worlds.has(r.id))worlds.set(r.id,UXData.cellGeometry(r.id,s.model));const shape=worlds.get(r.id),world=shape.centers;
+        const current=JSON.stringify([shape.description,r.p.region,r.p.grid])===r.geometry;
         // overview 不展示细节；always 连转动时也展示；settle 只在停下后展示。
         const moving=this.interacting&&this.mode!=='always';
         const visible=s.model.resolve(r.id,'visible').value,detail=visible&&current&&r.ready&&!moving&&!this.paused&&this.mode!=='overview';
@@ -107,7 +107,7 @@
         while(!r.ready&&chunks<4&&performance.now()-start<LIMITS.batchMs){
           const capacity=Math.min(LIMITS.batchCells,r.p.gray.length-r.offset);
           if(this.allocated+capacity>LIMITS.detailCells){this.budget=true;break;}
-          const T=THREE,mesh=new T.InstancedMesh(this.scene.unit,new T.MeshBasicMaterial(),capacity),mat=new T.Matrix4(),position=new T.Vector3(),size=new T.Vector3(r.side,r.side,r.side),color=new T.Color();
+          const T=THREE,mesh=new T.InstancedMesh(this.scene.unit,new T.MeshBasicMaterial(),capacity),mat=new T.Matrix4(),position=new T.Vector3(),size=new T.Vector3(...r.size),color=new T.Color();
           // 颜色缓冲按容量分配；r128首次setColorAt按count分配，不能在count=0时调用。
           mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(capacity*3),3);
           mesh.count=0;mesh.frustumCulled=false;const from=r.offset;let count=0;

@@ -19,7 +19,12 @@
         if(old&&n.type==='annotationRoot'&&!Object.hasOwn(values,'labelEnabled'))values.labelEnabled=global?.values?.visible??true;
         delete values.visible;n.overrides=values;
       }
-      for(const values of [n.overrides,n.values])if(values)for(const key of OLD_LABEL_KEYS)delete values[key];
+      for(const values of [n.overrides,n.values])if(values){
+        for(const key of OLD_LABEL_KEYS)delete values[key];
+        // 只在载入副本上迁移参数，不改旧工程文件；局部覆盖仍留在原节点。
+        if(Object.hasOwn(values,'snowSize')){for(const key of ['cellA','cellB','cellC'])if(!Object.hasOwn(values,key))values[key]=values.snowSize;delete values.snowSize;}
+        for(const [oldKey,key] of [['subA','subI'],['subB','subJ'],['subC','subK']])if(Object.hasOwn(values,oldKey)){if(!Object.hasOwn(values,key))values[key]=values[oldKey];delete values[oldKey];}
+      }
     }
     if(global?.values&&!Object.hasOwn(global.values,'labelEnabled'))global.values.labelEnabled=true;
     next.annotationPolicy=LABEL_POLICY;return next;

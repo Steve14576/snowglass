@@ -34,7 +34,7 @@ class FrontendTests(unittest.TestCase):
         cls.page.add_style_tag(content=(BUNDLE / "assets/editor.css").read_text(encoding="utf-8"))
         cls.page.add_script_tag(url="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js")
         for name in ("curve_math", "coordinates", "layout", "model", "annotation_math",
-                     "annotation_state", "tree", "inspector", "data", "scene"):
+                     "annotation_state", "annotation_ui", "tree", "curve_ui", "inspector", "data", "scene", "progressive_snow", "slicing"):
             cls.page.add_script_tag(path=str(BUNDLE / "assets" / (name + ".js")))
         topology = json.loads((ROOT / "prototype/data/qwen35_9b.topo.json").read_text(encoding="utf-8"))
         cls.page.evaluate("topo => window.testTopo = topo", topology)
@@ -50,7 +50,13 @@ class FrontendTests(unittest.TestCase):
               const group=m.group(ids);return {m,ids,group};},
             around:(center,linear)=>new T.Matrix4().makeTranslation(...center.toArray())
               .multiply(linear).multiply(new T.Matrix4().makeTranslation(...center.clone().negate().toArray())),
-            close:(a,b,text)=>{if(a.length!==b.length||a.some((v,i)=>Math.abs(v-b[i])>1e-7))throw Error(text);}
+            close:(a,b,text)=>{if(a.length!==b.length||a.some((v,i)=>Math.abs(v-b[i])>1e-7))throw Error(text);},
+            syntheticData:()=>{const d=new UXData.Data({blocks:[],tensors:[]});d.groups.set('embed',{id:'embed',tensors:[{file:'text',gguf:'synthetic'}]});d.fresh=()=>true;d.sources=()=>({matched:true});
+              d.tensor=async()=>({name:'synthetic',key:'text:synthetic',matched:true,actualConvention:'gguf',reference_white:1,
+                channel_hashes:{full:'test-data'},channel_runs:{full:'test'},spectral:{method:'direct'},windows:{full:{low:0,high:1}},
+                parts:[{name:'main',grid:[2,1,2],counts:[1,1,1,1],full:[0,.25,.5,1]}]});return d;},
+            bareScene:m=>{const s=Object.create(UXScene.prototype);Object.assign(s,{model:m,unit:new T.BoxGeometry(1,1,1),snow:new T.Group(),snowMeshes:new Map(),exposure:1,
+              orbit:new T.EventDispatcher(),gumball:new T.EventDispatcher(),renderer:{domElement:document.createElement('canvas')},render:()=>{}});return s;}
           };
         }""")
 
@@ -299,6 +305,82 @@ class FrontendTests(unittest.TestCase):
             print("gumball max_centre_drift_mm=" + str(result["max_centre_drift_mm"]), flush=True)
         finally:
             context.close()
+
+    def test_cell_dimensions_and_ijk_legacy_inheritance(self):
+        self.js("""() => {
+          const H=testHelpers,{m,group}=H.fixture(),doc=m.snapshot(),global=doc.nodes.find(n=>n.id==='global'),g=doc.nodes.find(n=>n.id===group);
+          for(const key of ['cellA','cellB','cellC','subI','subJ','subK'])delete global.values[key];
+          Object.assign(global.values,{snowSize:.019,subA:4,subB:4,subC:4});Object.assign(g.overrides,{snowSize:.023,subA:2});
+          doc.nodes.find(n=>n.id==='embed').overrides.cellB=.029;const before=JSON.stringify(doc),restored=H.fresh();restored.load(doc);
+          H.close(restored.cellSize('embed'),[.023,.029,.023],'旧立方体边长迁移丢值或覆盖新三边');
+          H.close(restored.subcellCounts('embed'),[2,4,4],'旧子格数量迁移丢继承');
+          H.assert(restored.resolve('embed','cellA').source===group&&restored.resolve('embed','cellB').own,'旧局部覆盖被拍平成全局');
+          H.assert(JSON.stringify(doc)===before,'载入迁移改写输入文档');
+          restored.set('embed','cellA',.031);restored.set('embed','subJ',3);const saved=restored.snapshot(),next=H.fresh();next.load(saved);
+          H.close(next.cellSize('embed'),[.031,.029,.023],'新三边保存恢复失真');H.close(next.subcellCounts('embed'),[2,3,4],'ijk保存恢复失真');
+          H.assert(!('snowSize' in saved.nodes.find(n=>n.id==='global').values),'新快照仍写旧立方体字段');
+          for(const [key,value] of [['cellA',0],['cellB',-1],['cellC',NaN],['subI',1.5],['subK',0]]){
+            let failed=false;try{next.set('embed',key,value);}catch(e){failed=true;}H.assert(failed,'尺寸或计数校验漏过'+key);}
+          next.set('embed','snowSize',.02);H.close(next.cellSize('embed'),[.02,.02,.02],'旧脚本标量入口未兼容');
+        }""")
+
+    def test_cell_geometry_shared_in_full_and_progressive_paths(self):
+        self.js("""async () => {
+          const H=testHelpers,m=H.fresh(),d=H.syntheticData();m.setLocalTRS('work',{t:[2,-3,4],r:[.2,-.1,.3],s:[2,.8,1.4]});
+          m.setLocalTRS('embed',{t:[0,0,0],r:[.3,.4,.2],s:[1.2,.9,1.1]});
+          for(const [key,v] of [['cellA',.02],['cellB',.04],['cellC',.08],['snowScaleX',1.2],['snowRotZ',.2]])m.set('embed',key,v);
+          const result=await d.evaluate('embed',m),shape=UXData.cellGeometry('embed',m),s=H.bareScene(m);s.drawSnow([result]);
+          const full=[...s.snowMeshes.values()][0],matrix=new THREE.Matrix4();full.getMatrixAt(0,matrix);
+          H.close([0,1,2].map(i=>new THREE.Vector3().setFromMatrixColumn(matrix,i).length()),[.02,.04,.08],'长方体cell三边没有实际进入绘制');
+          const center=H.pos(matrix).toArray(),progressive=new UXProgressiveSnow(s);progressive.setMode('always');progressive.begin(['embed']);progressive.offer(result);progressive.step();
+          const record=[...progressive.records.values()][0],detail=new THREE.Matrix4();record.chunks[0].getMatrixAt(0,detail);
+          H.close(detail.toArray(),matrix.toArray(),'常规与渐进cell几何不一致');
+          m.set('embed','cellB',.06);const changed=await d.evaluate('embed',m);H.assert(changed===result,'改abc重算了灰度缓存');
+          const after=UXData.cellGeometry('embed',m);H.close(after.centers.toArray(),shape.centers.toArray(),'改abc改变了cell中心排布');
+          progressive.offer(changed);progressive.step();const updated=[...progressive.records.values()][0];updated.chunks[0].getMatrixAt(0,detail);
+          H.close(H.pos(detail).toArray(),center,'改abc移动了cell中心');
+          H.close([0,1,2].map(i=>new THREE.Vector3().setFromMatrixColumn(detail,i).length()),[.02,.06,.08],'渐进几何仍是立方体或尺寸没更新');
+          progressive.clear();s.unit.dispose();
+        }""")
+
+    def test_cell_subcell_position_geometry_is_independent_of_density(self):
+        self.js("""() => {
+          const H=testHelpers,m=H.fresh();for(const [key,v] of [['cellA',.02],['cellB',.04],['cellC',.08]])m.set('embed',key,v);
+          const shape=UXData.cellGeometry('embed',m),p={grid:[1,1,1],region:{min:[-.1,-.2,-.3],size:[.2,.4,.6]}},center=new THREE.Vector3(...UXData.position(p,0)).applyMatrix4(shape.centers);
+          const offsets=[0,1,4,16].map(index=>new THREE.Vector3(...UXData.subcellPosition(p,0,index,[4,4,4],shape)).sub(center).applyQuaternion(shape.rotation.clone().invert()).toArray());
+          H.close(offsets[0],[-.0075,-.015,-.03],'subcell不在cell内部');
+          H.close(offsets[1].map((v,i)=>v-offsets[0][i]),[0,0,.02],'k方向间距不是c/k');
+          H.close(offsets[2].map((v,i)=>v-offsets[0][i]),[0,.01,0],'j方向间距不是b/j');
+          H.close(offsets[3].map((v,i)=>v-offsets[0][i]),[.005,0,0],'i方向间距不是a/i');
+        }""")
+
+    def test_cell_property_labels_and_density_capacity(self):
+        self.js("""() => {
+          const H=testHelpers,m=H.fresh(),ins=new UXInspector(m,text=>{throw Error(text);});ins.ids=['embed'];ins.render();
+          ['cellA','cellB','cellC','subI','subJ','subK'].forEach(key=>H.assert(document.getElementById('field-'+key),'新参数控件缺失'+key));
+          ['snowSize','subA','subB','subC'].forEach(key=>H.assert(!document.getElementById('field-'+key),'仍显示歧义旧控件'+key));
+          H.assert(ins.element.textContent.includes('64 个 subcell 位置 · 65 个密度档位'),'密度容量少算全空');
+          m.set('embed','subI',2);ins.render();H.assert(ins.element.textContent.includes('32 个 subcell 位置 · 33 个密度档位'),'密度容量未跟随ijk');
+        }""")
+
+    def test_cell_parameters_do_not_request_level1_or_auto_level2(self):
+        self.js("""async () => {
+          const H=testHelpers,m=H.fresh(),d=H.syntheticData(),writes=[],messages=[];document.getElementById('slice-scope').value='selected';
+          const s=new UXSlicing(m,d,{selected:()=>['embed'],view:()=> 'prepare',message:t=>messages.push(t),confirm:async()=>true,progress:()=>{},hideProgress:()=>{}});
+          s.online=true;s.slice2=true;s.post2=async(path,body)=>{writes.push(body);return {block:body.block};};
+          const original=JSON.stringify(s.requestFor('embed')),gray=await d.evaluate('embed',m);
+          for(const [key,v] of [['cellA',.02],['cellB',.04],['cellC',.08],['subI',2],['subJ',3],['subK',4]])m.set('embed',key,v);
+          H.assert(writes.length===0&&s.active===null&&!s.running2,'改abc/ijk自动启动了切片');
+          H.assert(JSON.stringify(s.requestFor('embed'))===original,'abc/ijk进入一级计算请求');
+          H.assert(await d.evaluate('embed',m)===gray,'abc/ijk导致池化灰度缓存失效');
+          await s.start2();H.assert(writes.length===1&&JSON.stringify(writes[0].ijk)==='[2,3,4]','二级未使用ijk');
+          H.close(writes[0].cell_geometry.size_abc_mm,[.02,.04,.08],'二级空间描述缺abc');
+          H.assert(writes[0].pieces[0].region&&messages.at(-1).includes('完成'),'二级分区定位或完成流程缺失');
+          m.set('embed','cellA',.03);H.assert(writes.length===1,'改abc触发二级重新切片');await s.start2();
+          H.assert(writes[0].pieces[0].gray===writes[1].pieces[0].gray,'改abc改变二级输入灰度');
+          const mapping=await d.mapping(['embed'],m);H.close(mapping.results[0].cell_geometry.size_abc_mm,[.03,.04,.08],'保存灰度映射没有最新几何');
+          document.getElementById('slice-scope').value='work';
+        }""")
 
     def test_existing_label_pivots_unchanged(self):
         self.page.evaluate("() => window.uxEditor={model:testHelpers.fresh()}")

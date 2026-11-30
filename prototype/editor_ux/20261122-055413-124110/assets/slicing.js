@@ -29,7 +29,7 @@
     render(){
       const button=$('slice-1'),scope=$('slice-scope').value,ids=this.blocks(scope),pending=ids.some(id=>!this.fresh(id));
       const preview=this.callbacks.view()==='preview';
-      button.disabled=!this.online||!!this.active||!ids.length||(preview&&!pending);
+      button.disabled=!this.online||!!this.active||this.running2||!ids.length||(preview&&!pending);
       button.textContent=this.active?'切片中…':'一级切片';
       button.title=!this.online?'请用本机计算服务启动；静态预览不能执行 Python':this.active?'任务正在运行':
         pending?'统计来源、约定或网格尚未生成；点击切片按需计算':'当前范围所需统计匹配，无需重新切片';
@@ -91,7 +91,7 @@
     }
     snapshot(){return {tasks:this.tasks.slice(),active:this.active};}
     async start(){
-      if(!this.online||this.active)return;
+      if(!this.online||this.active||this.running2)return;
       try{
         const ids=this.blocks($('slice-scope').value),request={blocks:ids.map(id=>this.requestFor(id))};
         const plan=await this.api('plan',request);
@@ -166,14 +166,16 @@
       if(!ids.length){this.callbacks.message('当前范围没有可切片的功能块');return;}
       const stale=ids.filter(id=>!this.fresh(id));
       if(stale.length){this.callbacks.message('先跑一级切片：'+stale.slice(0,3).join('、')+(stale.length>3?' 等 '+stale.length+' 块':'')+' 的统计未匹配，不用旧数据冒充当前设置。');return;}
-      const subs=new Set(ids.map(id=>['subA','subB','subC'].map(k=>this.model.resolve(id,k).value).join('×')));
+      const frozen=new UXModel.Model(this.model.topo,this.model.provenance);frozen.restore(this.model.snapshot());
+      const subs=new Set(ids.map(id=>frozen.subcellCounts(id).join('×')));
       if(!await this.callbacks.confirm('执行二级切片',
         `本次范围：${ids.length} 个块。\n`+
-        `每 cell 展开 ${[...subs].join('；')} 个 subcell，灰度用疏密承载（round(g·abc)，g=0 整格消失）。\n`+
+        `每 cell 的 subcell 数量 i×j×k：${[...subs].join('；')}；填充 round(g×i×j×k) 个位置，g=0 整格消失。\n`+
+        'a/b/c 是 cell 三边 mm，只参与空间尺寸，不参与池化或占用计算。\n'+
         '灰度取当前输出映射：窗口／曲线／黑白端／显式筛除之后的最终值，与预览同一套规则。\n'+
         '结果写入工程 blocks/（l2 新文件），一级结果与已缓存的统计不动；不在导出时偷偷改雪花。\n'+
         '计算只展开不读权重，通常很快；可中途取消，已完成块保留。'))return;
-      this.running2=true;this.cancel2=false;const failures=[];let done=0;
+      this.running2=true;this.cancel2=false;this.render();const failures=[];let done=0;
       this.callbacks.progress(0,ids.length,'二级切片 · 展开 subcell');$('slice-cancel').hidden=false;
       try{
         for(const id of ids){
@@ -181,10 +183,10 @@
           this.callbacks.progress(done,ids.length,`二级切片 · ${id}（${done}/${ids.length}）`);
           $('progress-note').textContent='灰度来自当前输出映射；g=0 的格整格消失。可取消，已完成块保留。';
           try{
-            const result=await this.data.evaluate(id,this.model);
-            const sub=['subA','subB','subC'].map(k=>this.model.resolve(id,k).value);
-            const body={block:id,sub,topology_sha256:this.model.provenance.topology_sha256,
-              pieces:result.pieces.map(p=>({tensor:p.key,name:p.name,grid:p.grid,
+            const result=await this.data.evaluate(id,frozen);
+            const ijk=frozen.subcellCounts(id);
+            const body={block:id,ijk,cell_geometry:UXData.cellGeometry(id,frozen).description,topology_sha256:frozen.provenance.topology_sha256,
+              pieces:result.pieces.map(p=>({tensor:p.key,name:p.name,grid:p.grid,region:p.region,data_sha256:p.data_sha256,channel:p.used,
                 gray:b64(new Uint8Array(Array.from(p.gray,g=>Math.round(Math.max(0,Math.min(1,g))*255))))}))};
             const written=await this.post2('write',body);
             this.ready2.add(id);done++;

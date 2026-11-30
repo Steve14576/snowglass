@@ -5,6 +5,7 @@
 """本机编辑器服务：静态页面＋一级切片任务；只绑定 IPv4/IPv6 回环。"""
 import argparse
 import functools
+import hashlib
 import ipaddress
 import json
 import os
@@ -534,6 +535,8 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json({'error': str(e)}, 404)
         except (ValueError, KeyError) as e:
             self.send_json({'error': str(e)}, 400)
+        except RuntimeError as e:
+            self.send_json({'error': str(e)}, 409)
 
     def do_POST(self):
         if not self.allowed(write=True):
@@ -593,13 +596,17 @@ class Handler(SimpleHTTPRequestHandler):
             elif path == '/api/models/fetch':
                 self.send_json(self.downloads.start(request.get('repo'), request.get('file')), 202)
             elif path == '/api/slice2/write':
-                if self.state.project is None:
-                    raise RuntimeError('没有打开的工程，无法写入二级块云')
-                topo_path = self.state.project.dir / 'topology.json'
-                if not topo_path.is_file():
-                    raise RuntimeError('当前工程还没有拓扑，不能二级切片')
-                topo = json.loads(topo_path.read_text(encoding='utf-8'))
-                self.send_json(s2s.write_block(self.state.project.dir, topo, request))
+                with self.state.lock:
+                    project = self.state.project
+                    if project is None:
+                        raise RuntimeError('没有打开的工程，无法写入二级块云')
+                    topo_path = project.dir / 'topology.json'
+                    if not topo_path.is_file():
+                        raise RuntimeError('当前工程还没有拓扑，不能二级切片')
+                    raw_topo = topo_path.read_bytes()
+                    topo = json.loads(raw_topo.decode('utf-8'))
+                    written = s2s.write_block(project.dir, topo, request, hashlib.sha256(raw_topo).hexdigest())
+                self.send_json(written)
             elif path == '/api/slice1/plan':
                 if self.state.project is None or slice1.d.TOPO is None:
                     raise RuntimeError('当前工程还没有拓扑（或未打开工程），不能切片')

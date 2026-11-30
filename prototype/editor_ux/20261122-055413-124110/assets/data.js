@@ -16,6 +16,21 @@
   }
   function position(piece,i){const d=piece.grid,r=piece.region,x=Math.floor(i/(d[1]*d[2])),y=Math.floor(i/d[2])%d[1],z=i%d[2];
     return [x,y,z].map((v,a)=>r.min[a]+(v+.5)*r.size[a]/d[a]);}
+  // cell 实体尺寸和中心排布是两件事；统计网格不参与尺寸设置。
+  function cellGeometry(id,model){
+    const T=THREE,world=model.world(id),rotation=new T.Quaternion();world.decompose(new T.Vector3(),rotation,new T.Vector3());rotation.normalize();
+    const scale=['snowScaleX','snowScaleY','snowScaleZ'].map(key=>model.resolve(id,key).value),angles=['snowRotX','snowRotY','snowRotZ'].map(key=>model.resolve(id,key).value);
+    const pose=new T.Matrix4().makeRotationFromEuler(new T.Euler(...angles,'XYZ')).multiply(new T.Matrix4().makeScale(...scale));
+    const centers=world.clone().multiply(pose),size=model.cellSize(id);
+    return {centers,rotation,size,description:{size_abc_mm:size.slice(),orientation_xyzw:rotation.toArray(),centers_matrix_mm:centers.toArray(),
+      coordinateSystem:UXCoordinates.SYSTEM,localGeometryBasis:UXCoordinates.GEOMETRY,center_order:'x-major-y-middle-z-fast',size_basis:'cell-local-xyz'}};
+  }
+  function subcellPosition(piece,cellIndex,subcellIndex,ijk,geometry){
+    if(!Array.isArray(ijk)||ijk.length!==3||ijk.some(v=>!Number.isInteger(v)||v<1)||!Number.isInteger(subcellIndex)||subcellIndex<0||subcellIndex>=ijk[0]*ijk[1]*ijk[2])throw Error('subcell 索引或 i/j/k 无效');
+    const local=[Math.floor(subcellIndex/(ijk[1]*ijk[2])),Math.floor(subcellIndex/ijk[2])%ijk[1],subcellIndex%ijk[2]];
+    const offset=new THREE.Vector3(...local.map((v,axis)=>((v+.5)/ijk[axis]-.5)*geometry.size[axis])).applyQuaternion(geometry.rotation);
+    return new THREE.Vector3(...position(piece,cellIndex)).applyMatrix4(geometry.centers).add(offset).toArray();
+  }
   class Data {
     constructor(manifest){this.manifest=manifest;this.groups=new Map(manifest.blocks.map(b=>[b.id,b]));this.tensors=new Map();this.providers=new Map();this.cache=new Map();this.combined=new Map();this.luts=new Map();this.evaluated=new Map();this.pendingFiles=new Map();this.reader=null;manifest.tensors.forEach(t=>this.register({...t,source_run:manifest.source_run}));}
     compatibility(index){return JSON.stringify([index.grid||[16,16,32],index.sourceConvention||'hf']);}
@@ -114,7 +129,8 @@
       for(const id of model.leaves(ids).filter(id=>model.nodes.get(id).type==='block')){
         const group=this.groups.get(id);if(group&&group.tensors.some(ref=>!this.sources(ref,id,model)?.matched))throw Error(id+'：选定约定／网格尚未生成，不保存旧数据冒充当前设置。');
         const r=await this.evaluate(id,model);
-        results.push({id,status:r.status,include_in_work:model.resolve(id,'include').value,matrix_mm:model.world(id).toArray(),snow_size_mm:model.resolve(id,'snowSize').value,
+        results.push({id,status:r.status,include_in_work:model.resolve(id,'include').value,matrix_mm:model.world(id).toArray(),
+          cell_geometry:cellGeometry(id,model).description,subcell_counts_ijk:model.subcellCounts(id),
           statistics_source:this.groups.get(id)?.slice_signature||this.manifest.source_run,settings:r.settings||null,
           pieces:r.pieces.map(p=>({tensor:p.key,name:p.name,channel:p.used,grid:p.grid,region:p.region,gray:Array.from(p.gray),mask:Array.from(p.mask),
             counts:p.counts,window:p.window,reference_white:p.reference,data_sha256:p.data_sha256,source_convention:p.source_convention,source_run:p.source_run}))});
@@ -128,5 +144,5 @@
         disclaimer:'这是统计与灰度映射记录，不是已核实的厂家加工文件；未计算块没有补模拟数据。',results};
     }
   }
-  window.UXData={Data,position,region};
+  window.UXData={Data,position,region,cellGeometry,subcellPosition};
 })();
