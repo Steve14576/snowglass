@@ -46,7 +46,7 @@
 <aside id="sidebar" aria-label="对象与属性">
   <section class="model-card" id="model-card" aria-label="当前模型"></section>
   <section class="tree-panel">
-    <div class="panel-heading"><h2>归属树</h2>
+    <div class="panel-heading"><h2>文件树</h2>
       <div class="mini-actions"><button id="new-box">＋长方体</button><button id="new-cylinder">＋圆柱</button></div>
     </div>
     <div class="tree-tools">
@@ -59,8 +59,8 @@
       <div class="batch-row"><label>层号 <input id="layer-number" type="number" min="0" max="31" value="16"></label><button id="select-layer">选该层</button></div>
       <div class="batch-row"><select id="slot" aria-label="按功能列选择"><option value="mixer">序列混合</option><option value="ffn">FFN</option><option value="norm1">Norm 1</option><option value="norm2">Norm 2</option><option value="vision">视觉塔</option></select><button id="select-column">选该列</button></div>
     </details>
-    <input id="tree-search" type="search" placeholder="查找对象、层号、张量" aria-label="查找对象">
-    <div id="tree" role="tree" aria-label="模型归属树"></div>
+    <input id="tree-search" type="search" placeholder="查找组、文本标签、对象、层号、张量" aria-label="查找文件树">
+    <div id="tree" role="tree" aria-label="工程文件树"></div>
     <div class="tree-actions">
       <button id="group">打组</button>
       <button id="ungroup">解组</button>
@@ -68,12 +68,7 @@
       <button id="remove">删除</button>
     </div>
   </section>
-  <section class="group-tree-panel" aria-label="组树">
-    <div class="panel-heading"><h2>组树</h2><span class="tree-hint">同一对象 · 同一状态</span></div>
-    <input id="group-tree-search" type="search" placeholder="查找操作组、标签组或成员" aria-label="查找组和成员">
-    <div id="group-tree" role="tree" aria-label="操作组与标签组树"></div>
-  </section>
-  <div id="tree-splitter" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="调整归属树与属性高度"></div>
+  <div id="tree-splitter" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="调整文件树与属性高度"></div>
   <section class="property-panel">
     <div class="panel-heading"><h2 id="property-title">对象属性</h2><span id="property-kind"></span></div>
     <div id="property-summary"></div>

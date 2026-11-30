@@ -54,16 +54,16 @@
   try{
     await refreshProject();
     const [topo,manifest,provenance]=await Promise.all([json((project.files||{}).topology||'data/topology.json'),json((project.files||{}).manifest||'data/manifest.json'),json((project.files||{}).provenance||'provenance.json')]);await libraries();
-    const model=new UXModel.Model(topo,provenance),data=new UXData.Data(manifest);let selected=['L16.down'],preview=['L16.down'],results=[],serial=0,saveTimer,inspector,tree,groupTree,scene,dataTimer=null,structPending=false,viewMode='prepare',previewLoading=false,previewResults=[],slicing=null,bootDoc=null;
+    const model=new UXModel.Model(topo,provenance),data=new UXData.Data(manifest);let selected=['L16.down'],preview=['L16.down'],results=[],serial=0,saveTimer,inspector,tree,scene,dataTimer=null,structPending=false,viewMode='prepare',previewLoading=false,previewResults=[],slicing=null,bootDoc=null;
     // 工程里存着排布、覆盖与视图；打开工程时先恢复它，而不是只加载拓扑。
     const savedDoc=project.open&&project.document&&Array.isArray(project.document.nodes)&&project.document.nodes.length?project.document:null;
     if(savedDoc)model.load(UXCoordinates.prepare(savedDoc));
     const previewLoad={loading:false,done:0,total:0,budget:false,failures:[]};
     const observed=()=>selected.length===1&&selected[0]==='global'?preview:selected;
-    const snapshot=()=>({...model.snapshot(),slice:slicing?.snapshot(),view:{selected:selected.slice(),preview:preview.slice(),isolate:scene.isolate,outline:scene.showOutline,exposure:scene.exposure,camera:scene.camera.position.toArray(),target:scene.orbit.target.toArray(),open:[...tree.open],groupOpen:[...groupTree.open]}});
+    const snapshot=()=>({...model.snapshot(),slice:slicing?.snapshot(),view:{selected:selected.slice(),preview:preview.slice(),isolate:scene.isolate,outline:scene.showOutline,exposure:scene.exposure,camera:scene.camera.position.toArray(),target:scene.orbit.target.toArray(),open:[...tree.open],groupOpen:[...tree.groupOpen],treeSections:[...tree.sections]}});
     const safe=fn=>{try{return fn();}catch(e){message(e.message);}};
     function saveView(){markDirty();clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{localStorage.setItem(storageKey,JSON.stringify(snapshot()));}catch(e){message('自动保存失败，请保存工程文件');}},400);}
-    function restoreTrees(doc){if(Array.isArray(doc?.view?.open))tree.open=new Set(doc.view.open);groupTree.open=new Set(doc?.view?.groupOpen||[]);}
+    function restoreTrees(doc){if(Array.isArray(doc?.view?.open))tree.open=new Set(doc.view.open);tree.groupOpen=new Set(doc?.view?.groupOpen||[]);tree.sections=new Set(doc?.view?.treeSections||['groups','labels','ownership']);tree.reveal=false;tree.activeKey=null;tree.anchor=null;tree.anchorKey=null;}
     // 模型卡：结构（拓扑）与数据（雪花缓存）分开说，避免"有排布没数据"被误认为矛盾。
     function renderModelCard(){
       const el=$('model-card');if(!el)return;
@@ -152,7 +152,7 @@
         clearTimeout(dataTimer);dataTimer=setTimeout(()=>refreshData(),viewMode==='preview'?260:50);
         return;
       }
-      {const curveState=inspector.curveUI?{index:inspector.curveUI.index,handles:inspector.curveUI.handles}:null;inspector.ids=selected;inspector.render();if(curveState&&inspector.curveUI){Object.assign(inspector.curveUI,curveState);inspector.curveUI.redraw();}tree.selected=selected;tree.render();groupTree.selected=selected;groupTree.render();
+      {const curveState=inspector.curveUI?{index:inspector.curveUI.index,handles:inspector.curveUI.handles}:null;inspector.ids=selected;inspector.render();if(curveState&&inspector.curveUI){Object.assign(inspector.curveUI,curveState);inspector.curveUI.redraw();}tree.selected=selected;tree.render();
         clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{localStorage.setItem(storageKey,JSON.stringify(snapshot()));}catch(e){message('自动保存失败，请保存工程文件');}},400);}
       scene.structure();refreshData();renderReport();$('undo').disabled=!model.history.length;$('redo').disabled=!model.future.length;
     }
@@ -227,15 +227,15 @@
     }
     function select(ids,mode='replace',sourceTree=tree){
       ids=ids.filter(id=>model.nodes.has(id));const before=selected.join('\n');
-      if(mode==='toggle'){const set=new Set(selected);ids.forEach(id=>set.has(id)?set.delete(id):set.add(id));selected=[...set];if(ids.length)sourceTree.anchor=ids[ids.length-1];}
-      else if(mode==='range'){const last=ids[ids.length-1],scope=sourceTree.rangeTo(last);selected=scope.filter(id=>model.nodes.has(id));sourceTree.anchor=sourceTree.anchor||last;}
-      else{selected=ids;sourceTree.anchor=ids[ids.length-1]||null;}
+      if(mode==='toggle'){const set=new Set(selected);ids.forEach(id=>set.has(id)?set.delete(id):set.add(id));selected=[...set];if(ids.length)sourceTree.setAnchor(ids[ids.length-1]);}
+      else if(mode==='range'){const last=ids[ids.length-1],scope=sourceTree.rangeTo(last);selected=scope.filter(id=>model.nodes.has(id));if(!sourceTree.anchor)sourceTree.setAnchor(last);}
+      else{selected=ids;sourceTree.setAnchor(ids[ids.length-1]);}
       if(scene&&before!==selected.join('\n'))scene.selectionCenter='group';
       renderIdentity();
       if(selected.length===1&&selected[0]==='global'){
         if(!model.leaves(preview).some(id=>model.nodes.get(id).type==='block'))preview=[...model.nodes.values()].filter(n=>n.type==='block'&&data.groups.has(n.id)).slice(0,1).map(n=>n.id);
       }else preview=selected.slice();
-      tree.selection(selected);groupTree.selection(selected);inspector.selection(selected);scene.observation=observed();scene.select(selected);scene.structure();refreshData();renderReport();
+      tree.selection(selected);inspector.selection(selected);scene.observation=observed();scene.select(selected);scene.structure();refreshData();renderReport();
     }
     async function reparent(ids,parent){
       try{ids=model.roots(ids);const changes=ids.flatMap(id=>model.changes(id,parent).map(k=>model.nodes.get(id).name+'：'+k+' 将按新上级继承'));
@@ -246,8 +246,7 @@
     function hover(id,event){const card=$('hover-card');if(!id){card.hidden=true;return;}const n=model.nodes.get(id),source=topo.blocks.find(b=>b.id===n.sourceId);card.textContent=n.name+' · '+n.id+'\n'+(source?.tensors||[]).map(t=>t.gguf+' '+t.shape.join('×')).join('\n');
       const r=$('view').getBoundingClientRect();card.style.left=Math.max(8,Math.min(event.clientX-r.left+15,r.width-370))+'px';card.style.top=Math.max(8,Math.min(event.clientY-r.top+15,r.height-100))+'px';card.hidden=false;}
     tree=new UXTree(model,data,select,reparent,{onChange:saveView});
-    groupTree=new UXTree(model,data,select,reparent,{view:'groups',element:'group-tree',search:'group-tree-search',onChange:saveView});
-    inspector=new UXInspector(model,message,{select:ids=>{tree.reveal=true;groupTree.reveal=true;select(ids);},transformCenter:value=>{scene.selectionCenter=value;inspector.render();},selectionCenter:()=>scene?.selectionCenter||'group',confirm:confirmAction,message,saveAnnotations});
+    inspector=new UXInspector(model,message,{select:ids=>{tree.reveal=true;select(ids);},transformCenter:value=>{scene.selectionCenter=value;inspector.render();},selectionCenter:()=>scene?.selectionCenter||'group',confirm:confirmAction,message,saveAnnotations});
     scene=new UXScene($('view'),model,(ids,mode)=>{tree.reveal=true;select(ids,mode);},hover,()=>inspector.updateTransform());
     scene.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));scene.pixelLayers=new UXPixelLayers(scene);scene.progressive=new UXProgressiveSnow(scene,()=>renderViewState());scene.resize();
     $('preview-detail').onchange=()=>{scene.progressive.setMode($('preview-detail').value);renderViewState();};
@@ -255,7 +254,7 @@
     async function group(){try{const ids=model.roots(selected),parents=ids.map(id=>model.ancestors(id));if(!ids.length)throw Error('先多选或框选对象');
       const parent=parents[0].find(p=>parents.every(a=>a.includes(p))),changes=ids.flatMap(id=>model.changes(id,parent));
       if(changes.length&&!await confirmAction('打组将改变部分继承参数','成员移动到共同上级下的新组，以下参数的继承来源将变化：\n'+[...new Set(changes)].join('、')+'\n世界变换保留；不会复制整套参数。'))return;
-      const id=model.group(ids);groupTree.open.add(id);groupTree.reveal=true;select([id]);groupTree.render();message('组已显示在下方组树；成员仍可在归属树查看，状态只有一份');}catch(e){message(e.message);}}
+      const id=model.group(ids);tree.groupOpen.add(id);tree.reveal=true;select([id]);message('组已显示在文件树的组树分支；成员仍可在归属树查看，状态只有一份');}catch(e){message(e.message);}}
     async function ungroup(keep){const id=selected.length===1?selected[0]:null,g=model.nodes.get(id);if(!['group','labelGroup'].includes(g?.type)){message('先选一个操作组或标签组');return;}
       const children=model.children(id).map(n=>n.id),keys=Object.keys(g.overrides);
       if(keys.length&&!await confirmAction(keep?'解组并保留组局部设置':'解组后继续继承',keep?'仅将组实际覆盖的适用项下放为成员本地值，不盖过成员已有覆盖：\n'+keys.join('、'):'组的这些局部覆盖随组撤销，成员未覆盖项改为继承上级：\n'+keys.join('、')))return;
@@ -416,19 +415,19 @@
     const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
     const dragResize=(handle,onMove,axis)=>{
       handle.addEventListener('pointerdown',e=>{e.preventDefault();handle.setPointerCapture(e.pointerId);handle.dataset.drag='1';handle.dataset.start=String(axis==='x'?e.clientX:e.clientY);
-        handle.dataset.base=axis==='x'?String(parseFloat(getComputedStyle(root).getPropertyValue('--sidebar-width'))||380):String(parseFloat(getComputedStyle(root).getPropertyValue('--tree-height'))||290);});
+        handle.dataset.base=axis==='x'?String(parseFloat(getComputedStyle(root).getPropertyValue('--sidebar-width'))||380):String(document.querySelector('.tree-panel').clientHeight);});
       handle.addEventListener('pointermove',e=>{if(handle.dataset.drag!=='1')return;onMove(Number(handle.dataset.base),axis==='x'?e.clientX:e.clientY,Number(handle.dataset.start));});
       const stop=()=>{handle.dataset.drag='0';};handle.addEventListener('pointerup',stop);handle.addEventListener('pointercancel',stop);
       handle.addEventListener('keydown',e=>{const sign=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0;if(!sign)return;e.preventDefault();
         if(axis==='x'){const base=parseFloat(getComputedStyle(root).getPropertyValue('--sidebar-width'))||380;root.style.setProperty('--sidebar-width',clamp(base+sign*20,200,innerWidth-300)+'px');}
-        else{const base=document.querySelector('.tree-panel').clientHeight;root.style.setProperty('--tree-height',clamp(base+sign*20,120,Math.max(120,$('sidebar').clientHeight-$('model-card').clientHeight-document.querySelector('.group-tree-panel').clientHeight-185))+'px');}
+        else{const base=document.querySelector('.tree-panel').clientHeight;root.style.setProperty('--tree-height',clamp(base+sign*20,180,Math.max(180,$('sidebar').clientHeight-$('model-card').clientHeight-185))+'px');}
         scene.resize();});
     };
     dragResize(resizer,(base,now,start)=>{
       root.style.setProperty('--sidebar-width',clamp(base+(now-start),200,innerWidth-300)+'px');scene.resize();
     },'x');
     dragResize(treeSplit,(base,now,start)=>{
-      root.style.setProperty('--tree-height',clamp(base+(now-start),120,Math.max(120,$('sidebar').clientHeight-$('model-card').clientHeight-document.querySelector('.group-tree-panel').clientHeight-185))+'px');
+      root.style.setProperty('--tree-height',clamp(base+(now-start),180,Math.max(180,$('sidebar').clientHeight-$('model-card').clientHeight-185))+'px');
     },'y');
     document.addEventListener('keydown',e=>{
       const typing=!!(e.target instanceof Element&&e.target.closest('input,select,textarea'));
@@ -449,13 +448,13 @@
     });
     try{const stored=localStorage.getItem(storageKey)||localStorage.getItem(legacyStorageKey);if(stored){const doc=UXCoordinates.prepare(JSON.parse(stored));bootDoc=doc;model.validate(doc);model.restore(doc);selected=(doc.view?.selected||selected).filter(id=>model.nodes.has(id));preview=(doc.view?.preview||preview).filter(id=>model.nodes.has(id));scene.isolate=doc.view?.isolate??false;scene.exposure=doc.view?.exposure??1;scene.showOutline=doc.view?.outline??true;{const ob=document.getElementById('outline-toggle');if(ob){ob.classList.toggle('active',scene.showOutline);ob.setAttribute('aria-pressed',String(scene.showOutline));}}$('exposure').value=scene.exposure;$('exposure-out').textContent=scene.exposure.toFixed(2);const iso=$('isolate-view');iso.classList.toggle('active',scene.isolate);iso.setAttribute('aria-checked',String(scene.isolate));}}catch(e){message('自动保存不兼容，保留文件并用新工程启动：'+e.message);}
     slicing=new UXSlicing(model,data,{selected:()=>selected,view:()=>viewMode,message,confirm:confirmAction,progress:showProgress,hideProgress,
-      dataChanged:async(autoPreview)=>{++serial;scene.progressive.clear();inspector.render();tree.render();groupTree.render();renderIdentity();renderModelCard();
+      dataChanged:async(autoPreview)=>{++serial;scene.progressive.clear();inspector.render();tree.render();renderIdentity();renderModelCard();
         clearTimeout(saveTimer);saveTimer=setTimeout(()=>localStorage.setItem(storageKey,JSON.stringify(snapshot())),400);
         if(!autoPreview)await refreshData();},preview:async()=>{await enterPreview();},
       // 切片完成后把结果写进工程目录；不写就会刷新即丢（之前就是这个坑）。
       persist:async id=>{if(!project.open)return null;const result=await projectApi('/api/project/ingest',{job:id});
         message(`切片结果已写入工程：${result.tensors} 张量 / ${result.blocks} 块`);return result;}});
-    window.uxEditor={model,data,scene,tree,groupTree,inspector,slicing,select,get selected(){return selected;},get results(){return results;},get viewMode(){return viewMode;},get previewStatus(){return {...scene.progressive.status(),load:{...previewLoad}};},refreshData,refresh,group,ungroup,reparent,getProject:snapshot,renderIdentity,
+    window.uxEditor={model,data,scene,tree,inspector,slicing,select,get selected(){return selected;},get results(){return results;},get viewMode(){return viewMode;},get previewStatus(){return {...scene.progressive.status(),load:{...previewLoad}};},refreshData,refresh,group,ungroup,reparent,getProject:snapshot,renderIdentity,
       loadProject:async doc=>{doc=UXCoordinates.prepare(doc);model.load(doc);await slicing.restore(doc);restoreCamera(doc);restoreTrees(doc);select(['work']);},mapping:ids=>data.mapping(ids.length===1&&ids[0]==='global'?['work']:ids,model),saveAnnotations,storageKey};
     const restored=savedDoc||bootDoc;
 await slicing.initialize(restored);

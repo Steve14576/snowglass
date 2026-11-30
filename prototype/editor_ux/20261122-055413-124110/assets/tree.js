@@ -2,37 +2,51 @@
 (() => {
   'use strict';
   class Tree {
-    constructor(model,data,select,reparent,options={}){this.model=model;this.data=data;this.select=select;this.reparent=reparent;this.view=options.view||'ownership';this.onChange=options.onChange||(()=>{});this.open=new Set();this.selected=[];this.flat=[];this.anchor=null;this.reveal=false;
-      this.element=document.getElementById(options.element||'tree');this.search=document.getElementById(options.search||'tree-search');this.search.oninput=()=>this.render();}
-    // 两个视图只引用节点 id；操作父级仍由 Model 管理，不能为显示而复制或迁移节点。
+    constructor(model,data,select,reparent,options={}){this.model=model;this.data=data;this.select=select;this.reparent=reparent;this.onChange=options.onChange||(()=>{});this.open=new Set(['project']);this.groupOpen=new Set();this.sections=new Set(['groups','labels','ownership']);this.selected=[];this.flat=[];this.anchor=null;this.anchorKey=null;this.activeKey=null;this.reveal=false;
+      this.element=document.getElementById(options.element||'tree');this.search=document.getElementById(options.search||'tree-search');this.search.oninput=()=>this.render();this.rebuild();}
+    // 并列子树只引用节点 id；操作父级仍由 Model 管理，不能为显示而复制或迁移节点。
     rebuild(){
       const M=this.model,isGroup=n=>['group','labelGroup'].includes(n?.type),sources=new Map([...M.topo.blocks,...(M.topo.geometry_only||[])].map(b=>[b.id,b]));
       this.parents=new Map();this.childIds=new Map();this.rootIds=[];
-      if(this.view==='groups'){
-        const roots=[...M.nodes.values()].filter(n=>isGroup(n)&&!M.ancestors(n.id).some(id=>isGroup(M.nodes.get(id))));
-        const add=(id,parent)=>{this.parents.set(id,parent);M.children(id).forEach(n=>add(n.id,id));};
-        roots.forEach(n=>add(n.id,null));
-      }else{
-        for(const n of M.nodes.values()){
-          if(isGroup(n))continue;
-          let parent=n.parent;
-          if(n.type==='block'){
-            const b=sources.get(n.sourceId),vision=n.id.startsWith('V');
-            parent=vision?(Number.isInteger(b?.vlayer)?'vlayer-'+b.vlayer:'vision'):(Number.isInteger(b?.layer)?'layer-'+b.layer:'text');
-          }else if(n.type==='layer')parent=n.id.startsWith('vlayer-')?'vision':'text';
-          else if(n.type==='label')parent='annotations';
-          else while(isGroup(M.nodes.get(parent)))parent=M.nodes.get(parent).parent;
-          this.parents.set(n.id,parent);
-        }
+      for(const n of M.nodes.values()){
+        if(isGroup(n)||['annotationRoot','label'].includes(n.type))continue;
+        let parent=n.parent;
+        if(n.type==='block'){
+          const b=sources.get(n.sourceId),vision=n.id.startsWith('V');
+          parent=vision?(Number.isInteger(b?.vlayer)?'vlayer-'+b.vlayer:'vision'):(Number.isInteger(b?.layer)?'layer-'+b.layer:'text');
+        }else if(n.type==='layer')parent=n.id.startsWith('vlayer-')?'vision':'text';
+        else while(isGroup(M.nodes.get(parent)))parent=M.nodes.get(parent).parent;
+        this.parents.set(n.id,parent);
       }
       for(const [id,parent] of this.parents){
         if(parent===null||!this.parents.has(parent)){this.rootIds.push(id);continue;}
         if(!this.childIds.has(parent))this.childIds.set(parent,[]);this.childIds.get(parent).push(id);
       }
+      // 显示条目与模型节点分开：同一 id 可出现在不同子树，模型及操作父级仍只有一份。
+      this.entries=new Map();this.entryChildren=new Map();
+      const put=(n,view,parent,section=false,virtual=false)=>{const key=view+':'+n.id;
+        this.entries.set(key,{key,id:n.id,n,view,parent,section,virtual});
+        if(parent){if(!this.entryChildren.has(parent))this.entryChildren.set(parent,[]);this.entryChildren.get(parent).push(key);}return key;};
+      const visit=(id,view,parent,children)=>{const n=M.nodes.get(id);if(!n)return;const key=put(n,view,parent);children(id).forEach(child=>visit(child,view,key,children));};
+      const project=put(M.nodes.get('project'),'main',null);put(M.nodes.get('global'),'main',project);
+      const groups=put({id:'$groups',name:'组树',type:'section',overrides:{}},'groups',project,true,true);
+      const labels=put({...M.nodes.get('annotations'),name:'文本标签树'},'labels',project,true);
+      const ownership=put({id:'$ownership',name:'归属树',type:'section',overrides:{}},'ownership',project,true,true);
+      const actual=id=>M.children(id).map(n=>n.id);
+      [...M.nodes.values()].filter(n=>n.type==='group'&&!M.ancestors(n.id).some(id=>isGroup(M.nodes.get(id)))).forEach(n=>visit(n.id,'groups',groups,actual));
+      actual('annotations').forEach(id=>visit(id,'labels',labels,actual));
+      const source=id=>this.childIds.get(id)||[];
+      [...source('project'),...this.rootIds.filter(id=>id!=='project')].filter(id=>id!=='global').forEach(id=>visit(id,'ownership',ownership,source));
     }
     ancestors(id){const out=[];let p=this.parents?.get(id);while(p){out.push(p);p=this.parents.get(p);}return out;}
-    selectionTargets(ids){
-      if(this.view!=='ownership')return ids;
+    entryAncestors(key){const out=[];let parent=this.entries.get(key)?.parent;while(parent){out.push(parent);parent=this.entries.get(parent)?.parent;}return out;}
+    openState(entry){return entry.section?this.sections:entry.view==='groups'?this.groupOpen:this.open;}
+    openId(entry){return entry.section?entry.view:entry.id;}
+    expand(key){const entry=this.entries.get(key);if(entry)this.openState(entry).add(this.openId(entry));}
+    toggle(key){const entry=this.entries.get(key),state=this.openState(entry),id=this.openId(entry);state.has(id)?state.delete(id):state.add(id);this.render();this.onChange();}
+    setAnchor(id){this.anchor=id||null;if(!id){this.anchorKey=null;return;}const active=this.entries.get(this.activeKey);this.anchorKey=active&&active.id===id?active.key:[...this.entries.values()].find(e=>e.id===id&&e.view===active?.view)?.key||[...this.entries.values()].find(e=>e.id===id)?.key||null;}
+    selectionTargets(ids,view='ownership'){
+      if(view!=='ownership')return ids;
       const M=this.model,leaves=id=>['block','ghost','label'].includes(M.nodes.get(id)?.type)?[id]:(this.childIds.get(id)||[]).flatMap(leaves);
       return [...new Set(ids.flatMap(id=>{
         if(!['root','tower','layer'].includes(M.nodes.get(id)?.type))return [id];
@@ -43,34 +57,35 @@
     }
     render(){
       const M=this.model,query=this.search.value.trim().toLowerCase(),shown=new Set();this.rebuild();
-      if(query)for(const id of this.parents.keys()){const n=M.nodes.get(id),source=M.topo.blocks.find(b=>b.id===n.sourceId);if((n.id+' '+n.name+' '+JSON.stringify(source?.tensors||[])+' '+(n.data?.members||[]).join(' ')).toLowerCase().includes(query)){shown.add(n.id);this.ancestors(n.id).forEach(id=>shown.add(id));}}
-      const scroll=this.element.scrollTop;this.element.textContent='';this.flat=[];
-      const append=(id,depth)=>{
-        if(query&&!shown.has(id))return;const n=M.nodes.get(id),children=(this.childIds.get(id)||[]).map(id=>M.nodes.get(id)),row=document.createElement('div');
-        this.flat.push(id);
-        row.className='tree-row'+(this.selected.includes(id)?' selected':'');row.dataset.id=id;row.setAttribute('role','treeitem');row.setAttribute('aria-selected',String(this.selected.includes(id)));row.setAttribute('aria-level',String(depth+1));row.tabIndex=this.selected.includes(id)?0:-1;row.style.paddingLeft=depth*13+'px';
-        const expanded=query||this.open.has(id);if(children.length)row.setAttribute('aria-expanded',String(!!expanded));
-        const disclose=document.createElement('button');disclose.className='disclose';disclose.textContent=children.length?(expanded?'▾':'▸'):'';disclose.tabIndex=-1;disclose.setAttribute('aria-label','展开／折叠 '+n.name);
-        disclose.onclick=e=>{e.stopPropagation();if(this.open.has(id))this.open.delete(id);else this.open.add(id);this.render();this.onChange();};row.append(disclose);
+      if(query)for(const [key,{n}] of this.entries){const source=M.topo.blocks.find(b=>b.id===n.sourceId);if((n.id+' '+n.name+' '+JSON.stringify(source?.tensors||[])+' '+(n.data?.members||[]).join(' ')).toLowerCase().includes(query)){shown.add(key);this.entryAncestors(key).forEach(key=>shown.add(key));}}
+      const scroll=this.element.scrollTop,focused=document.activeElement?.closest('.tree-row')?.dataset.key;this.element.textContent='';this.flat=[];this.rowKeys=[];
+      const append=(key,depth)=>{
+        if(query&&!shown.has(key))return;const entry=this.entries.get(key),{id,n,view,virtual}=entry,children=this.entryChildren.get(key)||[],row=document.createElement('div');
+        if(!virtual)this.flat.push(id);this.rowKeys.push(key);
+        row.className='tree-row'+(entry.section?' tree-section':'')+(this.selected.includes(id)?' selected':'');if(!virtual)row.dataset.id=id;row.dataset.key=key;row.dataset.view=view;if(entry.section)row.dataset.section=view;row.setAttribute('role','treeitem');if(!virtual)row.setAttribute('aria-selected',String(this.selected.includes(id)));row.setAttribute('aria-level',String(depth+1));row.tabIndex=this.selected.includes(id)||id==='project'?0:-1;row.style.paddingLeft=depth*13+'px';
+        const expanded=query||this.openState(entry).has(this.openId(entry));if(children.length||entry.section)row.setAttribute('aria-expanded',String(!!expanded));
+        const disclose=document.createElement('button');disclose.className='disclose';disclose.textContent=children.length||entry.section?(expanded?'▾':'▸'):'';disclose.tabIndex=-1;disclose.setAttribute('aria-label','展开／折叠 '+n.name);
+        disclose.onclick=e=>{e.stopPropagation();this.toggle(key);};row.append(disclose);
         const state=document.createElement('span');state.className='tree-state'+(n.type==='block'&&this.data.groups.has(n.sourceId)?' real':'');state.title=n.type==='block'?(this.data.groups.has(n.sourceId)?'已有真实统计缓存':'未计算／权重未收录'):n.type;row.append(state);
         const name=document.createElement('span');name.className='tree-name';name.textContent=n.name;name.title=n.id;row.append(name);
         if(['global','group','ghost','annotationRoot','labelGroup','label'].includes(n.type)){const tag=document.createElement('span');tag.className='tree-kind';tag.textContent={global:'全局',group:'组',ghost:'毛坯',annotationRoot:'标注',labelGroup:'标签组',label:'字'}[n.type];row.append(tag);}
         const count=Object.keys(n.overrides).length;if(count||M.primaryGhost===id){const tag=document.createElement('span');tag.className='tree-badge';tag.textContent=M.primaryGhost===id?'主参照':count+'项覆盖';row.append(tag);}
-        row.onclick=e=>{e.stopPropagation();this.reveal=true;const mode=e.ctrlKey||e.metaKey?'toggle':e.shiftKey?'range':'replace';this.select(mode==='range'?[id]:this.selectionTargets([id]),mode,this);};row.ondblclick=()=>{this.open.has(id)?this.open.delete(id):this.open.add(id);this.render();this.onChange();};
-        row.draggable=!['project','global','work','text','vision','refs','annotations'].includes(id);
-        row.ondragstart=e=>{e.dataTransfer.setData('text/plain',JSON.stringify(M.roots(this.selectionTargets(this.selected.includes(id)?this.selected:[id]))));e.dataTransfer.effectAllowed='move';};
+        const choose=e=>{e.stopPropagation();if(virtual){this.toggle(key);return;}this.activeKey=key;this.reveal=true;const mode=e.ctrlKey||e.metaKey?'toggle':e.shiftKey?'range':'replace';this.select(mode==='range'?[id]:this.selectionTargets([id],view),mode,this);};row.onclick=choose;row.ondblclick=()=>{if(!virtual)this.toggle(key);};
+        row.draggable=!virtual&&!['project','global','work','text','vision','refs','annotations'].includes(id);
+        row.ondragstart=e=>{e.dataTransfer.setData('text/plain',JSON.stringify(M.roots(this.selectionTargets(this.selected.includes(id)?this.selected:[id],view))));e.dataTransfer.effectAllowed='move';};
         row.ondragover=e=>{if(['root','tower','layer','group','reference','annotationRoot','labelGroup'].includes(n.type)){e.preventDefault();row.classList.add('dragover');}};
-        row.ondragleave=()=>row.classList.remove('dragover');row.ondrop=e=>{e.preventDefault();row.classList.remove('dragover');try{this.reparent(JSON.parse(e.dataTransfer.getData('text/plain')),id);}catch(error){document.getElementById('status').textContent=error.message;}};
+        row.ondragleave=()=>row.classList.remove('dragover');row.ondrop=e=>{e.preventDefault();row.classList.remove('dragover');if(virtual)return;try{this.reparent(JSON.parse(e.dataTransfer.getData('text/plain')),id);}catch(error){document.getElementById('status').textContent=error.message;}};
         row.onkeydown=e=>{const rows=[...this.element.querySelectorAll('.tree-row')],i=rows.indexOf(row);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();rows[Math.max(0,Math.min(rows.length-1,i+(e.key==='ArrowDown'?1:-1)))].focus();}
-          if(e.key==='Enter'||e.key===' '){e.preventDefault();this.select(e.shiftKey?[id]:this.selectionTargets([id]),e.shiftKey?'range':(e.ctrlKey||e.metaKey)?'toggle':'replace',this);}if(e.key==='ArrowRight'){this.open.add(id);this.render();this.onChange();}if(e.key==='ArrowLeft'){this.open.delete(id);this.render();this.onChange();}};
-        this.element.append(row);if(children.length&&expanded)children.forEach(c=>append(c.id,depth+1));
-      };this.rootIds.forEach(id=>append(id,0));
-      if(!this.flat.length){const note=document.createElement('p');note.className='tree-empty';note.textContent=query?'没有匹配对象':'还没有组；在归属树或视口多选后打组。';this.element.append(note);}
-      this.element.scrollTop=scroll;
+          if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(e);}if(e.key==='ArrowRight'){e.preventDefault();this.expand(key);this.render();this.onChange();}if(e.key==='ArrowLeft'){e.preventDefault();this.openState(entry).delete(this.openId(entry));this.render();this.onChange();}};
+        this.element.append(row);if(children.length&&expanded)children.forEach(child=>append(child,depth+1));
+      };append('main:project',0);
+      if(!this.rowKeys.length){const note=document.createElement('p');note.className='tree-empty';note.textContent='没有匹配对象';this.element.append(note);}
+      this.element.scrollTop=scroll;if(focused)this.element.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus({preventScroll:true});
     }
-    selection(ids){this.selected=ids;this.rebuild();if(ids.length&&!ids.includes(this.anchor))this.anchor=ids.find(id=>this.parents.has(id))||null;if(this.reveal)ids.forEach(id=>this.ancestors(id).forEach(a=>this.open.add(a)));this.render();if(ids.length===1&&this.reveal)this.element.querySelector(`[data-id="${CSS.escape(ids[0])}"]`)?.scrollIntoView({block:'nearest'});}
-    revealTo(ids){this.reveal=true;this.rebuild();ids.forEach(id=>this.ancestors(id).forEach(a=>this.open.add(a)));this.render();}
-    rangeTo(id){const a=this.flat.indexOf(this.anchor),b=this.flat.indexOf(id);if(a<0||b<0)return [id];return this.flat.slice(Math.min(a,b),Math.max(a,b)+1);}
+    selection(ids){this.selected=ids;this.rebuild();if(ids.length&&!ids.includes(this.anchor))this.setAnchor(ids[0]);if(this.reveal)this.revealEntries(ids);this.render();if(ids.length===1&&this.reveal){const active=this.entries.get(this.activeKey),selector=active?.id===ids[0]?`[data-key="${CSS.escape(active.key)}"]`:`[data-id="${CSS.escape(ids[0])}"]`;this.element.querySelector(selector)?.scrollIntoView({block:'nearest'});}}
+    revealEntries(ids){for(const [key,entry] of this.entries)if(ids.includes(entry.id))this.entryAncestors(key).forEach(key=>this.expand(key));}
+    revealTo(ids){this.reveal=true;this.rebuild();this.revealEntries(ids);this.render();}
+    rangeTo(id){const a=this.rowKeys.indexOf(this.anchorKey),b=this.rowKeys.indexOf(this.activeKey);if(a<0||b<0)return [id];return [...new Set(this.rowKeys.slice(Math.min(a,b),Math.max(a,b)+1).flatMap(key=>{const e=this.entries.get(key);return e.virtual?[]:this.selectionTargets([e.id],e.view);}))];}
   }
   window.UXTree=Tree;
 })();
