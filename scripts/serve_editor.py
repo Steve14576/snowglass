@@ -35,6 +35,7 @@ import slice2_service as s2s  # noqa: E402
 import projects as pj  # noqa: E402
 import secondary_cache as l2cache  # noqa: E402
 import production_geometry as production_geom  # noqa: E402
+import gray_eval  # noqa: E402
 from production_jobs import ProductionJobs  # noqa: E402
 
 
@@ -615,6 +616,8 @@ class Handler(SimpleHTTPRequestHandler):
                 project = self.state.project
                 if project is None or request.get('project_dir') != str(project.dir) or request['topology_sha256'] != l2cache.sha(project.dir / 'topology.json'):
                     raise ValueError('工程已切换或拓扑不匹配，请刷新页面')
+                # 权重配方先在服务端求灰度，再按内容签名匹配已有二级缓存。
+                request = gray_eval.materialize(project.dir, request)
                 entry = l2cache.matching_entry(project.dir, request)
                 self.send_json({'matched': entry is not None, 'entry': entry})
             elif path == '/api/production/prepare':

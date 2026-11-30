@@ -263,14 +263,15 @@ class ProductionTests(unittest.TestCase):
                   m.set('embed','frameGray',.5);m.set('embed','shellGray',.25);
                   m.createLabels(m.planLabels('embed'));}''')
                 def click(selector): page.eval_on_selector(selector,'e=>e.click()')
-                def confirm():page.wait_for_selector('#confirm-dialog[open]');click('#confirm-ok')
+                def confirm():page.wait_for_selector('#confirm-dialog[open]');page.evaluate("()=>window.__dlg=document.getElementById('confirm-body').textContent");click('#confirm-ok')
                 def export(format_):
                     click('#export');page.locator('#export-format').select_option(format_);click('#export-start')
                     # 导出两道确认：先轻确认（任何上传之前），预估体量后终确认。
                     confirm();confirm()
                     page.wait_for_function('!uxEditor.production.busy')
                     link=page.locator('#production-download')
-                    self.assertTrue(link.is_visible(),page.locator('#status').inner_text())
+                    dlg=page.evaluate("async()=>{const d=document.getElementById('confirm-dialog');const j=uxEditor.production.job;const s=j?await (await fetch('/api/production/jobs/'+j+'/status')).json():null;return (d&&d.open?'DIALOG:'+d.textContent:'')+' | state:'+(s&&s.state)+' '+(s&&s.stage)+' '+(s&&s.error)+' | result:'+JSON.stringify(s&&s.result)}")
+                    self.assertTrue(link.is_visible(),page.locator('#status').inner_text()+' | '+str(page.evaluate('window.__dlg'))+' | '+dlg+' | ERR:'+repr(errors)[:300])
                     href=link.get_attribute('href')
                     return request(base,href)
                 mf=export('3mf');self.assertTrue(mf.startswith(b'PK'));self.assertFalse((self.root/'blocks').exists())

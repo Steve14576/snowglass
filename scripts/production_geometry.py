@@ -91,6 +91,11 @@ def validate_source(source, *, require_gray=True):
     if not isinstance(ijk,list) or len(ijk)!=3 or any(type(v) is not int or not 1<=v<=16 for v in ijk):
         raise ValueError('i/j/k 须为1–16整数')
     if source['kind']=='weight':
+        if 'recipe' in source:
+            # 配方形态：灰度由服务端 gray_eval 按一级统计计算，这里只校验配方。
+            import gray_eval
+            gray_eval.validate_recipe(source['recipe'])
+            return source
         if not isinstance(source.get('parts'),list) or not source['parts']:
             raise ValueError('权重缺一级灰度')
         seen=set()

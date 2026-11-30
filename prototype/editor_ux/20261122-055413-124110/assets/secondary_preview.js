@@ -50,7 +50,7 @@
     offer(result){if(!this.enabled)return;this.sources.set(result.source.id,result);const source=result.source,entry=result.entry,ijk=entry.ijk;
       const shape=this.shape(source);
       entry.header.pieces.forEach((p,i)=>{
-        const key=source.id+':'+i,existing=this.records.get(key),r={key,id:source.owner,source,ijk,stride:Math.ceil(ijk[0]*ijk[1]*ijk[2]/8),bits:result.bytes.subarray(p.offset,p.offset+p.bytes),part:source.kind==='weight'?source.parts[i]:p,shape,n:p.cells*ijk[0]*ijk[1]*ijk[2],offset:0,count:0,chunks:[],ready:entry.on===0||p.on===0};
+        const key=source.id+':'+i,existing=this.records.get(key),r={key,id:source.owner,source,ijk,stride:Math.ceil(ijk[0]*ijk[1]*ijk[2]/8),bits:result.bytes.subarray(p.offset,p.offset+p.bytes),part:p.grid&&p.region?p:(source.parts?.[i]||p),shape,n:p.cells*ijk[0]*ijk[1]*ijk[2],offset:0,count:0,chunks:[],ready:entry.on===0||p.on===0};
         r.signature=JSON.stringify([entry.header.bin_sha256,r.part,r.source.geometry,r.source.matrix]);if(existing?.signature===r.signature)return;if(existing)this.remove(existing);
         const positions=[];
         const samples=Math.min(this.samples,r.n,LIMITS.overviewPoints-this.points);

@@ -148,7 +148,7 @@ def publish_version(project,ident,header_path):
 
 
 def write_source(project,source,tick=lambda *a:None):
-    geom.validate_source(source);project=Path(project).resolve()
+    geom.validate_source(source,require_gray=False);project=Path(project).resolve()
     signature=geom.content_identity(source)
     header_path=version_path(project,source['id'],signature)
     entry=matching_entry(project,source)
@@ -157,6 +157,8 @@ def write_source(project,source,tick=lambda *a:None):
         if sha(path)==entry['header']['bin_sha256']:
             if not entry['legacy']:publish_version(project,source['id'],header_path)
             return {'id':source['id'],'reused':True,'on':entry['on']}
+    if source['kind']=='weight' and not all('gray64' in p for p in source['parts']):
+        raise ValueError('二级缓存未命中且未提供灰度；请完整重切：'+source['id'])
     root=header_path.parent;root.mkdir(parents=True,exist_ok=True)
     binary=root/('occupancy-'+secrets.token_hex(6)+'.bin');temp=binary.with_suffix('.part')
     if header_path.exists():

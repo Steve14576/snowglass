@@ -16,6 +16,7 @@ from pathlib import Path
 import production_geometry as geom
 import secondary_cache as cache
 import export_formats
+import gray_eval
 
 
 class Cancelled(Exception):
@@ -66,7 +67,7 @@ class ProductionJobs:
         document={key:value for key,value in document.items() if key!='project_dir'}
         ident='task-'+datetime.now().strftime('%Y%m%d-%H%M%S-')+secrets.token_hex(4)
         directory=project.dir/'cache/production'/ident;directory.mkdir(parents=True,exist_ok=False)
-        job={'id':ident,'action':action,'format':format_,'state':'uploading','stage':'准备输入','completed':0,'total':len(ids),
+        job={'id':ident,'action':action,'format':format_,'state':'uploading','stage':'准备输入','completed':0,'total':len(ids),'reused':0,
              'source_ids':ids,'project_dir':str(project.dir),'topology_sha256':request['topology_sha256'],
              'document':document,'warnings':request.get('warnings',{}),'scope':request.get('scope','work'),'created_at':datetime.now().isoformat(),
              'directory':str(directory),'cancel':False,'started_at':time.time()}
@@ -86,7 +87,7 @@ class ProductionJobs:
     def status(self,ident):
         with self.lock:
             j=self.job(ident)
-            return {k:j[k] for k in ('id','action','format','state','stage','completed','total','scope') if k in j} | {
+            return {k:j[k] for k in ('id','action','format','state','stage','completed','total','reused','failed','scope') if k in j} | {
                 'elapsed_seconds':round(time.time()-j['started_at'],1),'error':j.get('error'),
                 'result':j.get('result'),'estimate':j.get('estimate')}
 
@@ -100,7 +101,7 @@ class ProductionJobs:
         with self.lock:
             j=self.job(ident)
             if j['state']!='uploading':raise ValueError('任务输入已冻结')
-            geom.validate_source(source,require_gray=j['action']=='slice2' or j['format']=='3mf')
+            geom.validate_source(source,require_gray=False)
             if source['id'] not in j['source_ids'] or source['topology_sha256']!=j['topology_sha256']:raise ValueError('生产内容身份与任务不匹配')
             path=self.source_file(j,source['id'])
             if path.exists():raise ValueError('不重复覆盖已上传输入')
@@ -108,17 +109,27 @@ class ProductionJobs:
             j['completed']+=1;self.publish(j)
         return {'id':ident,'uploaded':j['completed']}
 
-    def sources(self,j):
-        for id_ in j['source_ids']:
+    def sources(self,j,ids=None):
+        # 权重配方在这里按一级统计求灰度；结构源与已带灰度的源原样交出。
+        import slice1
+        files=gray_eval._Files(j['project_dir'],slice1.STORE)
+        for id_ in (ids if ids is not None else j['source_ids']):
             path=self.source_file(j,id_)
             if not path.is_file():raise ValueError('缺少输入 '+id_)
-            yield cache.read(path)
+            yield gray_eval.materialize(j['project_dir'],cache.read(path),files)
 
     def plan(self,ident):
         with self.lock:
             j=self.job(ident)
             if j['state']!='uploading':raise ValueError('任务已开始')
             project=Path(j['project_dir']);count=0;missing=[]
+            if j['action']=='slice2':
+                # 二级的计划只核对输入齐全；灰度求值与离散化全部在后台任务里逐源进行。
+                absent=[i for i in j['source_ids'] if not self.source_file(j,i).is_file()]
+                if absent:raise ValueError('缺少输入：'+'、'.join(absent[:8]))
+                estimate={'sources':len(j['source_ids']),'solids':0,'bytes':0,'exact_bytes':False,'geometry':'independent-solids-no-fusion',
+                          'note':'二级在后台逐源求灰度并落盘；中断后已完成源保留。'}
+                j['estimate']=estimate;self.publish(j);return estimate
             for s in self.sources(j):
                 if j['action']=='export' and j['format']!='3mf':
                     try:h,_=cache.resolve(project,s);count+=h['subcells_on']
@@ -165,11 +176,19 @@ class ProductionJobs:
         try:
             j['state']='running';self.publish(j)
             if j['action']=='slice2':
-                reused=0
-                for s in self.sources(j):
-                    tick('二级切片：'+s['id']);result=cache.write_source(project,s,tick)
-                    reused+=int(result['reused']);j['completed']+=1;self.publish(j)
-                j['result']={'sources':j['completed'],'reused':reused,'cache':'blocks/l2'}
+                reused=0;failures=[]
+                for id_ in j['source_ids']:
+                    tick('二级切片：'+id_)
+                    # 单源失败只记录不中断：已完成源已经落盘，其余源继续。
+                    try:
+                        s=next(self.sources(j,[id_]));result=cache.write_source(project,s,tick)
+                        reused+=int(result['reused'])
+                    except Cancelled:raise
+                    except Exception as e:failures.append({'id':id_,'error':str(e)})
+                    j['reused']=reused;j['completed']+=1;j['failed']=len(failures);self.publish(j)
+                if failures and len(failures)==len(j['source_ids']):
+                    raise ValueError('全部源失败，首个：'+failures[0]['id']+'：'+failures[0]['error'])
+                j['result']={'sources':j['completed']-len(failures),'reused':reused,'failures':failures,'cache':'blocks/l2'}
             else:
                 target=project/'export'/j['id'];target.mkdir(parents=True,exist_ok=False)
                 format_=j['format'];stem='snowglass_'+j['id'].removeprefix('task-')

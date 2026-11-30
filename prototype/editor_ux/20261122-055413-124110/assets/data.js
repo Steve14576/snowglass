@@ -110,6 +110,22 @@
                 channel_runs:{full:providers.full.source_run,[channel]:providers[channel].source_run}};
       this.combined.set(signature,t);return t;
     }
+    // 二级／导出用的权重配方：只说明用哪份统计文件、哪个通道、哪组灰度映射参数；
+    // 按与 evaluate() 相同的来源解析，灰度本身由服务端 scripts/gray_eval.py 计算。
+    recipe(id,model){
+      const group=this.groups.get(id);if(!group)throw Error(id+'：没有一级统计');
+      const keys=['channel','windowMode','black','white','curve','filter','cutoff'];
+      const params=Object.fromEntries(keys.map(k=>[k,model.resolve(id,k).value]));
+      if(params.white<=params.black)throw Error('白端必须高于黑端');
+      // 两种定位形态都原样上交：工程清单条目带 data_file，切片任务发布条目只有 /api/slice1/files/ 地址。
+      const channel=params.channel;
+      const loc=i=>({...(i.data_file?{data_file:i.data_file}:{}),...(i.url?{url:i.url}:{}),data_sha256:i.data_sha256});
+      return {params,tensors:group.tensors.map(ref=>{
+        const key=ref.file+':'+ref.gguf,s=this.sources(ref,id,model);
+        if(!s?.matched||!s.providers.full||!s.providers[channel])throw Error(key+'：所选统计尚未生成，请先一级切片');
+        return {key,full:loc(s.providers.full),chosen:loc(s.providers[channel])};
+      })};
+    }
     async evaluate(id,model,options={}){
       const group=this.groups.get(id);if(!group)return {id,status:id==='mtp'?'权重未收录':'该层尚未计算',pieces:[],count:0,positive:0};
       const tensors=await Promise.all(group.tensors.map(t=>this.tensor(t,model,id)));

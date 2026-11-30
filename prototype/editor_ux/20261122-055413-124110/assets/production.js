@@ -1,7 +1,6 @@
 /* 完整作品生产描述：布局/框壳/字形真源在前端；切片与导出共享同一冻结描述。 */
 (() => {
   'use strict';
-  const b64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s);};
   function geometry(matrix,size){const q=new THREE.Quaternion();matrix.decompose(new THREE.Vector3(),q,new THREE.Vector3());q.normalize();return {size_abc_mm:size,orientation_xyzw:q.toArray(),centers_matrix_mm:matrix.toArray(),coordinateSystem:UXCoordinates.SYSTEM,center_order:'x-major-y-middle-z-fast'};}
   function catalog(M,ids,level=2){
     const scope=new Set(ids.flatMap(id=>[id,...M.descendants(id)])),all=scope.has('work')||scope.has('project')||scope.has('global'),out=[];
@@ -12,26 +11,12 @@
     for(const n of M.nodes.values())if(n.type==='label'&&M.resolve(n.id,'labelEnabled').value&&M.resolve(n.id,'labelDepth').value>0&&(level===1||M.resolve(n.id,'labelGray').value>0)&&(all||scope.has(n.id)||n.data.members.some(id=>scope.has(id))))out.push({id:n.id,owner:n.id,kind:'glyph'});
     return out;
   }
-  const fingerprints=new WeakMap();
-  const sha=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
-  function fingerprint(result){
-    if(!fingerprints.has(result))fingerprints.set(result,(async()=>{
-      const all=new Uint8Array(result.count),parts=[];let offset=0;
-      for(const p of result.pieces){const values=Uint8Array.from(p.gray,(v,i)=>p.mask[i]?Math.round(v*255):0);
-        all.set(values,offset);offset+=values.length;parts.push(await sha(values));}
-      return {combined:await sha(all),parts};
-    })());
-    return fingerprints.get(result);
-  }
-  function gray64(values){const out=new Uint8Array(values.length*8),view=new DataView(out.buffer);values.forEach((v,i)=>view.setFloat64(i*8,v,true));return b64(out);}
-  async function source(M,D,item,compact=false,options={}){
+  // 权重源只提交配方（统计文件＋通道＋灰度映射参数），灰度由服务端 gray_eval 计算；页面不上传灰度。
+  async function source(M,D,item){
     const common={id:item.id,owner:item.owner,kind:item.kind,topology_sha256:M.provenance.topology_sha256,ijk:M.subcellCounts(item.owner),geometry:UXData.cellGeometry(item.owner,M).description};
     if(item.kind==='weight'){
       if(!D.fresh(item.id,M))throw Error(item.id+'：一级统计未匹配，请先一级切片；不会自动计算。');
-      const result=await D.evaluate(item.id,M,options);
-      const identity=compact?await fingerprint(result):null;
-      return {...common,...(identity?{gray_sha256:identity.combined}:{}),parts:result.pieces.map((p,i)=>({name:p.name,tensor:p.key,grid:p.grid,region:p.region,data_sha256:p.data_sha256,channel:p.used,
-        ...(identity?{gray_sha256:identity.parts[i]}:{gray64:gray64(p.gray),mask:b64(p.mask)})}))};
+      return {...common,recipe:D.recipe(item.id,M)};
     }
     if(item.kind==='box')return {...item,...common,geometry:geometry(new THREE.Matrix4().fromArray(item.matrix),M.cellSize(item.owner))};
     const node=M.nodes.get(item.id),shape=UXAnnotationMath.shape(M,node),depth=M.resolve(item.id,'labelDepth').value,built=UXGlyph.geometry(shape.metric,depth).geometry;
@@ -72,6 +57,7 @@
         const firstText=action==='slice2'
           ?(l2.recorded===0?'二级未切片：将首次展开写入工程。\n':l2.stale?`参数已变化：${l2.stale}/${l2.recorded} 个源与上次二级签名不一致，将重新计算。\n`:'二级参数未变：内容相同的缓存自动复用。\n')+
             `${items.length} 个内容源（权重cell、启用框壳和文字）；范围：${scope==='selected'?'所选对象':'作品范围'}。\n`+
+            '灰度由本机 Python 服务按一级统计计算，与缓存一致的源直接复用；后台逐源落盘，关掉页面也不中断。\n'+
             '结果另存工程目录，旧完成版本不覆盖；可取消，已完成源保留。\n'+
             '只将已有灰度离散为0/1；框壳文字使用格中心判内的体素化近似，边界不能当作厂家加工仿真。'
           :`${items.length} 个内容源；先核验输入并预估实体数与体量，预估后弹最终确认。\n`+
@@ -79,16 +65,16 @@
         if(!await this.callbacks.confirm(action==='slice2'?'执行完整作品二级切片':'执行 '+format.toUpperCase()+' 导出',firstText)){
           this.busy=false;this.slicing.render();this.render();return;}
         document.getElementById('progress-note').textContent=this.noteText;
-        this.callbacks.progress?.(0,items.length,`${this.label} · 冻结输入；不读取权重、不启动切片`);
         document.getElementById('slice-cancel').hidden=false;
+        // 只提交参数：权重源是配方、结构源是几何；灰度求值、复用判断与离散化都在后台任务里。
         job=await this.api('prepare',{action,format,topology_sha256:frozen.provenance.topology_sha256,source_ids:items.map(s=>s.id),document:this.callbacks.snapshot(),warnings:action==='export'?{...UXChecks.run(frozen),layout:frozen.layoutWarnings}:null,project_dir:this.callbacks.projectDirectory(),scope});this.job=job.id;
         for(let i=0;i<items.length;i++){
           if(this.cancelRequested)throw Error('已取消输入准备');
-          this.callbacks.progress?.(i,items.length,`${this.label} · 准备已有数据 ${i+1}/${items.length} · ${items[i].id}`);
-          const payload=await source(frozen,this.data,items[i],action==='export'&&format!=='3mf',{isCurrent:()=>!this.cancelRequested});
-          if(this.cancelRequested)throw Error('已取消输入准备');
-          await this.api('jobs/'+job.id+'/source',payload);
+          this.callbacks.progress?.(i,items.length,`${this.label} · 提交参数 ${i+1}/${items.length} · ${items[i].id}`);
+          try{await this.api('jobs/'+job.id+'/source',await source(frozen,this.data,items[i]));}
+          catch(e){throw Error(items[i].id+'：'+e.message);}
         }
+        this.callbacks.progress?.(items.length,items.length,`${this.label} · 核对输入${action==='export'?'并预估体量':''}`);
         const p=await this.api('jobs/'+job.id+'/plan',{}),size=(p.bytes/1e9).toFixed(3);
         if(action==='export'){
           const ok=await this.callbacks.confirm('确认 '+format.toUpperCase()+' 导出',
@@ -97,17 +83,22 @@
           if(!ok||this.cancelRequested){await this.api('jobs/'+job.id+'/cancel',{});this.busy=false;this.slicing.render();this.render();this.callbacks.hideProgress?.();document.getElementById('slice-cancel').hidden=true;return;}
         }
         await this.api('jobs/'+job.id+'/start',{});this.callbacks.progress?.(0,p.sources,this.label+' · 已确认，开始执行');this.poll();
-      }catch(e){if(job)await this.api('jobs/'+job.id+'/cancel',{}).catch(()=>{});this.busy=false;this.lastOwners=null;document.getElementById('slice-cancel').hidden=true;this.callbacks.hideProgress?.();this.slicing.render();this.render();this.callbacks.message('未启动：'+e.message);}
+      }catch(e){if(job)await this.api('jobs/'+job.id+'/cancel',{}).catch(()=>{});this.busy=false;this.lastOwners=null;document.getElementById('slice-cancel').hidden=true;this.callbacks.hideProgress?.();this.slicing.render();this.render();
+        // 参数被拒这类启动失败必须模态弹窗：只写底栏用户看不见，会误以为任务凭空消失。
+        await this.callbacks.confirm(this.label+'未启动',e.message).catch(()=>{});}
     }
     async poll(){if(!this.job)return;try{const s=await this.api('jobs/'+this.job+'/status');
       document.getElementById('progress-note').textContent=this.noteText;
-      this.callbacks.progress?.(s.completed,s.total,`${this.label} · ${s.stage} · ${s.completed}/${s.total} · 已用 ${s.elapsed_seconds||0} 秒`);
+      const count=s.action==='slice2'?`${s.completed}/${s.total} 源 · 复用 ${s.reused||0}`+(s.failed?` · 失败 ${s.failed}`:''):`${s.completed}/${s.total}`;
+      this.callbacks.progress?.(s.completed,s.total,`${this.label} · ${s.stage} · ${count} · 已用 ${s.elapsed_seconds||0} 秒`);
       document.getElementById('slice-cancel').hidden=false;
       if(['complete','failed','cancelled','interrupted'].includes(s.state)){
         this.busy=false;document.getElementById('slice-cancel').hidden=true;this.callbacks.hideProgress?.();this.slicing.render();this.render();if(s.state==='complete'){
           if(s.action==='slice2'){
-            if(this.lastOwners)this.slicing.recordL2(this.lastOwners);this.lastOwners=null;this.callbacks.dirty?.();
-            this.callbacks.message('二级完成：匹配缓存已存进工程，进入二级预览。');await this.callbacks.secondaryReady().catch(e=>this.callbacks.message('二级已写入；预览未载入：'+e.message));}
+            const failed=new Set((s.result?.failures||[]).map(f=>f.id));
+            if(this.lastOwners)this.slicing.recordL2(this.lastOwners.filter(id=>!failed.has(id)));this.lastOwners=null;this.callbacks.dirty?.();
+            const fail=failed.size?`；${failed.size} 源失败（已跳过）：`+(s.result.failures.slice(0,3).map(f=>f.id+'：'+f.error).join('；')):'';
+            this.callbacks.message(`二级完成：${s.result?.sources??'?'} 源写入，其中复用 ${s.result?.reused??0}${fail}；进入二级预览。`);await this.callbacks.secondaryReady().catch(e=>this.callbacks.message('二级已写入；预览未载入：'+e.message));}
           else{this.showDownload(s.result);this.callbacks.message('导出完成：'+s.result.solids+' 个独立实体；文件和清单已保存。');}
         }else{this.lastOwners=null;this.callbacks.message(s.error||s.stage);}return;}
     }catch(e){this.callbacks.message('任务连接中断，正在重连；后台不因页面断线而停止。');}this.timer=setTimeout(()=>this.poll(),1000);}
