@@ -123,7 +123,7 @@ CV 是池化图的标准差除以均值；"纯噪声理论 CV"是同样每个体
 3. 二级存在的意义不只是“更细”，而是**把非标准的东西先压成标准的东西**——灰度是自造维度，但“一堆有密度的格子”任何格式都能表达。用户原话：“块云，比较保险，不会不认。”
 4. **事实提醒**：3MF 规范有 Volumetric 扩展，但主流切片软件基本不读。所以一级直出 3MF 的消费者大概率是自己或专门支持 volumetric 的工具，不是通用 CAM；给厂家的大概率仍是二级出的 OBJ/STL。这影响“3MF 这条路给谁用”，不影响分工。
 
-**D5c 二级块云方案拍板（11-30）**：二级把每个 cell 展开成 a·b·c 个 subcell，每个 0/1（打点/不打点），用 subcell 的疏密承载灰度。机器不以爆点大小/光强承载灰度，只以点云密度承载——所以是个机子就能打。填充用**径向序列**（确定性、无随机）：子格中心到 cell 中心的欧氏距离（各方向归一化，a≠b≠c 长成椭球），同壳层按坐标字典序；灰度 g → 打前 round(g·abc) 个，g=0 全消失。**全局 Bayer 明确不做**（运算量），接口预留。存储按 bit 打包（默认 n=4 → 8 字节/cell，全模型约 50 MB），一级 l1 文件不动，二级是新增 l2。名词四层定死：block / envelope / cell / subcell；`density` 只是派生统计量不是存储形态。详见 project_format.md §6.4。**仍未明确**：各块 cell 物理尺寸不同导致 subcell 尺寸随块变，是否要全局统一绝对尺寸；二级触发 UI 未设计。
+**D5c 二级块云方案拍板（11-30）**：二级把每个 cell 展开成 a·b·c 个 subcell，每个 0/1（打点/不打点），用 subcell 的疏密承载灰度。机器不以爆点大小/光强承载灰度，只以点云密度承载——所以是个机子就能打。填充用**径向序列**（确定性、无随机）：子格中心到 cell 中心的欧氏距离（各方向归一化，a≠b≠c 长成椭球），同壳层按坐标字典序；灰度 g → 打前 round(g·abc) 个，g=0 全消失。**全局 Bayer 明确不做**（运算量），接口预留。存储按 bit 打包（默认 n=4 → 8 字节/cell，全模型约 50 MB），一级 l1 文件不动，二级是新增 l2。名词四层定死：block / envelope / cell / subcell；`density` 只是派生统计量不是存储形态。详见 project_format.md §6.4。**仍未明确**：各块 cell 物理尺寸不同导致 subcell 尺寸随块变，是否要全局统一绝对尺寸；二级导出器（OBJ/STL）未接入，顶栏「导出」按钮为占位。**已接入（11-30）**：触发 UI 与服务链路——编辑器「二级切片」按钮逐块把当前输出灰度 POST 到 `/api/slice2/write`，`scripts/slice2_service.py` 展开打包写工程 `blocks/`，`/api/slice2/list` 盘点；导出按钮在二级产物存在前置灰。
 
 **D6 前端单文件 HTML + CDN three.js r128；后端是 Python CLI（uv + numpy + gguf）。**
 不引入 node + 不引入打包器：本机没有 node，且 r160 之后 `build/three.min.js` 与 `examples/js/` 已被删除，踩过两次。r128 自带的 `OrbitControls.js` 与 `TransformControls.js`（用作 gumball）已确认在 CDN 上可取。

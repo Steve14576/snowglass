@@ -29,6 +29,7 @@ if _served_topo.exists():
     os.environ.setdefault('SNOWGLASS_TOPO', str(_served_topo))
 
 import slice1  # noqa: E402  （必须排在环境变量之后）
+import slice2_service as s2s  # noqa: E402
 import projects as pj  # noqa: E402
 
 
@@ -495,7 +496,8 @@ class Handler(SimpleHTTPRequestHandler):
                 self.send_json({'kind': 'snowglass.slice1-service.v1', 'token': self.jobs.token,
                                 'active': self.jobs.active(), 'recipe': 'on-demand-v1', 'default_grid': slice1.DEFAULT_GRID,
                                 'pid': os.getpid(), 'topology': str(slice1.d.TOPO),
-                                                                'sources': list(slice1.CHANNELS), 'conventions': ['gguf','hf'], 'optional_diagnostics': True})
+                                'sources': list(slice1.CHANNELS), 'conventions': ['gguf','hf'], 'optional_diagnostics': True,
+                                'slice2': {'kind': 'snowglass.slice2-service.v1'}})
             elif path == '/api/slice1/jobs':
                 self.send_json(self.jobs.listing())
             elif path.startswith('/api/slice1/jobs/'):
@@ -509,6 +511,10 @@ class Handler(SimpleHTTPRequestHandler):
                     self.file_response(self.jobs.path(ident) / 'manifest.json')
                 else:
                     raise FileNotFoundError('未知任务资源')
+            elif path == '/api/slice2/list':
+                if self.state.project is None:
+                    raise RuntimeError('没有打开的工程')
+                self.send_json(s2s.list_blocks(self.state.project.dir))
             elif path.startswith('/api/slice1/files/'):
                 resource = (self.jobs.store / path[len('/api/slice1/files/'):]).resolve()
                 if not resource.is_relative_to((self.jobs.store / 'artifacts').resolve()) or resource.name != 'result.json':
@@ -586,6 +592,14 @@ class Handler(SimpleHTTPRequestHandler):
                 self.send_json(ingest_job(self.state.project, request.get('job') or ''))
             elif path == '/api/models/fetch':
                 self.send_json(self.downloads.start(request.get('repo'), request.get('file')), 202)
+            elif path == '/api/slice2/write':
+                if self.state.project is None:
+                    raise RuntimeError('没有打开的工程，无法写入二级块云')
+                topo_path = self.state.project.dir / 'topology.json'
+                if not topo_path.is_file():
+                    raise RuntimeError('当前工程还没有拓扑，不能二级切片')
+                topo = json.loads(topo_path.read_text(encoding='utf-8'))
+                self.send_json(s2s.write_block(self.state.project.dir, topo, request))
             elif path == '/api/slice1/plan':
                 if self.state.project is None or slice1.d.TOPO is None:
                     raise RuntimeError('当前工程还没有拓扑（或未打开工程），不能切片')

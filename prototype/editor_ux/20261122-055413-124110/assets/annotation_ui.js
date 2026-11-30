@@ -26,7 +26,7 @@
     if(single?.type==='labelGroup'&&M.leaves([single.id]).some(id=>M.nodes.get(id).data.fontSizing!==UXAnnotationMath.FONT_SIZING))ins.note(body,'此组含旧字号口径的标签，先保留原尺寸；实际修改本组字号时，跟随它的成员采用统一标尺。仅查看或锁定同值不改变尺寸。');
     const f=single&&UXAnnotationState.effective(M,single.id);
     if(f)ins.note(body,f.lostSource?'源块已删除：'+f.lostSource+'；保留最后位置，跟随已解除。':'跟随源块：'+f.sourceId+'；跟随平移／旋转，不继承源缩放。');
-    if(single?.data.recipe){const r=single.data.recipe;ins.note(body,r.sourceId+' · '+UXAnnotationMath.MODES[r.axis][r.mode].name+' · 初始放置'+r.side+' · 初始朝向'+r.face+'；包含'+M.leaves([single.id]).length+'个标签。');}
+    if(single?.data?.recipe){const r=single.data.recipe;ins.note(body,r.sourceId+' · '+UXAnnotationMath.MODES[r.axis][r.mode].name+' · 初始放置'+r.side+' · 初始朝向'+r.face+'；包含'+M.leaves([single.id]).length+'个标签。');}
     ins.note(body,'启用就显示并进入输出；停用后不进入切片内容，但对象留在工程里。未覆盖成员跟随组的启用状态，已锁定成员保留自己的值。镜头外或背面不等于停用。');
     ins.note(body,'细化时显示带灰度的字形挤出实体，轻化时仍是固定朝向贴图；两者同源，只随显示精度切换。加工点化未做。',true);
     ins.note(body,'组只继承样式，不继承文字内容；用变换数字或gumball调位置／朝向。');note(ins,body);
