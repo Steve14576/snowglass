@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>snowglass · 对象与真实灰度编辑</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23ccc' d='M8 0l8 8-8 8-8-8z'/%3E%3C/svg%3E">
+<meta name="description" content="独立新版UX：左侧对象树与属性、右侧三维视口，按项继承、真实统计与可拖多点曲线。">
+<link rel="stylesheet" href="assets/base.css"><link rel="stylesheet" href="assets/editor.css">
+</head>
+<body>
+<header class="app-header">
+  <div class="brand-block">
+    <strong>snowglass</strong>
+    <span class="version">独立 UX 版 · 已有真实统计</span>
+  </div>
+  <div class="view-switch" role="tablist" aria-label="视图">
+    <button id="view-prepare" role="tab" aria-selected="true" title="结构编辑，不显示雪花">准备</button>
+    <button id="view-preview" role="tab" aria-selected="false" title="显示全部已缓存雪花">预览</button>
+  </div>
+  <button id="outline-toggle" title="显示每个块的定位包络（浅蓝；只显示，不进切片）" aria-pressed="true">块包络</button>
+  <span id="preview-state" class="view-state" hidden></span>
+  <span id="slice-state" class="view-state"></span>
+  <div class="file-actions" role="group" aria-label="文件">
+    <button id="new-project">新建</button>
+    <button id="open-project">打开</button>
+    <button id="save-project" title="Ctrl+S">保存</button>
+    <button id="save-as-project">另存为</button>
+    <button id="save-mapping">保存灰度映射</button>
+    <span id="project-name" class="project-name" title="当前工程">（未打开）</span>
+    <input id="project-file" type="file" accept=".json" hidden>
+  </div>
+  <div class="header-spacer"></div>
+  <div class="slice-actions" role="group" aria-label="切片">
+    <select id="slice-scope" aria-label="一级切片范围"><option value="work">作品范围</option><option value="selected">所选对象</option></select>
+    <button id="slice-1" class="slice-button" disabled title="正在连接本机计算服务">一级切片</button>
+    <button id="slice-2" class="slice-button" disabled title="把输出灰度展开成 subcell 块云写入工程；需本机计算服务">二级切片</button>
+    <button id="export" class="slice-button" disabled title="二级切片完成后可导出；OBJ/STL 导出器尚未接入">导出</button>
+  </div>
+  <div class="header-actions" role="group" aria-label="编辑与查看">
+    <button id="undo" title="Ctrl+Z">撤销</button>
+    <button id="redo" title="Ctrl+Shift+Z">重做</button>
+    <button id="report-toggle">后验报告</button>
+    <button id="focus-toggle" title="F">专注</button>
+  </div>
+</header>
+<main class="workspace">
+<aside id="sidebar" aria-label="对象与属性">
+  <section class="model-card" id="model-card" aria-label="当前模型"></section>
+  <section class="tree-panel">
+    <div class="panel-heading"><h2>文件树</h2>
+      <div class="mini-actions"><button id="new-box">＋长方体</button><button id="new-cylinder">＋圆柱</button></div>
+    </div>
+    <div class="tree-tools">
+      <button id="select-all" title="Ctrl+A">全选</button>
+      <button id="select-none">清空</button>
+      <button id="box-select" title="常驻框选；也可直接 Shift 在视口拖动">框选</button>
+    </div>
+    <details class="tree-batch">
+      <summary>批量选择</summary>
+      <div class="batch-row"><label>层号 <input id="layer-number" type="number" min="0" max="31" value="16"></label><button id="select-layer">选该层</button></div>
+      <div class="batch-row"><select id="slot" aria-label="按功能列选择"><option value="mixer">序列混合</option><option value="ffn">FFN</option><option value="norm1">Norm 1</option><option value="norm2">Norm 2</option><option value="vision">视觉塔</option></select><button id="select-column">选该列</button></div>
+    </details>
+    <input id="tree-search" type="search" placeholder="查找组、文本标签、对象、层号、张量" aria-label="查找文件树">
+    <div id="tree" role="tree" aria-label="工程文件树"></div>
+    <div class="tree-actions">
+      <button id="group">打组</button>
+      <button id="ungroup">解组</button>
+      <button id="ungroup-keep" title="把组实际覆盖项下放为成员本地值">解组·保留</button>
+      <button id="remove">删除</button>
+    </div>
+  </section>
+  <div id="tree-splitter" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="调整文件树与属性高度"></div>
+  <section class="property-panel">
+    <div class="panel-heading"><h2 id="property-title">对象属性</h2><span id="property-kind"></span></div>
+    <div id="property-summary"></div>
+    <div id="properties"></div>
+  </section>
+</aside>
+<div id="sidebar-resizer" role="separator" aria-orientation="vertical" tabindex="0" aria-label="调整侧栏宽度"></div>
+<section id="view" aria-label="三维工作区">
+  <div id="boot-error" hidden role="alert">
+    <h2 id="boot-title"></h2>
+    <p id="boot-body"></p>
+    <p id="boot-hint"></p>
+    <p id="boot-cmd" class="boot-cmd"></p>
+  </div>
+  <div class="view-tools">
+    <div class="seg" role="group" aria-label="变换手柄">
+      <button data-mode="translate" title="W">移动</button><button data-mode="rotate" title="E">旋转</button><button data-mode="scale" title="R">缩放</button><button data-mode="off" title="Q">关</button>
+    </div>
+    <div class="menu-host">
+      <button id="view-menu-button" aria-expanded="false" aria-haspopup="true">视图</button>
+      <div id="view-menu-list" class="menu" role="menu" hidden>
+        <button id="fit-all" role="menuitem">全景</button>
+        <button id="fit-selected" role="menuitem">聚焦所选</button>
+        <button id="front-view" role="menuitem">正面</button>
+        <button id="isolate-view" role="menuitemcheckbox" aria-checked="false">隔离选区</button>
+      </div>
+    </div>
+    <button id="observe-button" class="icon-button" aria-expanded="false" title="观察设置">⚙</button>
+    <button id="keys-button" class="icon-button" aria-expanded="false" title="键位说明">?</button>
+    <div id="observe-pop" class="popover" hidden>
+      <label class="pop-row">屏幕曝光 <input id="exposure" type="range" min=".25" max="2" step=".05" value="1"><output id="exposure-out">1.00</output></label>
+      <p>只影响屏幕显示，不改输出灰度。未被局部覆盖的对象跟随全局。</p>
+    </div>
+    <div id="keys-pop" class="popover keys" hidden>
+      <dl>
+        <dt>单击</dt><dd>单选</dd>
+        <dt>Shift 单击（树）</dt><dd>范围选</dd>
+        <dt>Ctrl 单击</dt><dd>跳选（加／减）</dd>
+        <dt>Shift 拖动</dt><dd>框选</dd>
+        <dt>Alt 单击</dt><dd>选毛坯</dd>
+        <dt>W / E / R / Q</dt><dd>移动 / 旋转 / 缩放 / 关</dd>
+        <dt>B / F</dt><dd>框选模式 / 专注</dd>
+        <dt>Ctrl+A / Z / Shift+Z / Y / G</dt><dd>全选 / 撤销 / 重做 / 重做 / 打组</dd>
+        <dt>Delete</dt><dd>删除所选</dd>
+      </dl>
+    </div>
+  </div>
+  <div id="preview-render" hidden role="status" aria-live="polite"><span id="preview-render-text">正在载入真实统计…</span><label id="preview-detail-label">显示精度<select id="preview-detail" title="始终轻量：拖动和停下都只看概览，最流畅；停下后细化：拖动看概览、松手补细节；始终完整：转动时也画全部雪花，最吃显卡。都不影响切片、灰度和输出。">
+    <option value="overview">始终轻量</option><option value="settle" selected>停下后细化</option><option value="always">始终完整</option>
+  </select></label></div>
+  <div id="marquee" hidden></div><div id="hover-card" hidden></div>
+  <div id="progress" hidden role="status" aria-live="polite">
+    <p id="progress-text">正在载入统计缓存…</p>
+    <div class="progress-bar"><i id="progress-fill"></i></div>
+    <p id="progress-note" class="progress-note">读取已有统计并绘制；原权重只在明确执行一级切片时读取。</p>
+    <button id="slice-cancel" hidden>取消任务 · 保留已完成统计</button>
+  </div>
+  <aside id="report" hidden aria-label="后验报告"></aside>
+  <section id="identity" aria-label="选中对象身份" hidden></section>
+  <div id="view-caption">载入已有缓存；未计算块不填模拟雪花。</div>
+</section>
+</main>
+<footer class="statusbar"><span id="status" role="status">正在加载三维依赖与独立缓存……</span><span id="coverage"></span></footer>
+<dialog id="confirm-dialog"><form method="dialog"><h2 id="confirm-title"></h2><pre id="confirm-body"></pre><div class="dialog-actions"><button value="cancel">取消</button><button id="confirm-ok" value="ok">确认</button></div></form></dialog>
+<dialog id="new-dialog"><form id="new-form">
+  <h2>新建工程</h2>
+  <label class="dialog-row">工程名 <input id="new-name" type="text" placeholder="hello" autocomplete="off"></label>
+  <label class="dialog-row">来源
+    <select id="new-source">
+      <option value="local">本地已有模型（data/gguf）</option>
+      <option value="path">本地路径（手填）</option>
+      <option value="cloud">云端拉取（HuggingFace）</option>
+    </select>
+  </label>
+  <label class="dialog-row" id="new-local-row">模型 <select id="new-model"></select></label>
+  <label class="dialog-row" id="new-path-row" hidden>GGUF 路径 <input id="new-path" type="text" placeholder="D:\models\x.gguf" autocomplete="off"></label>
+  <label class="dialog-row" id="new-cloud-row" hidden>仓库 <input id="new-repo" type="text" placeholder="unsloth/Qwen3.5-9B-GGUF" autocomplete="off"></label>
+  <label class="dialog-row" id="new-cloud-file-row" hidden>文件名 <input id="new-file" type="text" placeholder="Qwen3.5-9B-Q4_K_M.gguf" autocomplete="off"></label>
+  <label class="dialog-row">视觉塔 mmproj（可选） <input id="new-mmproj" type="text" placeholder="留空则不绑视觉塔" autocomplete="off"></label>
+  <p id="new-note" class="dialog-note"></p>
+  <div class="dialog-actions"><button type="button" id="new-cancel">取消</button><button type="button" id="new-ok">创建</button></div>
+</form></dialog>
+<dialog id="saveas-dialog"><form id="saveas-form">
+        <h2>另存为</h2>
+        <label class="dialog-row">新工程名 <input id="saveas-name" type="text" autocomplete="off"></label>
+        <p id="saveas-note" class="dialog-note">会复制块云；两份工程互不影响。</p>
+        <div class="dialog-actions"><button type="button" id="saveas-cancel">取消</button><button type="button" id="saveas-ok">另存为</button></div>
+        </form></dialog>
+    <dialog id="open-dialog"><form id="open-form">
+  <h2>打开工程</h2>
+  <ul id="project-list" class="project-list"></ul>
+  <p id="open-note" class="dialog-note"></p>
+  <div class="dialog-actions"><button type="button" id="open-cancel">取消</button><button type="button" id="open-local">从本地 JSON 导入…</button></div>
+</form></dialog>
+<script src="assets/curve_math.js"></script><script src="assets/coordinates.js"></script><script src="assets/layout.js"></script><script src="assets/model.js"></script><script src="assets/annotation_math.js"></script><script src="assets/annotation_state.js"></script><script src="assets/glyph_geometry.js"></script><script src="assets/annotation_view.js"></script><script src="assets/annotation_ui.js"></script><script src="assets/data.js"></script><script src="assets/checks.js"></script><script src="assets/scene.js"></script><script src="assets/pixel_layers.js"></script><script src="assets/progressive_snow.js"></script><script src="assets/tree.js"></script><script src="assets/curve_ui.js"></script><script src="assets/inspector.js"></script><script src="assets/slicing.js"></script><script src="assets/app.js"></script>
+</body></html>

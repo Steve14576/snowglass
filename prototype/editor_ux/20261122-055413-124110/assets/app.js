@@ -54,13 +54,13 @@
   try{
     await refreshProject();
     const [topo,manifest,provenance]=await Promise.all([json((project.files||{}).topology||'data/topology.json'),json((project.files||{}).manifest||'data/manifest.json'),json((project.files||{}).provenance||'provenance.json')]);await libraries();
-    const model=new UXModel.Model(topo,provenance),data=new UXData.Data(manifest);let selected=['L16.down'],preview=['L16.down'],results=[],serial=0,saveTimer,inspector,tree,scene,dataTimer=null,structPending=false,viewMode='prepare',previewLoading=false,previewResults=[],slicing=null,bootDoc=null;
+    const model=new UXModel.Model(topo,provenance),data=new UXData.Data(manifest);let selected=['L16.down'],preview=['L16.down'],results=[],serial=0,saveTimer,inspector,tree,scene,dataTimer=null,structPending=false,viewMode='prepare',previewLoading=false,previewResults=[],slicing=null,bootDoc=null,production=null,primary=null,secondary=null,secondaryReader=null,secondaryLoad=null;
     // 工程里存着排布、覆盖与视图；打开工程时先恢复它，而不是只加载拓扑。
-    const savedDoc=project.open&&project.document&&Array.isArray(project.document.nodes)&&project.document.nodes.length?project.document:null;
-    if(savedDoc)model.load(UXCoordinates.prepare(savedDoc));
+    let savedDoc=project.open&&project.document&&Array.isArray(project.document.nodes)&&project.document.nodes.length?project.document:null;
+    if(savedDoc){try{model.load(savedDoc);}catch(e){savedDoc=null;message('工程快照未恢复（文件保留）：'+e.message);}}
     const previewLoad={loading:false,done:0,total:0,budget:false,failures:[]};
     const observed=()=>selected.length===1&&selected[0]==='global'?preview:selected;
-    const snapshot=()=>({...model.snapshot(),slice:slicing?.snapshot(),view:{selected:selected.slice(),preview:preview.slice(),isolate:scene.isolate,outline:scene.showOutline,exposure:scene.exposure,camera:scene.camera.position.toArray(),target:scene.orbit.target.toArray(),open:[...tree.open],groupOpen:[...tree.groupOpen],treeSections:[...tree.sections]}});
+    const snapshot=()=>({...model.snapshot(),project_dir:project.dir||null,captured_at_ms:Date.now(),slice:slicing?.snapshot(),view:{mode:viewMode,primaryDetail:primary?.mode||'settle',secondaryDetail:secondary?.mode||'settle',selected:selected.slice(),preview:preview.slice(),isolate:scene.isolate,outline:scene.showOutline,exposure:scene.exposure,camera:scene.camera.position.toArray(),target:scene.orbit.target.toArray(),open:[...tree.open],groupOpen:[...tree.groupOpen],treeSections:[...tree.sections]}});
     const safe=fn=>{try{return fn();}catch(e){message(e.message);}};
     function saveView(){markDirty();clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{localStorage.setItem(storageKey,JSON.stringify(snapshot()));}catch(e){message('自动保存失败，请保存工程文件');}},400);}
     function restoreTrees(doc){if(Array.isArray(doc?.view?.open))tree.open=new Set(doc.view.open);tree.groupOpen=new Set(doc?.view?.groupOpen||[]);tree.sections=new Set(doc?.view?.treeSections||['groups','labels','ownership']);tree.reveal=false;tree.activeKey=null;tree.anchor=null;tree.anchorKey=null;}
@@ -103,7 +103,28 @@
         row.append(k,v);el.append(row);
       }
     }
+    async function refreshSecondary(){
+      secondaryLoad?.abort();const controller=secondaryLoad=new AbortController(),{signal}=controller;
+      const token=++serial,current=()=>!signal.aborted&&token===serial&&viewMode==='preview2',items=UXProduction.catalog(model,['work']);
+      const priority=new Set(model.leaves(selected));items.sort((a,b)=>Number(priority.has(b.owner))-Number(priority.has(a.owner)));
+      secondary.clear();Object.assign(previewLoad,{loading:true,done:0,total:items.length,budget:false,failures:[]});secondary.begin(items.map(s=>s.id));let bytes=0;
+      try{
+        const available=await secondaryReader.catalogue(signal);
+        for(const item of items){if(!current())return;
+          if(!available.has(item.id)){previewLoad.failures.push(item.id+'：没有二级缓存');continue;}
+          if(available.get(item.id)>UXSecondary.LIMITS.loadedBytes){previewLoad.budget=true;continue;}
+          try{const source=await UXProduction.source(model,data,item,true,{isCurrent:current});if(!current())return;const result=await secondaryReader.read(source,signal);if(!current())return;
+            if(bytes+result.bytes.length>UXSecondary.LIMITS.loadedBytes){previewLoad.budget=true;continue;}bytes+=result.bytes.length;secondary.offer(result);previewLoad.done++;
+          }catch(e){if(!current())return;previewLoad.failures.push(item.id+'：'+e.message);}renderViewState();
+        }
+      }catch(e){if(current())previewLoad.failures.push(e.message);}
+      if(!current())return;previewLoad.loading=false;secondary.finish();renderViewState();
+      $('view-caption').textContent=`二级：读取占用缓存 · ${previewLoad.done}/${items.length} 源 · ${secondary.status().occupied} 个占用 subcell；不融合、不重切。`;
+      if(previewLoad.failures.length)message('二级未就绪 '+previewLoad.failures.length+' 源：'+previewLoad.failures.slice(0,2).join('；'));
+      inspector.results([]);renderReport();
+    }
     async function refreshData(){
+      if(viewMode==='preview2')return refreshSecondary();
       const token=++serial,isPreview=viewMode==='preview',current=()=>token===serial&&isPreview===(viewMode==='preview');
       const sourceIds=isPreview?[...data.groups.keys()]:model.leaves(observed());
       const priority=new Set(model.leaves(observed())),distances=new Map(sourceIds.filter(id=>model.nodes.get(id)?.type==='block').map(id=>[id,model.bounds([id]).getCenter(new THREE.Vector3()).distanceToSquared(scene.camera.position)]));
@@ -131,7 +152,9 @@
       }catch(e){if(current()){previewLoad.loading=false;if(isPreview)scene.progressive.finish();message(e.message+'；没有重新计算权重。');}}
     }
     function renderReport(){
-      if($('report').hidden)return;const report=UXChecks.run(model),root=$('report');root.textContent='';
+      if($('report').hidden)return;
+      if(viewMode==='preview2'){const root=$('report');root.textContent='二级缓存：'+secondary.status().occupied+' 个占用subcell；屏幕细节 '+secondary.status().built+' 个。显示预算不改缓存或导出；CAM一实体一爆点仍须实测。';return;}
+      const report=UXChecks.run(model),root=$('report');root.textContent='';
       const heading=document.createElement('h3');heading.textContent='后验报告 · 只提示，不阻挠';root.append(heading);
       const line=(text,tone)=>{const p=document.createElement('p');p.textContent=text;if(tone)p.className=tone;root.append(p);};
       const size=model.bounds(['work']).getSize(new THREE.Vector3());line('模型世界包围盒：'+size.toArray().map(v=>v.toFixed(3)).join(' × ')+' mm');
@@ -150,45 +173,52 @@
       if(transient){
         inspector.updateTransform();inspector.curveUI?.redraw();
         if(!structPending){structPending=true;requestAnimationFrame(()=>{structPending=false;scene.structure();scene.render();});}
-        clearTimeout(dataTimer);dataTimer=setTimeout(()=>refreshData(),viewMode==='preview'?260:50);
+        clearTimeout(dataTimer);if(viewMode!=='preview2')dataTimer=setTimeout(()=>refreshData(),viewMode==='preview'?260:50);
         return;
       }
       {const curveState=inspector.curveUI?{index:inspector.curveUI.index,handles:inspector.curveUI.handles}:null;inspector.ids=selected;inspector.render();if(curveState&&inspector.curveUI){Object.assign(inspector.curveUI,curveState);inspector.curveUI.redraw();}tree.selected=selected;tree.render();
         clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{localStorage.setItem(storageKey,JSON.stringify(snapshot()));}catch(e){message('自动保存失败，请保存工程文件');}},400);}
-      scene.structure();refreshData();renderReport();$('undo').disabled=!model.history.length;$('redo').disabled=!model.future.length;
+      scene.structure();
+      if(viewMode==='preview2'){secondaryLoad?.abort();secondary.clear();clearTimeout(dataTimer);dataTimer=setTimeout(refreshData,160);}else refreshData();
+      renderReport();$('undo').disabled=!model.history.length;$('redo').disabled=!model.future.length;
     }
     const previewIds=()=>[...data.groups.keys()].filter(id=>model.nodes.get(id)?.type==='block');
     function renderViewState(){
       $('view-prepare').setAttribute('aria-selected',String(viewMode==='prepare'));
       $('view-preview').setAttribute('aria-selected',String(viewMode==='preview'));
+      $('view-secondary').setAttribute('aria-selected',String(viewMode==='preview2'));
+      const always=$('preview-detail').querySelector('[value="always"]');if(viewMode==='preview2'){always?.remove();}else if(!always)$('preview-detail').add(new Option('始终完整','always'));
       const badge=$('preview-state');
       if(viewMode==='preview'&&previewResults.length){badge.hidden=false;badge.textContent=`${previewResults.length} 块 · ${previewResults.reduce((n,r)=>n+r.count,0)} 候选格`;}
-      else badge.hidden=true;
-      const state=scene?.progressive?.status();$('preview-render').hidden=viewMode!=='preview';
-      if(state&&viewMode==='preview'){
+      else if(viewMode==='preview2'){badge.hidden=false;badge.textContent=secondary.status().occupied+' 个占用subcell';}else badge.hidden=true;
+      const state=scene?.progressive?.status();$('preview-render').hidden=viewMode==='prepare';
+      if(state&&viewMode!=='prepare'){
         const phase=state.mode==='overview'?'始终轻量':previewLoad.budget||state.budget?'显示资源上限'
           :state.interacting?(state.mode==='always'?'转动中仍画完整':'拖动概览'):state.settled?'细节已完成':'正在分批细化';
-        $('preview-render-text').textContent=phase+' · 统计 '+previewLoad.done+'/'+previewLoad.total+' 块 · 细节 '+state.ready+'/'+state.pieces+' 分区';
+        $('preview-render-text').textContent=phase+' · '+(viewMode==='preview2'?'二级来源 ':'一级统计 ')+previewLoad.done+'/'+previewLoad.total+' · 细节 '+state.ready+'/'+state.pieces+' 分区';
         $('preview-render').title=previewLoad.budget?'当前显示工作集达到上限；其余统计仍保存在磁盘。选择焦点后重新进入预览可优先载入。':'概览来自真实格子，粒度只影响显示；统计结果和加工输出不变。';
         $('preview-detail').value=state.mode;
+        $('preview-detail').title=viewMode==='preview2'?'二级只允许始终轻量／停下后细化；直接读bit，不全量展开。':'一级显示粒度不改变灰度或输出。';
       }
-      slicing?.render();
+      slicing?.render();production?.render();
     }
     function showProgress(done,total,text){$('progress').hidden=false;$('progress-text').textContent=text;$('progress-fill').style.width=(total?Math.round(done/total*100):0)+'%';}
     function hideProgress(){$('progress').hidden=true;}
-    async function enterPreview(){
-      viewMode='preview';previewLoading=true;scene.isolate=false;$('isolate-view').classList.remove('active');$('isolate-view').setAttribute('aria-checked','false');
+    async function enterPreview(mode='preview'){
+      ++serial;clearTimeout(dataTimer);secondaryLoad?.abort();primary.clear();secondary.clear();scene.progressive=mode==='preview2'?secondary:primary;scene.secondaryView=mode==='preview2';
+      viewMode=mode;previewLoading=true;scene.isolate=false;$('isolate-view').classList.remove('active');$('isolate-view').setAttribute('aria-checked','false');
       scene.observation=previewIds();scene.structure();hideProgress();renderViewState();
-      message('预览已进入；读取现成统计并分批显示，仍可转动、暂停或返回准备。');
+      message(mode==='preview2'?'二级预览：只读取已有占用缓存，不重新切片。':'一级预览：读取现成统计并分批显示。');
       try{await refreshData();}finally{previewLoading=false;}
     }
     function exitPreview(){
-      ++serial;viewMode='prepare';previewLoading=false;previewLoad.loading=false;previewResults=[];scene.progressive.clear();hideProgress();renderViewState();
+      ++serial;clearTimeout(dataTimer);secondaryLoad?.abort();viewMode='prepare';previewLoading=false;previewLoad.loading=false;previewResults=[];primary.clear();secondary.clear();scene.progressive=primary;scene.secondaryView=false;scene.structure();hideProgress();renderViewState();
       data.prune(model.leaves(observed()));message('准备：结构编辑；切片结果保留，不显示雪花。');refreshData();
     }
     async function setView(mode){
       if(mode==='prepare'){if(viewMode!=='prepare')exitPreview();return;}
-      if(viewMode!=='preview')await enterPreview();
+      if(!['preview','preview2'].includes(mode))throw Error('视图无效');
+      if(viewMode!==mode)await enterPreview(mode);
     }
     function renderIdentity(){
       const el=$('identity');el.textContent='';
@@ -236,7 +266,7 @@
       if(selected.length===1&&selected[0]==='global'){
         if(!model.leaves(preview).some(id=>model.nodes.get(id).type==='block'))preview=[...model.nodes.values()].filter(n=>n.type==='block'&&data.groups.has(n.id)).slice(0,1).map(n=>n.id);
       }else preview=selected.slice();
-      tree.selection(selected);inspector.selection(selected);scene.observation=observed();scene.select(selected);scene.structure();refreshData();renderReport();
+      tree.selection(selected);inspector.selection(selected);scene.observation=observed();scene.select(selected);scene.structure();if(viewMode!=='preview2')refreshData();else scene.render();renderReport();
     }
     async function reparent(ids,parent){
       try{ids=model.roots(ids);const changes=ids.flatMap(id=>model.changes(id,parent).map(k=>model.nodes.get(id).name+'：'+k+' 将按新上级继承'));
@@ -249,7 +279,7 @@
     tree=new UXTree(model,data,select,reparent,{onChange:saveView});
     inspector=new UXInspector(model,message,{select:ids=>{tree.reveal=true;select(ids);},transformCenter:value=>{scene.selectionCenter=value;inspector.render();},selectionCenter:()=>scene?.selectionCenter||'group',confirm:confirmAction,message,saveAnnotations});
     scene=new UXScene($('view'),model,(ids,mode)=>{tree.reveal=true;select(ids,mode);},hover,()=>inspector.updateTransform());
-    scene.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));scene.pixelLayers=new UXPixelLayers(scene);scene.progressive=new UXProgressiveSnow(scene,()=>renderViewState());scene.resize();
+    scene.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));scene.pixelLayers=new UXPixelLayers(scene);scene.progressive=new UXProgressiveSnow(scene,()=>renderViewState());primary=scene.progressive;secondary=new UXSecondary.Preview(scene,()=>renderViewState());scene.resize();
     $('preview-detail').onchange=()=>{scene.progressive.setMode($('preview-detail').value);renderViewState();};
     window.addEventListener('pagehide',()=>{scene.pixelLayers.dispose();data.reader?.close();},{once:true});model.listeners.push(refresh);
     async function group(){try{const ids=model.roots(selected),parents=ids.map(id=>model.ancestors(id));if(!ids.length)throw Error('先多选或框选对象');
@@ -272,6 +302,7 @@
     boxButton.onclick=()=>{scene.boxMode=!scene.boxMode;syncBox();};
     $('view-prepare').onclick=()=>setView('prepare');
     $('view-preview').onclick=()=>setView('preview');
+    $('view-secondary').onclick=()=>setView('preview2');
     // 视图菜单与两个弹层：同一时间只开一个，点外部或 Esc 关闭。
     const pops=['view-menu-list','observe-pop','keys-pop'],popButtons=['view-menu-button','observe-button','keys-button'];
     const closePop=()=>{pops.forEach(id=>{const el=$(id);if(el)el.hidden=true;});popButtons.forEach(id=>$(id).setAttribute('aria-expanded','false'));};
@@ -280,7 +311,7 @@
     $('observe-button').onclick=e=>{e.stopPropagation();togglePop('observe-button','observe-pop');};
     $('keys-button').onclick=e=>{e.stopPropagation();togglePop('keys-button','keys-pop');};
     document.addEventListener('pointerdown',e=>{if(!e.target.closest('.view-tools'))closePop();});
-    const isolation=value=>{scene.isolate=value;const b=$('isolate-view');b.classList.toggle('active',value);b.setAttribute('aria-checked',String(value));scene.structure();scene.render();refreshData();};
+    const isolation=value=>{scene.isolate=value;const b=$('isolate-view');b.classList.toggle('active',value);b.setAttribute('aria-checked',String(value));scene.structure();scene.render();if(viewMode!=='preview2')refreshData();};
     $('isolate-view').onclick=()=>{isolation(!scene.isolate);closePop();};
     // 定位包络：只控制“看不看得到块在哪”，不参与到切片、不改任何结果数据。
     const outlineOn=value=>{scene.showOutline=value;const b=$('outline-toggle');b.classList.toggle('active',value);b.setAttribute('aria-pressed',String(value));scene.structure();scene.render();};
@@ -289,7 +320,7 @@
     $('fit-all').onclick=()=>{isolation(false);scene.fit(['work']);closePop();};
     $('fit-selected').onclick=()=>{scene.fit(observed());closePop();};
     $('front-view').onclick=()=>{scene.fit(observed().length?observed():['work'],true);closePop();};
-    $('exposure').oninput=()=>{scene.exposure=+$('exposure').value;$('exposure-out').textContent=scene.exposure.toFixed(2);refreshData();};
+    $('exposure').oninput=()=>{scene.exposure=+$('exposure').value;$('exposure-out').textContent=scene.exposure.toFixed(2);if(viewMode!=='preview2')refreshData();};
     $('report-toggle').onclick=()=>{$('report').hidden=!$('report').hidden;renderReport();};$('focus-toggle').onclick=()=>{document.body.classList.toggle('focus');scene.resize();};
         // ---- 文件操作：保存写工程目录，不再下载 JSON；切换工程整页重载 ----
         function prepareNewDialog(){
@@ -447,7 +478,12 @@
         if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();$('remove').click();}
       }
     });
-    try{const stored=localStorage.getItem(storageKey)||localStorage.getItem(legacyStorageKey);if(stored){const doc=UXCoordinates.prepare(JSON.parse(stored));bootDoc=doc;model.validate(doc);model.restore(doc);selected=(doc.view?.selected||selected).filter(id=>model.nodes.has(id));preview=(doc.view?.preview||preview).filter(id=>model.nodes.has(id));scene.isolate=doc.view?.isolate??false;scene.exposure=doc.view?.exposure??1;scene.showOutline=doc.view?.outline??true;{const ob=document.getElementById('outline-toggle');if(ob){ob.classList.toggle('active',scene.showOutline);ob.setAttribute('aria-pressed',String(scene.showOutline));}}$('exposure').value=scene.exposure;$('exposure-out').textContent=scene.exposure.toFixed(2);const iso=$('isolate-view');iso.classList.toggle('active',scene.isolate);iso.setAttribute('aria-checked',String(scene.isolate));}}catch(e){message('自动保存不兼容，保留文件并用新工程启动：'+e.message);}
+    try{
+      const stored=localStorage.getItem(storageKey)||localStorage.getItem(legacyStorageKey),raw=stored?JSON.parse(stored):null;
+      const sameProject=raw&&(raw.project_dir==null||raw.project_dir===project.dir);
+      const recent=!savedDoc||(raw?.captured_at_ms||0)>=(savedDoc.captured_at_ms||0);
+      if(sameProject&&recent){const doc=UXCoordinates.prepare(raw);model.validate(doc);model.restore(doc);bootDoc=doc;}
+    }catch(e){message('自动保存不兼容，文件保留：'+e.message);}
     slicing=new UXSlicing(model,data,{selected:()=>selected,view:()=>viewMode,message,confirm:confirmAction,progress:showProgress,hideProgress,
       dataChanged:async(autoPreview)=>{++serial;scene.progressive.clear();inspector.render();tree.render();renderIdentity();renderModelCard();
         clearTimeout(saveTimer);saveTimer=setTimeout(()=>localStorage.setItem(storageKey,JSON.stringify(snapshot())),400);
@@ -455,22 +491,31 @@
       // 切片完成后把结果写进工程目录；不写就会刷新即丢（之前就是这个坑）。
       persist:async id=>{if(!project.open)return null;const result=await projectApi('/api/project/ingest',{job:id});
         message(`切片结果已写入工程：${result.tensors} 张量 / ${result.blocks} 块`);return result;}});
-    window.uxEditor={model,data,scene,tree,inspector,slicing,select,get selected(){return selected;},get results(){return results;},get viewMode(){return viewMode;},get previewStatus(){return {...scene.progressive.status(),load:{...previewLoad}};},refreshData,refresh,group,ungroup,reparent,getProject:snapshot,renderIdentity,
+    secondaryReader=new UXSecondary.Reader(slicing,()=>project.dir);
+    production=new UXProduction.Controller(model,data,slicing,{selected:()=>selected,message,confirm:confirmAction,snapshot,projectDirectory:()=>project.dir,
+      secondaryReady:async()=>{await slicing.restore2();if(viewMode==='preview2')await refreshSecondary();else await setView('preview2');}});slicing.production=production;
+    $('slice-2').onclick=()=>production.prepare('slice2');
+    window.uxEditor={model,data,scene,tree,inspector,slicing,production,secondary,primary,setView,select,get selected(){return selected;},get results(){return results;},get viewMode(){return viewMode;},get previewStatus(){return {...scene.progressive.status(),load:{...previewLoad}};},refreshData,refresh,group,ungroup,reparent,getProject:snapshot,renderIdentity,
       loadProject:async doc=>{doc=UXCoordinates.prepare(doc);model.load(doc);await slicing.restore(doc);restoreCamera(doc);restoreTrees(doc);select(['work']);},mapping:ids=>data.mapping(ids.length===1&&ids[0]==='global'?['work']:ids,model),saveAnnotations,storageKey};
-    const restored=savedDoc||bootDoc;
+    const restored=bootDoc||savedDoc;
 await slicing.initialize(restored);
+await production.initialize();
 token=slicing.token||'';  // 令牌由 capabilities 下发，必须等 initialize 之后才有
 model.listeners.push(()=>markDirty());
     $('coverage').textContent='已有统计可预览 · 一级切片须显式确认';renderModelCard();renderViewState();
     if(restored){
       restoreTrees(restored);
       preview=(restored.view?.preview||preview).filter(id=>model.nodes.has(id));
-      scene.isolate=restored.view?.isolate??false;scene.exposure=restored.view?.exposure??1;
+      scene.isolate=restored.view?.isolate??false;scene.exposure=restored.view?.exposure??1;scene.showOutline=restored.view?.outline??true;
+      $('outline-toggle').classList.toggle('active',scene.showOutline);$('outline-toggle').setAttribute('aria-pressed',String(scene.showOutline));
       $('exposure').value=scene.exposure;$('exposure-out').textContent=scene.exposure.toFixed(2);
       $('isolate-view').classList.toggle('active',scene.isolate);$('isolate-view').setAttribute('aria-checked',String(scene.isolate));
       restoreCamera(restored);
     }
     select((restored?.view?.selected||selected).filter(id=>model.nodes.has(id)));mode('translate');scene.fit(['work']);markClean();
+    if(restored?.view?.primaryDetail&&['overview','settle','always'].includes(restored.view.primaryDetail))primary.setMode(restored.view.primaryDetail);
+    if(restored?.view?.secondaryDetail&&['overview','settle'].includes(restored.view.secondaryDetail))secondary.setMode(restored.view.secondaryDetail);
+    if(['preview','preview2'].includes(restored?.view?.mode))await setView(restored.view.mode);
   }catch(e){
     message('启动失败：'+e.message);console.error(e);
     bootFail('启动失败',e.message,

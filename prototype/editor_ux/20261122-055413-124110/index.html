@@ -15,7 +15,8 @@
   </div>
   <div class="view-switch" role="tablist" aria-label="视图">
     <button id="view-prepare" role="tab" aria-selected="true" title="结构编辑，不显示雪花">准备</button>
-    <button id="view-preview" role="tab" aria-selected="false" title="显示全部已缓存雪花">预览</button>
+    <button id="view-preview" role="tab" aria-selected="false" title="显示一级灰度 cell">一级预览</button>
+    <button id="view-secondary" role="tab" aria-selected="false" title="读取二级占用缓存；不重新切片">二级预览</button>
   </div>
   <button id="outline-toggle" title="显示每个块的定位包络（浅蓝；只显示，不进切片）" aria-pressed="true">块包络</button>
   <span id="preview-state" class="view-state" hidden></span>
@@ -34,7 +35,7 @@
     <select id="slice-scope" aria-label="一级切片范围"><option value="work">作品范围</option><option value="selected">所选对象</option></select>
     <button id="slice-1" class="slice-button" disabled title="正在连接本机计算服务">一级切片</button>
     <button id="slice-2" class="slice-button" disabled title="把输出灰度展开成 subcell 块云写入工程；需本机计算服务">二级切片</button>
-    <button id="export" class="slice-button" disabled title="二级切片完成后可导出；OBJ/STL 导出器尚未接入">导出</button>
+    <button id="export" class="slice-button" disabled title="一级3MF，二级OBJ/STL/STEP；不自动重切">导出</button>
   </div>
   <div class="header-actions" role="group" aria-label="编辑与查看">
     <button id="undo" title="Ctrl+Z">撤销</button>
@@ -120,6 +121,8 @@
   <div id="preview-render" hidden role="status" aria-live="polite"><span id="preview-render-text">正在载入真实统计…</span><label id="preview-detail-label">显示精度<select id="preview-detail" title="始终轻量：拖动和停下都只看概览，最流畅；停下后细化：拖动看概览、松手补细节；始终完整：转动时也画全部雪花，最吃显卡。都不影响切片、灰度和输出。">
     <option value="overview">始终轻量</option><option value="settle" selected>停下后细化</option><option value="always">始终完整</option>
   </select></label></div>
+  <div id="production-panel" hidden role="status"><span id="production-text"></span><button id="production-cancel">取消任务</button></div>
+  <a id="production-download" hidden download>下载导出文件与清单</a>
   <div id="marquee" hidden></div><div id="hover-card" hidden></div>
   <div id="progress" hidden role="status" aria-live="polite">
     <p id="progress-text">正在载入统计缓存…</p>
@@ -134,6 +137,7 @@
 </main>
 <footer class="statusbar"><span id="status" role="status">正在加载三维依赖与独立缓存……</span><span id="coverage"></span></footer>
 <dialog id="confirm-dialog"><form method="dialog"><h2 id="confirm-title"></h2><pre id="confirm-body"></pre><div class="dialog-actions"><button value="cancel">取消</button><button id="confirm-ok" value="ok">确认</button></div></form></dialog>
+<dialog id="export-dialog"><h2>导出当前范围</h2><label class="dialog-row">格式<select id="export-format"><option value="3mf">3MF · 一级连续灰度</option><option value="obj">OBJ · 二级独立实体</option><option value="stl">STL · 二级独立实体</option><option value="step">STEP · 二级封闭分面实体</option></select></label><p id="export-note" class="dialog-note"></p><div class="dialog-actions"><button id="export-close" type="button">关闭</button><button id="export-start" type="button">核验输入与预估</button></div></dialog>
 <dialog id="new-dialog"><form id="new-form">
   <h2>新建工程</h2>
   <label class="dialog-row">工程名 <input id="new-name" type="text" placeholder="hello" autocomplete="off"></label>
@@ -164,5 +168,5 @@
   <p id="open-note" class="dialog-note"></p>
   <div class="dialog-actions"><button type="button" id="open-cancel">取消</button><button type="button" id="open-local">从本地 JSON 导入…</button></div>
 </form></dialog>
-<script src="assets/curve_math.js"></script><script src="assets/coordinates.js"></script><script src="assets/layout.js"></script><script src="assets/model.js"></script><script src="assets/annotation_math.js"></script><script src="assets/annotation_state.js"></script><script src="assets/glyph_geometry.js"></script><script src="assets/annotation_view.js"></script><script src="assets/annotation_ui.js"></script><script src="assets/data.js"></script><script src="assets/checks.js"></script><script src="assets/scene.js"></script><script src="assets/pixel_layers.js"></script><script src="assets/progressive_snow.js"></script><script src="assets/tree.js"></script><script src="assets/curve_ui.js"></script><script src="assets/inspector.js"></script><script src="assets/slicing.js"></script><script src="assets/app.js"></script>
+<script src="assets/curve_math.js"></script><script src="assets/coordinates.js"></script><script src="assets/layout.js"></script><script src="assets/model.js"></script><script src="assets/annotation_math.js"></script><script src="assets/annotation_state.js"></script><script src="assets/glyph_geometry.js"></script><script src="assets/annotation_view.js"></script><script src="assets/annotation_ui.js"></script><script src="assets/data.js"></script><script src="assets/checks.js"></script><script src="assets/production.js"></script><script src="assets/scene.js"></script><script src="assets/pixel_layers.js"></script><script src="assets/progressive_snow.js"></script><script src="assets/secondary_preview.js"></script><script src="assets/tree.js"></script><script src="assets/curve_ui.js"></script><script src="assets/inspector.js"></script><script src="assets/slicing.js"></script><script src="assets/app.js"></script>
 </body></html>

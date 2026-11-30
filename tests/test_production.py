@@ -1,0 +1,306 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["numpy>=2,<3", "gguf==0.19.0", "threadpoolctl>=3,<4", "psutil>=6,<8", "lib3mf==2.5.0", "cadquery-ocp-novtk==8.0.1.1.0", "playwright>=1.50,<2"]
+# ///
+"""完整生产链路的小数据验收：二级版本缓存、独立实体和四格式的独立解析。
+
+仅使用临时工程与合成灰度，不读取真实权重、不覆盖已有用户缓存。
+"""
+import base64
+import copy
+import hashlib
+import json
+import sys
+import tempfile
+import threading
+import time
+import unittest
+import zipfile
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError
+import xml.etree.ElementTree as ET
+import numpy as np
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'scripts'))
+import production_geometry as g
+import secondary_cache as cache
+import export_formats as formats
+from production_jobs import ProductionJobs
+import projects
+import serve_editor as web
+import slice2_service as legacy
+
+
+def run_server(project):
+    state=web.ProjectState();state.project=project
+    jobs=web.Jobs(project.dir/'job-store');downloads=web.Downloads(project.dir)
+    def handler(*args,**kwargs):
+        return web.Handler(*args,bundle=web.BUNDLE,jobs=jobs,port=server.server_port,state=state,downloads=downloads,**kwargs)
+    server=web.ThreadingHTTPServer(('127.0.0.1',0),handler)
+    thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+    return server,thread,state,jobs.token
+
+
+def request(base,path,body=None,token=None):
+    headers={'Content-Type':'application/json','X-Snowglass-Token':token or ''} if body is not None else {}
+    req=Request(base+path,data=json.dumps(body).encode() if body is not None else None,headers=headers)
+    with urlopen(req,timeout=10) as r:return r.read()
+
+
+def compact(source):
+    source=copy.deepcopy(source);all_gray=b''
+    for part in source['parts']:
+        raw=g.gray_bytes(*g.decode_gray(part));all_gray+=raw
+        part['gray_sha256']=hashlib.sha256(raw).hexdigest();part.pop('gray64');part.pop('mask')
+    source['gray_sha256']=hashlib.sha256(all_gray).hexdigest()
+    return source
+
+
+def fixture_source(sha='test-topo'):
+    geometry={'size_abc_mm':[.02,.04,.06],'orientation_xyzw':[0,0,0,1],
+              'centers_matrix_mm':np.eye(4).flatten(order='F').tolist()}
+    gray=np.array([0,.123456789,.5,1],dtype='<f8')
+    return {'id':'A','owner':'A','kind':'weight','topology_sha256':sha,'ijk':[2,2,2],
+            'geometry':geometry,'parts':[{'name':'main','tensor':'text:a.weight','grid':[2,1,2],
+            'region':{'min':[-.5,-.5,-.5],'size':[1,1,1]},'gray64':base64.b64encode(gray.tobytes()).decode(),
+            'mask':base64.b64encode(bytes([1,1,1,1])).decode(),'data_sha256':'test-data','channel':'full'}]}
+
+
+def fixture_box(sha='test-topo'):
+    s=fixture_source(sha);s.update({'id':'A:frame:0','kind':'box','gray':.5,'shape_key':'frame:.02',
+      'matrix':np.diag([.02,.04,.02,1]).flatten(order='F').tolist()});s.pop('parts')
+    s['geometry']['size_abc_mm']=[.02,.02,.02];return s
+
+
+class ProductionTests(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name)
+        (self.root/'topology.json').write_text('{"blocks":[{"id":"A"}]}',encoding='utf-8')
+        self.sha=cache.sha(self.root/'topology.json');self.source=fixture_source(self.sha)
+        self.project=SimpleNamespace(dir=self.root)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_cache_roundtrip_and_abc_reuses_without_mutation(self):
+        cache.write_source(self.root,self.source)
+        header,path=cache.resolve(self.root,self.source);original=path.read_bytes()
+        meshes=list(g.occupied_meshes(self.source,header,path))
+        self.assertEqual(len(meshes),header['subcells_on'])
+        changed=copy.deepcopy(self.source);changed['geometry']['size_abc_mm']=[.03,.05,.08]
+        self.assertEqual(g.content_identity(changed),g.content_identity(self.source))
+        self.assertTrue(cache.write_source(self.root,changed)['reused'])
+        self.assertEqual(path.read_bytes(),original)
+        vertices=list(g.occupied_meshes(changed,header,path))[0][1]
+        np.testing.assert_allclose(vertices.max(axis=0)-vertices.min(axis=0),[.015,.025,.04])
+
+    def test_ijk_and_gray_versions_do_not_overwrite(self):
+        cache.write_source(self.root,self.source);h,old=cache.resolve(self.root,self.source);original=old.read_bytes()
+        changed=copy.deepcopy(self.source);changed['ijk']=[3,2,2]
+        with self.assertRaises(ValueError):cache.resolve(self.root,changed)
+        cache.write_source(self.root,changed);_,new=cache.resolve(self.root,changed)
+        self.assertNotEqual(old,new);self.assertEqual(old.read_bytes(),original)
+        changed['parts'][0]['gray64']=base64.b64encode(np.array([1,1,1,1],'<f8').tobytes()).decode()
+        with self.assertRaises(ValueError):cache.resolve(self.root,changed)
+
+    def test_structural_slice_and_zero_preservation(self):
+        source=fixture_box(self.sha);cache.write_source(self.root,source);h,path=cache.resolve(self.root,source)
+        self.assertEqual(h['cells'],2);self.assertEqual(h['subcells_on'],8)
+        self.assertEqual(len(list(g.occupied_meshes(source,h,path))),8)
+        zero=copy.deepcopy(source);zero['gray']=0;cache.write_source(self.root,zero)
+        h,p=cache.resolve(self.root,zero);self.assertEqual(h['subcells_on'],0)
+        self.assertEqual(len(list(g.occupied_meshes(zero,h,p))),0)
+
+    def test_glyph_hole_is_not_filled(self):
+        source=fixture_box(self.sha);source.update({'id':'label-1','kind':'glyph','gray':1,'shape_key':'O',
+          'vertices':g.CORNERS.tolist(),'faces':[list(f) for f in g.TRIANGLES],
+          'contours':[[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]],[[-.2,-.2],[.2,-.2],[.2,.2],[-.2,.2]]],
+          'matrix':np.diag([.08,.08,.02,1]).flatten(order='F').tolist()})
+        cache.write_source(self.root,source);h,p=cache.resolve(self.root,source)
+        self.assertEqual(h['cells'],16)
+        self.assertEqual(h['subcells_on'],12*8)
+
+    def test_3mf_keeps_continuous_gray_and_sdk_reads(self):
+        target=self.root/'model.3mf';formats.write_3mf(target,g.level1_meshes(self.source),lambda n:None)
+        with zipfile.ZipFile(target) as z:
+            self.assertEqual(z.testzip(),None);root=ET.fromstring(z.read('3D/3dmodel.model'))
+        constants=root.findall('.//{'+formats.IMPLICIT+'}constant')
+        self.assertEqual([float(c.attrib['value']) for c in constants],[0,.123456789,.5,1])
+        self.assertEqual(root.attrib['requiredextensions'],'v i')
+        self.assertEqual(len(root.findall('.//{'+formats.VOLUME+'}property')),4)
+        import lib3mf
+        wrapper=lib3mf.get_wrapper();model=wrapper.CreateModel();reader=model.QueryReader('3mf');reader.ReadFromFile(str(target))
+        meshes=model.GetMeshObjects();self.assertEqual(meshes.Count(),4)
+        while meshes.MoveNext():self.assertEqual(meshes.GetCurrentMeshObject().GetVolumeData().GetPropertyCount(),1)
+
+    def occupied(self):
+        cache.write_source(self.root,self.source);header,path=cache.resolve(self.root,self.source)
+        return lambda:g.occupied_meshes(self.source,header,path),header['subcells_on']
+
+    def test_obj_and_stl_same_subcells_not_fused(self):
+        meshes,count=self.occupied();obj=self.root/'model.obj';stl=self.root/'model.stl'
+        self.assertEqual(formats.write_obj(obj,meshes(),lambda n:None),count)
+        self.assertEqual(formats.write_stl(stl,meshes(),lambda n:None),count)
+        lines=obj.read_text().splitlines();self.assertEqual(sum(l.startswith('o ') for l in lines),count)
+        self.assertEqual(sum(l.startswith('f ') for l in lines),count*12)
+        self.assertEqual(stl.stat().st_size,84+600*count)
+        triangles=np.frombuffer(stl.read_bytes()[84:],dtype=np.dtype([('normal','<f4',(3,)),('v','<f4',(3,3)),('a','<u2')]))['v']
+        vertices=np.array([[float(n) for n in l.split()[1:]] for l in lines if l.startswith('v ')])
+        np.testing.assert_allclose(triangles.reshape(-1,3).min(axis=0),vertices.min(axis=0),atol=1e-7)
+        np.testing.assert_allclose(triangles.reshape(-1,3).max(axis=0),vertices.max(axis=0),atol=1e-7)
+
+    def test_step_reader_recognizes_independent_closed_solids(self):
+        meshes,count=self.occupied();target=self.root/'model.step';formats.write_step(target,meshes(),lambda n:None)
+        from OCP.STEPControl import STEPControl_Reader
+        from OCP.IFSelect import IFSelect_RetDone
+        from OCP.TopExp import TopExp_Explorer
+        from OCP.TopAbs import TopAbs_SOLID
+        from OCP.BRepCheck import BRepCheck_Analyzer
+        reader=STEPControl_Reader();self.assertEqual(reader.ReadFile(str(target)),IFSelect_RetDone)
+        reader.TransferRoots();shape=reader.OneShape();explorer=TopExp_Explorer(shape,TopAbs_SOLID);solids=0
+        while explorer.More():
+            self.assertTrue(BRepCheck_Analyzer(explorer.Current()).IsValid());solids+=1;explorer.Next()
+        self.assertEqual(solids,count)
+
+    def prepared(self,action='slice2',format_=None):
+        jobs=ProductionJobs();ident=jobs.prepare(self.project,{'action':action,'format':format_,'topology_sha256':self.sha,'source_ids':['A'],'document':{},'scope':'selected'})['id']
+        jobs.upload(ident,self.source);return jobs,ident
+
+    def test_export_requires_l2_and_never_slices(self):
+        jobs,id_=self.prepared('export','stl')
+        with self.assertRaises(ValueError):jobs.plan(id_)
+        cache.write_source(self.root,self.source);jobs.plan(id_)
+        before={str(p):cache.sha(p) for p in (self.root/'blocks').rglob('*') if p.is_file()}
+        with patch.object(cache,'write_source',side_effect=AssertionError('导出不得切片')):
+            jobs.run(jobs.jobs[id_])
+        status=jobs.status(id_);self.assertEqual(status['state'],'complete',status)
+        after={str(p):cache.sha(p) for p in (self.root/'blocks').rglob('*') if p.is_file()};self.assertEqual(before,after)
+        target=self.root/status['result']['directory'];self.assertTrue((target/'complete.json').exists())
+        with zipfile.ZipFile(target/'delivery.zip') as package:
+            manifest=json.loads(package.read('manifest.json'));bit=manifest['source_spans'][0]['bits']
+            self.assertEqual(set(package.namelist()),{manifest['file'],'manifest.json','layout.json',bit})
+            self.assertEqual(hashlib.sha256(package.read(bit)).hexdigest(),manifest['source_spans'][0]['bin_sha256'])
+
+    def test_cancel_and_recovery_do_not_autorun(self):
+        jobs,id_=self.prepared();jobs.plan(id_);jobs.cancel(id_)
+        self.assertEqual(jobs.status(id_)['state'],'cancelled')
+        recovered=ProductionJobs();recovered.recover(self.project);self.assertEqual(recovered.status(id_)['state'],'cancelled')
+        self.assertFalse((self.root/'blocks').exists())
+
+    def test_legacy_cache_reusable_without_rewriting(self):
+        source=self.source;p=source['parts'][0]
+        payload={'block':'A','ijk':source['ijk'],'topology_sha256':self.sha,'cell_geometry':{**source['geometry'],
+                 'coordinateSystem':'snowglass.xyz-z-up.v1','center_order':'x-major-y-middle-z-fast'},
+                 'pieces':[{**p,'gray':base64.b64encode(g.gray_bytes(*g.decode_gray(p))).decode()}]}
+        legacy.write_block(self.root,{'blocks':[{'id':'A'}]},payload,self.sha)
+        header=self.root/'blocks/A.l2.json';before=header.read_bytes()
+        match=cache.matching_entry(self.root,compact(source));self.assertTrue(match['legacy'])
+        self.assertTrue(cache.write_source(self.root,source)['reused']);self.assertEqual(header.read_bytes(),before)
+        changed=compact(source);changed['parts'][0]['region']['min'][0]=-.4
+        self.assertIsNone(cache.matching_entry(self.root,changed))
+
+    def test_copy_preserves_l2_but_not_export_links(self):
+        project=projects.Project(self.root);project.doc={'exports':[{'id':'old'}]};project.save()
+        cache.write_source(self.root,self.source)
+        with patch.object(projects,'PROJECTS',self.root/'copies'):
+            copy_=projects.save_as(project,'copy',None)
+        original=cache.resolve(self.root,self.source)[1];copied=cache.resolve(copy_.dir,self.source)[1]
+        self.assertNotEqual(original,copied);self.assertEqual(original.read_bytes(),copied.read_bytes());self.assertNotIn('exports',copy_.doc)
+
+    def test_http_uses_compact_match_and_serves_completed_artifacts(self):
+        project=projects.Project(self.root);project.save()
+        server,thread,state,token=run_server(project);base='http://127.0.0.1:'+str(server.server_port)
+        def call(path,data=None):return json.loads(request(base,path,data,token))
+        try:
+            source=compact(self.source)
+            with self.assertRaises(HTTPError) as failure:request(base,'/api/production/match',{**source,'project_dir':str(self.root)})
+            self.assertEqual(failure.exception.code,403)
+            self.assertFalse(call('/api/production/match',{**source,'project_dir':str(self.root)})['matched'])
+            cache.write_source(self.root,self.source)
+            found=call('/api/production/match',{**source,'project_dir':str(self.root)})['entry']
+            self.assertEqual(hashlib.sha256(request(base,found['bin_url'])).hexdigest(),found['header']['bin_sha256'])
+            prepared=call('/api/production/prepare',{'action':'export','format':'obj','topology_sha256':self.sha,
+                'source_ids':['A'],'project_dir':str(self.root)})
+            path='/api/production/jobs/'+prepared['id'];call(path+'/source',source);call(path+'/plan',{});call(path+'/start',{})
+            for _ in range(100):
+                final=call(path+'/status')
+                if final['state'] not in ('queued','running'):break
+                time.sleep(.05)
+            self.assertEqual(final['state'],'complete',final)
+            self.assertTrue(request(base,final['result']['download_url']).startswith(b'PK'))
+            self.assertEqual(call('/api/production/capabilities')['latest_export']['download_url'],final['result']['download_url'])
+        finally:server.shutdown();server.server_close();thread.join(3)
+
+    def test_main_editor_three_views_and_export_pipeline(self):
+        from playwright.sync_api import sync_playwright
+        project=projects.Project(self.root);project.save()
+        ref={'file':'text','gguf':'a.weight','shape':[2,2],'qtype':'F32'}
+        block={'id':'embed','label':'Synthetic','params':4,'tensors':[ref]}
+        topo={'model':{'name':'synthetic','architecture':'synthetic','n_layers':0,'vision_layers':0},'blocks':[block]}
+        def write(path,value):path.write_text(json.dumps(value),encoding='utf-8')
+        write(self.root/'topology.json',topo);topology=cache.sha(self.root/'topology.json')
+        (self.root/'tensors').mkdir()
+        write(self.root/'manifest.json',{'blocks':[block],'tensors':[{'key':'text:a.weight','data_file':'a.json',
+          'url':'/p/tensors/a.json','data_sha256':'test-gray','sourceConvention':'gguf','extraDiagnostics':False,'channel_status':{'full':'ready'}}]})
+        write(self.root/'provenance.json',{'topology_sha256':topology,'manifest_sha256':'synthetic','bundle':'synthetic'})
+        write(self.root/'tensors/a.json',{'key':'text:a.weight','name':'a.weight','packed_sha256':'synthetic',
+          'parts':[{'name':'main','grid':[2,1,2],'counts':[1,1,1,1],'full':[0,.25,.5,1]}],
+          'windows':{'full':{'low':0,'high':1}},'reference_white':1,'spectral':{'method':'direct'}})
+        server,thread,state,token=run_server(project);base='http://127.0.0.1:'+str(server.server_port)
+        try:
+            with sync_playwright() as pw:
+                browser=pw.chromium.launch(channel='msedge',headless=True);context=browser.new_context(accept_downloads=True)
+                page=context.new_page();page.set_default_timeout(20000);errors=[];writes=[]
+                page.on('pageerror',lambda error:errors.append(str(error)))
+                page.on('request',lambda req:writes.append(req.url) if req.method=='POST' else None)
+                page.goto(base,wait_until='domcontentloaded');page.wait_for_function('window.uxEditor?.production.online')
+                page.evaluate('''() => {const u=uxEditor,m=u.model;u.select(['embed']);
+                  for(const [k,v] of [['cellA',.5],['cellB',.4],['cellC',.3],['subI',1],['subJ',2],['subK',2]])m.set('global',k,v);
+                  m.set('embed','frameGray',.5);m.set('embed','shellGray',.25);
+                  m.createLabels(m.planLabels('embed'));}''')
+                def click(selector): page.eval_on_selector(selector,'e=>e.click()')
+                def confirm():page.wait_for_selector('#confirm-dialog[open]');click('#confirm-ok')
+                def export(format_):
+                    click('#export');page.locator('#export-format').select_option(format_);click('#export-start');confirm()
+                    page.wait_for_function('!uxEditor.production.busy')
+                    link=page.locator('#production-download')
+                    self.assertTrue(link.is_visible(),page.locator('#status').inner_text())
+                    href=link.get_attribute('href')
+                    return request(base,href)
+                mf=export('3mf');self.assertTrue(mf.startswith(b'PK'));self.assertFalse((self.root/'blocks').exists())
+                click('#slice-2');confirm();page.wait_for_function("uxEditor.viewMode==='preview2' && !uxEditor.previewStatus.load.loading && uxEditor.secondary.status().built>0")
+                self.assertEqual(page.locator('#preview-detail option').count(),2)
+                self.assertTrue(page.evaluate('''() => {try{uxEditor.secondary.setMode('always');return false;}catch(e){return true;}}'''))
+                kinds=page.evaluate('() => [...new Set([...uxEditor.secondary.sources.values()].map(s=>s.source.kind))]')
+                self.assertEqual(set(kinds),{'weight','box','glyph'})
+                preview=page.evaluate('() => uxEditor.secondary.status().occupied');self.assertGreater(preview,0)
+                page.locator('#preview-detail').select_option('overview');self.assertEqual(page.evaluate('() => uxEditor.scene.renderedSnow'),0)
+                click('#save-project');page.wait_for_function("document.getElementById('status').textContent.startsWith('已保存')")
+                page.reload(wait_until='domcontentloaded');page.wait_for_function("window.uxEditor?.viewMode==='preview2' && !uxEditor.previewStatus.load.loading && uxEditor.secondary.status().occupied>0")
+                self.assertEqual(page.evaluate('() => uxEditor.secondary.status().occupied'),preview)
+                self.assertEqual(page.locator('#preview-detail').input_value(),'overview')
+                for format_ in ('obj','stl','step'):self.assertTrue(export(format_).startswith(b'PK'))
+                self.assertFalse(any('/api/slice1/start' in u or '/api/slice2/write' in u for u in writes));self.assertEqual(errors,[])
+                browser.close()
+        finally:
+            ident=state.production.active()
+            if ident:
+                state.production.cancel(ident)
+                for _ in range(100):
+                    if not state.production.active():break
+                    time.sleep(.02)
+            server.shutdown();server.server_close();thread.join(3)
+
+    def test_sources_reject_path_traversal_and_invalid_data(self):
+        jobs,id_=self.prepared();source=copy.deepcopy(self.source);source['id']='../../other'
+        with self.assertRaises(ValueError):jobs.upload(id_,source)
+        source=copy.deepcopy(self.source);source['parts'][0]['gray64']='bad'
+        with self.assertRaises(ValueError):g.validate_source(source)
+
+
+if __name__=='__main__':
+    unittest.main(verbosity=2)

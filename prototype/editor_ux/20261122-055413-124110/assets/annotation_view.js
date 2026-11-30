@@ -7,6 +7,12 @@
     // 三档显示精度：始终轻量只画贴图；停下后细化在拖动时贴图、静止时实体；始终完整始终实体。
     applyDetail(mode='settle',interacting=false){
       this.detail=mode;this.moving=!!interacting;
+      if(this.owner.secondaryView){
+        this.solidVisible=false;this.hits=[];
+        for(const mesh of this.meshes.values())mesh.visible=false;
+        for(const item of this.solids.values())item.mesh.visible=false;
+        return;
+      }
       const solid=mode==='always'||(mode==='settle'&&!this.moving);this.solidVisible=solid;this.hits=[];
       for(const mesh of this.meshes.values()){const on=!!mesh.userData.enabled&&!solid;mesh.visible=on;if(on)this.hits.push(mesh);}
       for(const item of this.solids.values()){

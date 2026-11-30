@@ -114,18 +114,15 @@
       const selected=new Set(M.leaves(this.selected)),observed=new Set(M.leaves(this.observation).filter(id=>M.nodes.get(id).type==='block'));
       for(const n of M.nodes.values())if(n.type==='block'&&M.resolve(n.id,'visible').value&&(!this.isolate||!observed.size||observed.has(n.id))){
         const m=M.world(n.id),dims=[0,1,2].map(i=>new T.Vector3().setFromMatrixColumn(m,i).length()),[x,y,z]=dims;
-        const t=Math.min(M.resolve(n.id,'frameT').value,Math.min(...dims)/2),sh=Math.min(M.resolve(n.id,'shellT').value,Math.min(...dims)/2);
+        const t=Math.min(M.resolve(n.id,'frameT').value,Math.min(...dims)/2);
         const basis=m.clone().multiply(new T.Matrix4().makeScale(...dims.map(v=>1/v))),col=new T.Color();
         this.proxy.setMatrixAt(pi++,m);this.blockIds.push(n.id);
         const piece=(mesh,idx,c,d,g)=>{mesh.setMatrixAt(idx,basis.clone().multiply(new T.Matrix4().makeTranslation(...c)).multiply(new T.Matrix4().makeScale(...d)));mesh.setColorAt(idx,col.setRGB(g,g,g));};
         const fg=M.resolve(n.id,'frameGray').value;
-        if(t>0)for(const yy of [-y/2+t/2,y/2-t/2])for(const zz of [-z/2+t/2,z/2-t/2])piece(this.frames,fi++,[0,yy,zz],[x,t,t],fg);
-        if(t>0)for(const xx of [-x/2+t/2,x/2-t/2])for(const zz of [-z/2+t/2,z/2-t/2])piece(this.frames,fi++,[xx,0,zz],[t,Math.max(.00001,y-2*t),t],fg);
-        if(t>0)for(const xx of [-x/2+t/2,x/2-t/2])for(const yy of [-y/2+t/2,y/2-t/2])piece(this.frames,fi++,[xx,yy,0],[t,t,Math.max(.00001,z-2*t)],fg);
-        const sg=M.resolve(n.id,'shellGray').value;if(n.id!=='mtp'&&sh>0){
-          for(const yy of [-y/2+sh/2,y/2-sh/2])piece(this.shells,si++,[0,yy,0],[x,sh,z],sg);
-          for(const zz of [-z/2+sh/2,z/2-sh/2])piece(this.shells,si++,[0,0,zz],[x,Math.max(.00001,y-2*sh),sh],sg);
-          for(const xx of [-x/2+sh/2,x/2-sh/2])piece(this.shells,si++,[xx,0,0],[sh,Math.max(.00001,y-2*sh),Math.max(.00001,z-2*sh)],sg);
+        // 一级与生产共用框壳矩阵；二级不叠画原灰度实体，只显示已离散化结果。
+        if(!this.secondaryView)for(const solid of UXData.structures(M,n.id)){
+          const frame=solid.structure==='frame',mesh=frame?this.frames:this.shells,index=frame?fi++:si++;
+          mesh.setMatrixAt(index,new T.Matrix4().fromArray(solid.matrix));mesh.setColorAt(index,col.setRGB(solid.gray,solid.gray,solid.gray));
         }
         // 定位包络：6 个薄板围成盒，和“壳”同形态，但固定浅蓝、不读 frameGray；
         // 也不读任何 result——它不进切片，只回答“这个块占多大一块地方”。
@@ -140,7 +137,7 @@
         // 不拆块、不改 bases——它确实只是一个张量，裂开的是 FFN 那一段，
         // 不是 N 根互相独立的塔。
         const par=parOf.get(n.id)||1;
-        if(par>1){
+        if(par>1&&!this.secondaryView){
           const dg=Math.min(1,fg*.75);
           for(let k=1;k<par;k++)piece(this.dividers,di++,[-x/2+x*k/par,0,0],
             [Math.max(.0006,t*.7),Math.max(.00001,y-2*t),Math.max(.00001,z-2*t)],dg);

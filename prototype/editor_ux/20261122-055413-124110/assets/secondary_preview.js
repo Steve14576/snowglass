@@ -1,0 +1,89 @@
+/* 二级预览只读取bit缓存；概览抽样与细节预算不改变占用或加工输出。 */
+(() => {
+  'use strict';
+  const LIMITS={batchCells:4096,batchMs:6,detailCells:1000000,loadedBytes:64*1024*1024,overviewPoints:128000};
+  class Reader {
+    constructor(slicing,projectDirectory){this.slicing=slicing;this.projectDirectory=projectDirectory;this.cache=new Map();this.bytes=0;}
+    async catalogue(signal){
+      const response=await fetch('/api/production/sources',{cache:'no-store',signal});const value=await response.json();
+      if(!response.ok)throw Error(value.error||'未能读取二级缓存清单');return new Map(value.sources.map(s=>[s.id,s.bytes]));
+    }
+    async read(source,signal){
+      const response=await fetch('/api/production/match',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','X-Snowglass-Token':this.slicing.token},body:JSON.stringify({...source,project_dir:this.projectDirectory()}),signal});
+      const matched=await response.json();if(!response.ok||!matched.matched)throw Error(matched.error||source.id+'：没有匹配二级结果，请二级切片');
+      const entry=matched.entry,key=entry.header.bin_sha256;
+      if(entry.bytes>LIMITS.loadedBytes)throw Error('此源超过二级显示读取上限；缓存未删，导出仍按完整结果');
+      if(!this.cache.has(key)){
+        const r=await fetch(entry.bin_url,{cache:'no-store',signal});if(!r.ok)throw Error('二级文件载入失败 HTTP '+r.status);
+        const raw=new Uint8Array(await r.arrayBuffer());if(raw.byteLength!==entry.bytes)throw Error('二级文件长度错误');
+        const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),v=>v.toString(16).padStart(2,'0')).join('');if(hash!==key)throw Error('二级文件校验失败');
+        while(this.bytes+raw.length>LIMITS.loadedBytes&&this.cache.size){const [old,bytes]=this.cache.entries().next().value;this.cache.delete(old);this.bytes-=bytes.length;}
+        this.cache.set(key,raw);this.bytes+=raw.length;
+      }
+      const current={...source,parts:source.parts?.map(({gray64,mask,...p})=>p)};
+      return {source:current,entry,bytes:this.cache.get(key)};
+    }
+  }
+  class Preview {
+    constructor(scene,changed=()=>{}){this.scene=scene;this.changed=changed;this.records=new Map();this.sources=new Map();this.enabled=false;this.loading=false;this.mode='settle';this.interacting=false;this.paused=false;this.frame=null;this.displayFrame=null;this.allocated=0;this.points=0;this.budget=false;this.samples=128;this.motion=new Set();this.timer=null;
+      this.overview=new THREE.Group();scene.snow.add(this.overview);
+      scene.orbit.addEventListener('start',()=>this.motionStart('orbit'));scene.orbit.addEventListener('end',()=>this.motionEnd('orbit'));
+      scene.gumball.addEventListener('dragging-changed',e=>e.value?this.motionStart('gumball'):this.motionEnd('gumball'));
+      scene.renderer.domElement.addEventListener('pointerdown',()=>this.motionStart('pointer'),{capture:true});
+      const end=()=>this.motionEnd('pointer');window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
+      window.addEventListener('blur',()=>{this.motion.clear();this.motionEnd('pointer');});
+    }
+    status(){const rows=[...this.records.values()];return {enabled:this.enabled,mode:this.mode,paused:this.paused,interacting:this.interacting,loading:this.loading,budget:this.budget,pieces:rows.length,ready:rows.filter(r=>r.ready).length,built:rows.reduce((n,r)=>n+r.count,0),allocated:this.allocated,overviewPoints:this.points,occupied:[...this.sources.values()].reduce((n,s)=>n+s.entry.on,0),settled:!this.loading&&(this.budget||this.mode==='overview'||rows.every(r=>r.ready)),limits:LIMITS};}
+    notify(){this.changed(this.status());}
+    setMode(mode){if(!['overview','settle'].includes(mode))throw Error('二级预览不允许始终完整');this.mode=mode;if(mode==='overview'&&this.frame!==null){cancelAnimationFrame(this.frame);this.frame=null;}this.schedule();this.scene.render();this.notify();}
+    motionStart(kind){this.motion.add(kind);clearTimeout(this.timer);this.interacting=true;if(this.frame!==null){cancelAnimationFrame(this.frame);this.frame=null;}if(this.enabled){this.scene.render();this.notify();}}
+    motionEnd(kind){this.motion.delete(kind);clearTimeout(this.timer);this.timer=setTimeout(()=>{if(this.motion.size)return;this.interacting=false;if(this.enabled){this.schedule();this.scene.render();this.notify();}},120);}
+    pause(value){this.paused=!!value;this.schedule();this.scene.render();this.notify();}
+    begin(ids){this.enabled=true;this.loading=true;this.budget=false;this.samples=Math.max(1,Math.min(128,Math.floor(LIMITS.overviewPoints/Math.max(1,ids.length*3))));this.notify();}
+    finish(){this.loading=false;this.schedule();this.drawSoon();this.notify();}
+    drawSoon(){if(this.displayFrame===null)this.displayFrame=requestAnimationFrame(()=>{this.displayFrame=null;if(this.enabled)this.scene.render();});}
+    has(r,index){const n=r.ijk[0]*r.ijk[1]*r.ijk[2],cell=Math.floor(index/n),sub=index%n;return !!(r.bits[cell*r.stride+(sub>>3)]&(1<<(7-sub%8)));}
+    shape(source){const g=source.geometry;
+      return {centers:new THREE.Matrix4().fromArray(g.centers_matrix_mm),rotation:new THREE.Quaternion().fromArray(g.orientation_xyzw),size:g.size_abc_mm};
+    }
+    position(r,index,shape){const n=r.ijk[0]*r.ijk[1]*r.ijk[2];return UXData.subcellPosition(r.part,Math.floor(index/n),index%n,r.ijk,shape);}
+    offer(result){if(!this.enabled)return;this.sources.set(result.source.id,result);const source=result.source,entry=result.entry,ijk=entry.ijk;
+      const shape=this.shape(source);
+      entry.header.pieces.forEach((p,i)=>{
+        const key=source.id+':'+i,existing=this.records.get(key),r={key,id:source.owner,source,ijk,stride:Math.ceil(ijk[0]*ijk[1]*ijk[2]/8),bits:result.bytes.subarray(p.offset,p.offset+p.bytes),part:source.kind==='weight'?source.parts[i]:p,shape,n:p.cells*ijk[0]*ijk[1]*ijk[2],offset:0,count:0,chunks:[],ready:entry.on===0||p.on===0};
+        r.signature=JSON.stringify([entry.header.bin_sha256,r.part,r.source.geometry,r.source.matrix]);if(existing?.signature===r.signature)return;if(existing)this.remove(existing);
+        const positions=[];
+        const samples=Math.min(this.samples,r.n,LIMITS.overviewPoints-this.points);
+        for(let j=0;j<samples;j++){const index=Math.min(r.n-1,Math.floor((j+.5)*r.n/samples));if(this.has(r,index))positions.push(...this.position(r,index,shape));}
+        // 几乎全空的分区也至少显示一个真实占用位置（如果有），不填模拟点。
+        if(samples&&!positions.length&&!r.ready){const byte=r.bits.findIndex(v=>v!==0);
+          if(byte>=0){const bit=Math.clz32(r.bits[byte])-24,n=ijk[0]*ijk[1]*ijk[2],index=Math.floor(byte/r.stride)*n+(byte%r.stride)*8+bit;
+            if(index<r.n&&this.has(r,index))positions.push(...this.position(r,index,shape));}}
+        const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+        r.light=new THREE.Points(geometry,new THREE.PointsMaterial({color:0xffffff,size:Math.min(...shape.size.map((v,a)=>v/ijk[a])),sizeAttenuation:true}));r.light.frustumCulled=false;this.overview.add(r.light);this.points+=positions.length/3;
+        this.records.set(key,r);
+      });this.schedule();this.drawSoon();this.notify();}
+    beforeRender(){if(!this.enabled)return;const s=this.scene,M=s.model,visible=new Map(),scope=s.isolate?new Set(M.leaves(s.observation)):null;let count=0;
+      for(const r of this.records.values()){
+        if(!visible.has(r.id)){
+          const n=M.nodes.get(r.id),inside=!scope?.size||scope.has(r.id)||(n?.type==='label'&&n.data.members.some(id=>scope.has(id)));
+          visible.set(r.id,!!n&&inside&&(n.type==='label'?M.resolve(n.id,'labelEnabled').value:M.resolve(n.id,'visible').value&&M.resolve(n.id,'include').value));
+        }
+        const on=visible.get(r.id),detail=on&&r.ready&&!this.interacting&&!this.paused&&this.mode==='settle';
+        r.light.visible=on&&!detail;r.chunks.forEach(m=>m.visible=detail);if(detail)count+=r.count;
+      }s.renderedSnow=count;
+    }
+    schedule(){if(!this.enabled||this.mode==='overview'||this.interacting||this.paused||this.budget||this.frame!==null||![...this.records.values()].some(r=>!r.ready))return;this.frame=requestAnimationFrame(()=>{this.frame=null;this.step();});}
+    step(){if(!this.enabled||this.mode==='overview'||this.interacting||this.paused)return;const start=performance.now();let batches=0;
+      detail:for(const r of this.records.values())while(!r.ready&&batches<4&&performance.now()-start<LIMITS.batchMs){
+        const indices=[];let scanned=0;while(r.offset<r.n&&indices.length<LIMITS.batchCells&&scanned<8192){const index=r.offset++;scanned++;if(this.has(r,index))indices.push(index);}r.ready=r.offset>=r.n;batches++;
+        if(this.allocated+indices.length>LIMITS.detailCells){this.budget=true;r.ready=false;break detail;}
+        if(indices.length){const shape=r.shape,mesh=new THREE.InstancedMesh(this.scene.unit,new THREE.MeshBasicMaterial({color:0xffffff}),indices.length),matrix=new THREE.Matrix4(),size=new THREE.Vector3(...shape.size.map((v,a)=>v/r.ijk[a]));
+          indices.forEach((index,i)=>{matrix.compose(new THREE.Vector3(...this.position(r,index,shape)),shape.rotation,size);mesh.setMatrixAt(i,matrix);});mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;mesh.userData={sourceId:r.id,secondary:true};mesh.visible=false;r.chunks.push(mesh);this.scene.snow.add(mesh);this.allocated+=indices.length;r.count+=indices.length;}
+      }
+      this.scene.render();this.notify();this.schedule();}
+    remove(r){for(const mesh of r.chunks){this.scene.snow.remove(mesh);mesh.material.dispose();mesh.dispose?.();this.allocated-=mesh.instanceMatrix.count;}this.overview.remove(r.light);this.points-=r.light.geometry.attributes.position.count;r.light.geometry.dispose();r.light.material.dispose();}
+    clear(){this.enabled=false;this.loading=false;this.budget=false;if(this.frame!==null)cancelAnimationFrame(this.frame);this.frame=null;if(this.displayFrame!==null)cancelAnimationFrame(this.displayFrame);this.displayFrame=null;for(const r of this.records.values())this.remove(r);this.records.clear();this.sources.clear();this.notify();}
+  }
+  window.UXSecondary={Reader,Preview,LIMITS};
+})();

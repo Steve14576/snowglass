@@ -25,6 +25,22 @@
     return {centers,rotation,size,description:{size_abc_mm:size.slice(),orientation_xyzw:rotation.toArray(),centers_matrix_mm:centers.toArray(),
       coordinateSystem:UXCoordinates.SYSTEM,localGeometryBasis:UXCoordinates.GEOMETRY,center_order:'x-major-y-middle-z-fast',size_basis:'cell-local-xyz'}};
   }
+  // 框壳的毫米实体与灰度：场景与生产快照共用同一套几何，不依赖当前视图。
+  function structures(M,id){
+    const T=THREE,m=M.world(id),dims=[0,1,2].map(i=>new T.Vector3().setFromMatrixColumn(m,i).length()),[x,y,z]=dims;
+    const t=Math.min(M.resolve(id,'frameT').value,Math.min(...dims)/2),sh=Math.min(M.resolve(id,'shellT').value,Math.min(...dims)/2);
+    const basis=m.clone().multiply(new T.Matrix4().makeScale(...dims.map(v=>1/v))),out=[],seq={frame:0,shell:0};
+    const box=(kind,c,d,g)=>out.push({id:id+':'+kind+':'+seq[kind]++,owner:id,kind:'box',structure:kind,gray:g,
+      matrix:basis.clone().multiply(new T.Matrix4().makeTranslation(...c)).multiply(new T.Matrix4().makeScale(...d)).toArray(),shape_key:kind+':'+(kind==='frame'?t:sh)});
+    const fg=M.resolve(id,'frameGray').value,sg=M.resolve(id,'shellGray').value;
+    if(t>0){for(const yy of [-y/2+t/2,y/2-t/2])for(const zz of [-z/2+t/2,z/2-t/2])box('frame',[0,yy,zz],[x,t,t],fg);
+      for(const xx of [-x/2+t/2,x/2-t/2])for(const zz of [-z/2+t/2,z/2-t/2])box('frame',[xx,0,zz],[t,Math.max(.00001,y-2*t),t],fg);
+      for(const xx of [-x/2+t/2,x/2-t/2])for(const yy of [-y/2+t/2,y/2-t/2])box('frame',[xx,yy,0],[t,t,Math.max(.00001,z-2*t)],fg);}
+    if(id!=='mtp'&&sh>0){for(const yy of [-y/2+sh/2,y/2-sh/2])box('shell',[0,yy,0],[x,sh,z],sg);
+      for(const zz of [-z/2+sh/2,z/2-sh/2])box('shell',[0,0,zz],[x,Math.max(.00001,y-2*sh),sh],sg);
+      for(const xx of [-x/2+sh/2,x/2-sh/2])box('shell',[xx,0,0],[sh,Math.max(.00001,y-2*sh),Math.max(.00001,z-2*sh)],sg);}
+    return out;
+  }
   function subcellPosition(piece,cellIndex,subcellIndex,ijk,geometry){
     if(!Array.isArray(ijk)||ijk.length!==3||ijk.some(v=>!Number.isInteger(v)||v<1)||!Number.isInteger(subcellIndex)||subcellIndex<0||subcellIndex>=ijk[0]*ijk[1]*ijk[2])throw Error('subcell 索引或 i/j/k 无效');
     const local=[Math.floor(subcellIndex/(ijk[1]*ijk[2])),Math.floor(subcellIndex/ijk[2])%ijk[1],subcellIndex%ijk[2]];
@@ -144,5 +160,5 @@
         disclaimer:'这是统计与灰度映射记录，不是已核实的厂家加工文件；未计算块没有补模拟数据。',results};
     }
   }
-  window.UXData={Data,position,region,cellGeometry,subcellPosition};
+  window.UXData={Data,position,region,cellGeometry,subcellPosition,structures};
 })();

@@ -11,6 +11,7 @@ import json
 import os
 import secrets
 import socket
+import re
 import subprocess
 import sys
 import threading
@@ -32,6 +33,9 @@ if _served_topo.exists():
 import slice1  # noqa: E402  （必须排在环境变量之后）
 import slice2_service as s2s  # noqa: E402
 import projects as pj  # noqa: E402
+import secondary_cache as l2cache  # noqa: E402
+import production_geometry as production_geom  # noqa: E402
+from production_jobs import ProductionJobs  # noqa: E402
 
 
 class ProjectState:
@@ -40,6 +44,22 @@ class ProjectState:
     def __init__(self):
         self.project = None
         self.lock = threading.Lock()
+        self.production = ProductionJobs(self.record_production)
+
+    def record_production(self, job):
+        # 只追加任务/导出记录，不覆盖编辑器参数或切片结果；读取磁盘最新工程避免吞掉并发保存。
+        with self.lock:
+            path = Path(job['project_dir'])
+            if not (path / 'project.json').is_file():
+                return
+            project = pj.Project(path); project.load()
+            key = 'exports' if job['action'] == 'export' else 'secondary_runs'
+            rows = project.doc.setdefault(key, [])
+            if not any(row.get('id') == job['id'] for row in rows):
+                rows.append({'id': job['id'], 'created_at': job['created_at'], 'format': job['format'], 'scope': job['scope'], 'result': job['result']})
+                project.save()
+            if self.project is not None and self.project.dir == path:
+                self.project.doc = project.doc
 
     def open(self, name_or_path):
         with self.lock:
@@ -77,6 +97,8 @@ class ProjectState:
 
     def save_as(self, name, document=None):
         with self.lock:
+            if self.production.active(self.project):
+                raise RuntimeError('生产任务进行中；完成或取消后再另存为，避免复制到半成品')
             if self.project is None:
                 raise RuntimeError('没有打开的工程')
             project = pj.save_as(self.project, name, document)
@@ -419,19 +441,32 @@ class Handler(SimpleHTTPRequestHandler):
             target = project.dir / name
         elif name.startswith('tensors/'):
             target = project.dir / 'tensors' / Path(name).name
-        elif name.startswith('export/'):
-            target = project.dir / 'export' / Path(name).name
+        elif name.startswith(('export/', 'blocks/')):
+            target = (project.dir / name).resolve()
+            root = (project.dir / name.split('/')[0]).resolve()
+            if not root.is_relative_to(project.dir) or not target.is_relative_to(root) or target.suffix in ('.part', '.tmp') or target.name == 'index.json':
+                raise ValueError('工程资源路径无效')
+            if name.startswith('blocks/'):
+                header = target if target.suffix == '.json' else (target.with_suffix('.json') if target.parent == root else target.parent / 'result.l2.json')
+                entry = l2cache.entry_at(project.dir, header)
+                if not entry or name not in (entry['header_url'][3:], entry['bin_url'][3:]):
+                    raise FileNotFoundError('二级文件不存在或尚未完成')
+            elif len(target.relative_to(root).parts) != 2 or not re.fullmatch(r'task-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}',target.parent.name) or not (target.parent / 'complete.json').is_file():
+                raise FileNotFoundError('导出不存在或尚未完成')
         else:
             raise FileNotFoundError('未知工程资源')
         if not target.is_file():
             raise FileNotFoundError('工程里没有 ' + name)
-        data = target.read_bytes()
+        types = {'.json': 'application/json; charset=utf-8', '.bin': 'application/octet-stream', '.zip': 'application/zip', '.3mf': 'model/3mf', '.obj': 'text/plain; charset=utf-8', '.stl': 'model/stl', '.step': 'application/step'}
         self.send_response(200)
-        self.send_header('Content-Type', 'application/json; charset=utf-8')
-        self.send_header('Content-Length', str(len(data)))
+        self.send_header('Content-Type', types.get(target.suffix, 'application/octet-stream'))
+        self.send_header('Content-Length', str(target.stat().st_size))
         self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
         self.end_headers()
-        self.wfile.write(data)
+        with target.open('rb') as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+                self.wfile.write(chunk)
 
     def allowed(self, write=False):
         try:
@@ -493,6 +528,24 @@ class Handler(SimpleHTTPRequestHandler):
                 self.send_json(self.downloads.status())
             elif path.startswith('/p/'):
                 self.send_project_file(path[3:])
+            elif path == '/api/production/capabilities':
+                project = self.state.project
+                if project is not None:
+                    self.state.production.recover(project)
+                self.send_json({'kind': 'snowglass.production.v1', 'open': project is not None,
+                                'formats': {'3mf': 1, 'obj': 2, 'stl': 2, 'step': 2},
+                                'active': self.state.production.active(project) if project else None,
+                                'latest_export': self.state.production.latest_export(project) if project else None})
+            elif path == '/api/production/sources':
+                if self.state.project is None:
+                    raise RuntimeError('没有打开的工程')
+                self.send_json(l2cache.listing(self.state.project.dir))
+            elif path.startswith('/api/production/jobs/'):
+                parts = path.split('/')
+                if len(parts) != 6 or parts[5] != 'status':
+                    raise ValueError('任务路径无效')
+                self.state.production.require_project(parts[4], self.state.project)
+                self.send_json(self.state.production.status(parts[4]))
             elif path == '/api/slice1/capabilities':
                 self.send_json({'kind': 'snowglass.slice1-service.v1', 'token': self.jobs.token,
                                 'active': self.jobs.active(), 'recipe': 'on-demand-v1', 'default_grid': slice1.DEFAULT_GRID,
@@ -515,7 +568,11 @@ class Handler(SimpleHTTPRequestHandler):
             elif path == '/api/slice2/list':
                 if self.state.project is None:
                     raise RuntimeError('没有打开的工程')
-                self.send_json(s2s.list_blocks(self.state.project.dir))
+                sources = l2cache.listing(self.state.project.dir)['sources']
+                self.send_json({'blocks': [{'block': s['id'], 'ijk': s['ijk'], 'cells': s['cells'], 'subcells_on': s['on'], 'bytes': s['bytes'],
+                                            'geometry_known': bool(s['header'].get('geometry_at_slice') or s['header'].get('cell_geometry_at_slice'))}
+                                           for s in sources if s['kind'] == 'weight'],
+                                'structural_sources': sum(s['kind'] != 'weight' for s in sources)})
             elif path.startswith('/api/slice1/files/'):
                 resource = (self.jobs.store / path[len('/api/slice1/files/'):]).resolve()
                 if not resource.is_relative_to((self.jobs.store / 'artifacts').resolve()) or resource.name != 'result.json':
@@ -546,11 +603,48 @@ class Handler(SimpleHTTPRequestHandler):
             if self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
                 raise ValueError('仅接受 JSON')
             length = int(self.headers.get('Content-Length', '0'))
-            if not 0 < length <= 8 * 1024 * 1024:
+            path = urlsplit(self.path).path
+            limit = 32 if path.startswith('/api/production/') else 8
+            if not 0 < length <= limit * 1024 * 1024:
                 raise ValueError('请求大小无效')
             request = json.loads(self.rfile.read(length).decode('utf-8'))
-            path = urlsplit(self.path).path
-            if path == '/api/project/new':
+            if not isinstance(request, dict):
+                raise ValueError('请求须为对象')
+            if path == '/api/production/match':
+                production_geom.validate_source(request, require_gray=False)
+                project = self.state.project
+                if project is None or request.get('project_dir') != str(project.dir) or request['topology_sha256'] != l2cache.sha(project.dir / 'topology.json'):
+                    raise ValueError('工程已切换或拓扑不匹配，请刷新页面')
+                entry = l2cache.matching_entry(project.dir, request)
+                self.send_json({'matched': entry is not None, 'entry': entry})
+            elif path == '/api/production/prepare':
+                with self.state.lock:
+                    project = self.state.project
+                    if project is None:
+                        raise RuntimeError('没有打开的工程')
+                    if request.get('project_dir') != str(project.dir):
+                        raise ValueError('工程已切换，请刷新后重试')
+                    result = self.state.production.prepare(project, request)
+                self.send_json(result, 201)
+            elif path.startswith('/api/production/jobs/'):
+                parts = path.split('/')
+                if len(parts) != 6:
+                    raise ValueError('生产任务路径无效')
+                ident, action = parts[4:]
+                self.state.production.require_project(ident, self.state.project)
+                methods = {'source': lambda: self.state.production.upload(ident, request), 'plan': lambda: self.state.production.plan(ident), 'cancel': lambda: self.state.production.cancel(ident)}
+                if action == 'start':
+                    with self.state.lock:
+                        self.state.production.require_project(ident, self.state.project)
+                        if self.jobs.active():
+                            raise RuntimeError('一级切片正在运行，不能并发启动生产任务')
+                        result = self.state.production.start(ident)
+                    self.send_json(result, 202)
+                elif action in methods:
+                    self.send_json(methods[action]())
+                else:
+                    raise ValueError('未知生产任务动作')
+            elif path == '/api/project/new':
                 ggufs = request.get('ggufs') or ([request['gguf']] if request.get('gguf') else [])
                 if not ggufs:
                     raise ValueError('新建工程需要指定至少一个 GGUF')
@@ -605,6 +699,11 @@ class Handler(SimpleHTTPRequestHandler):
                         raise RuntimeError('当前工程还没有拓扑，不能二级切片')
                     raw_topo = topo_path.read_bytes()
                     topo = json.loads(raw_topo.decode('utf-8'))
+                    if self.state.production.active() or self.jobs.active():
+                        raise RuntimeError('有任务正在运行，不能并发写二级结果')
+                    block=request.get('block')
+                    if isinstance(block,str) and (project.dir/'blocks'/(block+'.l2.json')).is_file():
+                        raise ValueError('旧二级文件已存在，不覆盖；请使用完整作品二级切片')
                     written = s2s.write_block(project.dir, topo, request, hashlib.sha256(raw_topo).hexdigest())
                 self.send_json(written)
             elif path == '/api/slice1/plan':
@@ -614,9 +713,13 @@ class Handler(SimpleHTTPRequestHandler):
                 print(f"plan 拓扑：{slice1.d.TOPO}  sha={plan.get('topology_sha256', '?')[:16]}", flush=True)
                 self.send_json({k: plan[k] for k in ('request', 'block_count', 'tensor_count', 'signature', 'recipe', 'note')})
             elif path == '/api/slice1/start':
-                if self.state.project is None or slice1.d.TOPO is None:
-                    raise RuntimeError('当前工程还没有拓扑（或未打开工程），不能切片')
-                self.send_json(self.jobs.start(request), 202)
+                with self.state.lock:
+                    if self.state.production.active():
+                        raise RuntimeError('二级切片或导出任务正在运行')
+                    if self.state.project is None or slice1.d.TOPO is None:
+                        raise RuntimeError('当前工程还没有拓扑（或未打开工程），不能切片')
+                    result = self.jobs.start(request)
+                self.send_json(result, 202)
             elif path.startswith('/api/slice1/jobs/') and path.endswith('/cancel'):
                 parts = path.split('/')
                 if len(parts) != 6:

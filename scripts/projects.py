@@ -293,10 +293,15 @@ def save_as(project: Project, name: str, document: dict | None, copy_blocks: boo
         source_tensors = project.dir / "tensors"
         if source_tensors.is_dir():
             shutil.copytree(source_tensors, directory / "tensors")
+        # 二级缓存也属于工程，另存为必须复制，不能只保留原工程的指针。
+        source_blocks = project.dir / "blocks"
+        if source_blocks.is_dir():
+            shutil.copytree(source_blocks, directory / "blocks", ignore=shutil.ignore_patterns('*.part', '*.tmp'))
     copy = Project(directory)
     copy.doc = json.loads(json.dumps(project.doc))
     copy.doc["name"] = copy.name
     copy.doc["created_at"] = now()
+    copy.doc.pop('exports', None)  # 交付物没有复制，副本不引用原工程导出目录。
     copy.save(document if document is not None else copy.doc.get("document"))
     return copy
 
@@ -339,6 +344,8 @@ def status(project: Project | None) -> dict:
             "files": {"topology": "/p/topology.json", "manifest": "/p/manifest.json",
                       "provenance": "/p/provenance.json", "tensor_dir": "/p/tensors/"},
             "ready": project.ready(), "missing_sources": project.missing_sources(),
+            "document": project.doc.get("document"),
+            "exports": project.doc.get("exports") or [], "secondary_runs": project.doc.get("secondary_runs") or [],
             "trays": project.doc.get("trays") or [], "models": list_models(),
             "projects": list_projects()}
 

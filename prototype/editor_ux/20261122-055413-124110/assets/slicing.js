@@ -29,12 +29,12 @@
     render(){
       const button=$('slice-1'),scope=$('slice-scope').value,ids=this.blocks(scope),pending=ids.some(id=>!this.fresh(id));
       const preview=this.callbacks.view()==='preview';
-      button.disabled=!this.online||!!this.active||this.running2||!ids.length||(preview&&!pending);
+      button.disabled=!this.online||!!this.active||this.running2||!!this.production?.busy||!ids.length||(preview&&!pending);
       button.textContent=this.active?'切片中…':'一级切片';
       button.title=!this.online?'请用本机计算服务启动；静态预览不能执行 Python':this.active?'任务正在运行':
         pending?'统计来源、约定或网格尚未生成；点击切片按需计算':'当前范围所需统计匹配，无需重新切片';
       const b2=$('slice-2'),ready=ids.length&&ids.every(id=>this.fresh(id));
-      b2.disabled=!this.slice2||this.running2||!!this.active||!ready;
+      b2.disabled=this.production?(!this.production.online||this.production.busy||!!this.active||this.running2):(!this.slice2||this.running2||!!this.active||!ready);
       b2.textContent=this.running2?'二级切片中…':'二级切片';
       b2.title=!this.slice2?'本机服务未提供二级切片；请重启服务':this.running2?'二级切片进行中':this.active?'一级任务正在运行':
         !ids.length?'当前范围没有可切片的功能块':!ready?'范围内有块的一级统计未匹配；先跑一级切片':
@@ -42,14 +42,14 @@
       const exp=$('export');
       exp.disabled=!(this.ready2.size&&!this.running2);
       exp.title=this.running2?'二级切片进行中':this.ready2.size?'导出器尚未接入；OBJ/STL 导出在下一轮实现':'先跑二级切片，工程里还没有 subcell 块云';
-      $('slice-scope').disabled=!!this.active||this.running2;
-      $('view-prepare').disabled=!!this.active;$('view-preview').disabled=!!this.active;
+      $('slice-scope').disabled=!!this.active||this.running2||!!this.production?.busy;
+      $('view-prepare').disabled=!!this.active;$('view-preview').disabled=!!this.active;$('view-secondary').disabled=!!this.active;
       const s=this.summary(),badge=$('slice-state');
       // 0/0 不是"没有数据"，而是"当前范围里没有可切片的功能块"（例如选中为空）。
       // 全局状态看左侧模型卡的"雪花"行，不要用这个徽标去推断整个模型。
       const scopeName=scope==='selected'?'选中范围':'全模型';
       badge.textContent=this.running2?'二级切片进行中':this.active?'计算任务进行中':(s.total===0?`${scopeName}没有可切片的功能块`:`${s.ready}/${s.total} 块统计匹配`+(s.ready<s.total?' · 待切片':'')+(this.ready2.size?` · l2 ${this.ready2.size} 块`:''));
-      badge.classList.toggle('warning',s.total===0||s.ready<s.total);
+      badge.classList.toggle('warning',s.total===0||s.ready<s.total);this.production?.render();
     }
     async api(path,body){
       const response=await fetch('/api/slice1/'+path,{cache:'no-store',method:body?'POST':'GET',
@@ -89,9 +89,9 @@
       this.data.merge(manifest);
       if(!this.tasks.includes(id))this.tasks.push(id);
     }
-    snapshot(){return {tasks:this.tasks.slice(),active:this.active};}
+    snapshot(){return {tasks:this.tasks.slice(),active:this.active,production:this.production?.job||null};}
     async start(){
-      if(!this.online||this.active||this.running2)return;
+      if(!this.online||this.active||this.running2||this.production?.busy)return;
       try{
         const ids=this.blocks($('slice-scope').value),request={blocks:ids.map(id=>this.requestFor(id))};
         const plan=await this.api('plan',request);
@@ -159,6 +159,8 @@
       return content;
     }
     async start2(){
+      if(this.production)return this.production.prepare('slice2');
+      // 兼容旧调用方；主编辑器经生产任务控制器执行完整作品。
       // 二级不读权重：输入是编辑器按当前输出映射算好的灰度（D7 同一求值规则），
       // 服务端只做展开与打包（D5c）。逐块 POST，块间可取消。
       if(!this.slice2||this.running2||this.active)return;

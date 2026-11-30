@@ -1,0 +1,229 @@
+"""二级切片与导出后台任务。输入分源上传；任务冻结输入、可取消，完成文件不覆盖。
+
+切片与导出分派不同处理器：导出绝不调用二级采样。文件只存在对应工程目录。
+"""
+from __future__ import annotations
+import hashlib
+import json
+import re
+import secrets
+import shutil
+import threading
+import time
+import zipfile
+from datetime import datetime
+from pathlib import Path
+import production_geometry as geom
+import secondary_cache as cache
+import export_formats
+
+
+class Cancelled(Exception):
+    pass
+
+
+class ProductionJobs:
+    def __init__(self, record=lambda *a:None):
+        self.jobs={};self.lock=threading.RLock();self.record=record
+
+    def active(self,project=None):
+        with self.lock:
+            return next((j['id'] for j in self.jobs.values() if j['state'] in ('running','queued') and (project is None or j['project_dir']==str(project.dir))),None)
+
+    def latest_export(self,project):
+        with self.lock:
+            for row in reversed(project.doc.get('exports',[])):
+                ident=row.get('id','')
+                if isinstance(ident,str) and re.fullmatch(r'task-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}',ident):
+                    root=project.dir/'export'/ident
+                    if (root/'complete.json').is_file() and (root/'delivery.zip').is_file():
+                        return {'download_url':f'/p/export/{ident}/delivery.zip'}
+        return None
+
+    def recover(self,project):
+        # 服务重启后只恢复状态，不自行续跑；新的二级任务会校验并复用已完成源。
+        with self.lock:
+            for path in (project.dir / 'cache/production').glob('task-*/request.json'):
+                try:
+                    saved=cache.read(path)
+                    if saved['id'] in self.jobs:continue
+                    status=cache.read(path.parent/'status.json')
+                    saved.update({k:v for k,v in status.items() if k not in ('elapsed_seconds',)})
+                    saved.update({'project_dir':str(project.dir),'directory':str(path.parent),'started_at':time.time(),'cancel':False})
+                    if saved['state'] in ('queued','running'):
+                        saved['state']='interrupted';saved['stage']='服务已重启；未完成任务不自动续跑，完成缓存保留'
+                    self.jobs[saved['id']]=saved
+                except (OSError,ValueError,KeyError):continue
+
+    def prepare(self,project,request):
+        action=request.get('action');format_=request.get('format')
+        if action not in ('slice2','export') or (action=='export' and format_ not in export_formats.WRITERS):raise ValueError('任务动作或导出格式无效')
+        if cache.sha(project.dir/'topology.json')!=request.get('topology_sha256'):raise ValueError('当前工程拓扑与页面不匹配')
+        ids=request.get('source_ids')
+        if not isinstance(ids,list) or not ids or len(ids)>20000 or any(not isinstance(x,str) or len(x)>200 for x in ids) or len(set(ids))!=len(ids):raise ValueError('生产内容清单无效或重复')
+        document=request.get('document') or {}
+        if not isinstance(document,dict):raise ValueError('工程快照须为对象')
+        document={key:value for key,value in document.items() if key!='project_dir'}
+        ident='task-'+datetime.now().strftime('%Y%m%d-%H%M%S-')+secrets.token_hex(4)
+        directory=project.dir/'cache/production'/ident;directory.mkdir(parents=True,exist_ok=False)
+        job={'id':ident,'action':action,'format':format_,'state':'uploading','stage':'准备输入','completed':0,'total':len(ids),
+             'source_ids':ids,'project_dir':str(project.dir),'topology_sha256':request['topology_sha256'],
+             'document':document,'warnings':request.get('warnings',{}),'scope':request.get('scope','work'),'created_at':datetime.now().isoformat(),
+             'directory':str(directory),'cancel':False,'started_at':time.time()}
+        with self.lock:self.jobs[ident]=job
+        cache.atomic(directory/'request.json',{k:v for k,v in job.items() if k not in ('directory','started_at')});self.publish(job)
+        return self.status(ident)
+
+    def require_project(self,ident,project):
+        with self.lock:
+            if project is None or self.job(ident)['project_dir']!=str(project.dir):
+                raise FileNotFoundError('当前工程没有该生产任务')
+
+    def job(self,ident):
+        if ident not in self.jobs or not re.fullmatch(r'task-[0-9-]+[0-9a-f]{8}',ident):raise FileNotFoundError('任务不存在')
+        return self.jobs[ident]
+
+    def status(self,ident):
+        with self.lock:
+            j=self.job(ident)
+            return {k:j[k] for k in ('id','action','format','state','stage','completed','total','scope') if k in j} | {
+                'elapsed_seconds':round(time.time()-j['started_at'],1),'error':j.get('error'),
+                'result':j.get('result'),'estimate':j.get('estimate')}
+
+    def publish(self,j):
+        cache.atomic(Path(j['directory'])/'status.json',self.status(j['id']))
+
+    def source_file(self,j,id_):
+        return Path(j['directory'])/(hashlib.sha256(id_.encode()).hexdigest()+'.source.json')
+
+    def upload(self,ident,source):
+        with self.lock:
+            j=self.job(ident)
+            if j['state']!='uploading':raise ValueError('任务输入已冻结')
+            geom.validate_source(source,require_gray=j['action']=='slice2' or j['format']=='3mf')
+            if source['id'] not in j['source_ids'] or source['topology_sha256']!=j['topology_sha256']:raise ValueError('生产内容身份与任务不匹配')
+            path=self.source_file(j,source['id'])
+            if path.exists():raise ValueError('不重复覆盖已上传输入')
+            cache.atomic(path,source)
+            j['completed']+=1;self.publish(j)
+        return {'id':ident,'uploaded':j['completed']}
+
+    def sources(self,j):
+        for id_ in j['source_ids']:
+            path=self.source_file(j,id_)
+            if not path.is_file():raise ValueError('缺少输入 '+id_)
+            yield cache.read(path)
+
+    def plan(self,ident):
+        with self.lock:
+            j=self.job(ident)
+            if j['state']!='uploading':raise ValueError('任务已开始')
+            project=Path(j['project_dir']);count=0;missing=[]
+            for s in self.sources(j):
+                if j['action']=='export' and j['format']!='3mf':
+                    try:h,_=cache.resolve(project,s);count+=h['subcells_on']
+                    except ValueError as e:missing.append(str(e))
+                elif s['kind']=='weight':
+                    count+=sum(int(geom.decode_gray(p)[1].sum()) for p in s['parts'])
+                else:count+=1
+            if missing:raise ValueError('\n'.join(missing[:8]))
+            if j['action']=='export' and not count:raise ValueError('没有可导出的实体')
+            if j['format']=='stl' and count*12>0xffffffff:raise ValueError('全量超过单个STL格式上限，请缩小范围')
+            # OBJ/STEP/3MF文本估算是量级，STL每个独立长方体固定600字节。
+            per={'stl':600,'obj':1400,'step':2600,'3mf':2000}.get(j['format'],0)
+            estimate={'sources':len(j['source_ids']),'solids':count,'bytes':84+count*per,
+                      'exact_bytes':j['format']=='stl','geometry':'independent-solids-no-fusion',
+                      'note':'3MF未压缩/OBJ/STEP为量级估算；内存有界，不保证下游CAM一实体一爆点'}
+            if j['action']=='export':
+                estimate['free_bytes']=shutil.disk_usage(project).free
+                if j['format']=='stl' and estimate['bytes']>estimate['free_bytes']:
+                    raise ValueError('可用磁盘空间不足以写入 STL 原文件；请选择更小范围或释放空间')
+            j['estimate']=estimate;self.publish(j);return estimate
+
+    def start(self,ident):
+        with self.lock:
+            if self.active():raise RuntimeError('已有生产任务在运行')
+            j=self.job(ident)
+            if j['state']!='uploading' or not j.get('estimate'):raise ValueError('先上传全部输入并核验预估')
+            j['state']='queued';j['completed']=0;self.publish(j)
+            threading.Thread(target=self.run,args=(j,),daemon=True).start()
+        return self.status(ident)
+
+    def cancel(self,ident):
+        with self.lock:
+            j=self.job(ident);j['cancel']=True
+            if j['state']=='uploading':j['state']='cancelled';self.publish(j)
+        return {'id':ident,'state':'cancelling'}
+
+    def run(self,j):
+        project=Path(j['project_dir']);last=0
+        def tick(stage,*counts):
+            nonlocal last
+            if j['cancel']:raise Cancelled()
+            j['stage']=stage
+            if time.monotonic()-last>.5:self.publish(j);last=time.monotonic()
+        try:
+            j['state']='running';self.publish(j)
+            if j['action']=='slice2':
+                reused=0
+                for s in self.sources(j):
+                    tick('二级切片：'+s['id']);result=cache.write_source(project,s,tick)
+                    reused+=int(result['reused']);j['completed']+=1;self.publish(j)
+                j['result']={'sources':j['completed'],'reused':reused,'cache':'blocks/l2'}
+            else:
+                target=project/'export'/j['id'];target.mkdir(parents=True,exist_ok=False)
+                format_=j['format'];stem='snowglass_'+j['id'].removeprefix('task-')
+                path=target/(stem+'.'+format_);work=path.with_suffix('.'+format_+'.part')
+                spans=[];packed_files=[];serial=0
+                def meshes():
+                    nonlocal serial
+                    for s in self.sources(j):
+                        tick('导出：'+s['id']);first=serial
+                        if format_=='3mf':
+                            items=geom.level1_meshes(s)
+                            detail={'gray_encoding':geom.GRAY_ENCODING,'parts':[{k:p.get(k) for k in ('tensor','name','grid','region','data_sha256','channel')} for p in s.get('parts',[])]}
+                        else:
+                            h,b=cache.resolve(project,s);items=geom.occupied_meshes(s,h,b,tick)
+                            member=f'occupancy/{len(spans):06d}.bin';packed_files.append((b,member))
+                            detail={'occupancy_signature':geom.content_identity(s),'bits':member,'bin_sha256':h['bin_sha256'],
+                                    'bit_order':'xyz-lexicographic-z-fast-msb-first',
+                                                                        'piece_layout':[{**p,'region':s['parts'][i]['region']} for i,p in enumerate(h['pieces'])] if s['kind']=='weight' else h['pieces']}
+                        for item in items:
+                            if serial%512==0:tick('写入独立实体')
+                            serial+=1;yield item
+                        spans.append({'id':s['id'],'kind':s['kind'],'first':first,'count':serial-first,
+                                      'geometry':s['geometry'],'matrix':s.get('matrix'),'ijk':s['ijk'],
+                                      **detail})
+                        j['completed']+=1;self.publish(j)
+                count=export_formats.WRITERS[format_](work,meshes(),lambda n:tick('写入几何：'+str(n)))
+                tick('校验与打包')
+                if not count or count!=j['estimate']['solids']:
+                    raise ValueError('导出实体数与预估不一致；不发布不完整文件')
+                work.replace(path)
+                manifest={'kind':'snowglass.export.v1','format':format_,'level':1 if format_=='3mf' else 2,'unit':'mm',
+                    'solids':count,'geometry_policy':'independent-solids-no-fusion','source_spans':spans,
+                    'topology_sha256':j['topology_sha256'],'scope':j['scope'],'created_at':j['created_at'],
+                    'file':path.name,'bytes':path.stat().st_size,'sha256':cache.sha(path),
+                    'disclaimer':'3MF需支持Volumetric/Implicit及sg:gray；STL仅float32表面且无对象语义；不保证CAM一实体一爆点。',
+                    'structural_sampling':'cell-grid-center-inside; boundary voxel approximation' if format_!='3mf' else None,
+                    'cam_estimate':None,
+                    'estimate':j['estimate'],'warnings_at_export':j.get('warnings',{})}
+                cache.atomic(target/'manifest.json',manifest)
+                cache.atomic(target/'layout.json',{'document':j['document'],'sources':spans})
+                package=target/'delivery.zip';partial=package.with_suffix('.part')
+                members=[(file,file.name) for file in (path,target/'manifest.json',target/'layout.json')]+packed_files
+                compression=zipfile.ZIP_STORED if format_=='3mf' else zipfile.ZIP_DEFLATED
+                with zipfile.ZipFile(partial,'x',compression,allowZip64=True) as zip_:
+                    for file,member in members:
+                        with file.open('rb') as raw,zip_.open(member,'w',force_zip64=True) as output:
+                            for chunk in iter(lambda:raw.read(1024*1024),b''):
+                                tick('打包：'+member);output.write(chunk)
+                tick('发布导出');partial.replace(package)
+                cache.atomic(target/'complete.json',{'kind':'snowglass.export-complete.v1','manifest_sha256':cache.sha(target/'manifest.json')})
+                j['result']={'directory':'export/'+j['id'],'download_url':'/p/export/'+j['id']+'/delivery.zip',
+                             'file_url':'/p/export/'+j['id']+'/'+path.name,'solids':count,'bytes':path.stat().st_size}
+            j['state']='complete';j['stage']='完成';self.record(j);self.publish(j)
+        except Cancelled:
+            j['state']='cancelled';j['stage']='已取消；完成二级源缓存保留，未完成导出不交付';self.publish(j)
+        except Exception as e:
+            j['state']='failed';j['error']=str(e);j['stage']='失败';self.publish(j)
