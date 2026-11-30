@@ -265,7 +265,9 @@ class ProductionTests(unittest.TestCase):
                 def click(selector): page.eval_on_selector(selector,'e=>e.click()')
                 def confirm():page.wait_for_selector('#confirm-dialog[open]');click('#confirm-ok')
                 def export(format_):
-                    click('#export');page.locator('#export-format').select_option(format_);click('#export-start');confirm()
+                    click('#export');page.locator('#export-format').select_option(format_);click('#export-start')
+                    # 导出两道确认：先轻确认（任何上传之前），预估体量后终确认。
+                    confirm();confirm()
                     page.wait_for_function('!uxEditor.production.busy')
                     link=page.locator('#production-download')
                     self.assertTrue(link.is_visible(),page.locator('#status').inner_text())

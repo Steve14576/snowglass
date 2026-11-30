@@ -53,40 +53,58 @@
     }
     async api(path,body){const r=await fetch('/api/production/'+path,{cache:'no-store',method:body?'POST':'GET',headers:body?{'Content-Type':'application/json','X-Snowglass-Token':this.slicing.token}:{},...(body?{body:JSON.stringify(body)}:{})});const v=await r.json();if(!r.ok)throw Error(v.error||'生产服务 HTTP '+r.status);return v;}
     async initialize(){try{const c=await this.api('capabilities');this.online=c.kind==='snowglass.production.v1'&&c.open!==false;if(c.active){this.job=c.active;this.busy=true;this.poll();}else if(c.latest_export?.download_url)this.showDownload(c.latest_export);}catch(e){this.callbacks.message('导出/二级恢复接口尚未更新：'+e.message);}this.render();}
-    render(){const busy=this.busy||!!this.slicing.active||this.slicing.running2;const e=document.getElementById('export');e.disabled=!this.online||busy;e.title='选择格式：一级灰度3MF，二级占用OBJ/STL/STEP；不自动重切';document.getElementById('production-panel').hidden=!this.busy;document.getElementById('export-start').disabled=busy;}
+    render(){const busy=this.busy||!!this.slicing.active||this.slicing.running2;const e=document.getElementById('export');e.disabled=!this.online||busy;e.title='选择格式：一级灰度3MF，二级占用OBJ/STL/STEP；不自动重切';document.getElementById('production-panel').hidden=true;document.getElementById('export-start').disabled=busy;}
     showDownload(result){const a=document.getElementById('production-download');a.href=result.download_url;a.hidden=false;a.textContent='下载最近导出与清单';}
     openExport(){if(this.busy)return;document.getElementById('export-note').textContent='3MF保留一级体积灰度；OBJ/STL/STEP要求匹配二级缓存，每个1为独立封闭实体。不融合、不抽点；下游CAM一实体一爆点需验证。';document.getElementById('export-dialog').showModal();}
     async prepare(action,format){
       if(this.busy||this.slicing.active||this.slicing.running2){this.callbacks.message('已有切片／生产任务进行中；等它结束或先取消，再发起新任务。');return;}
-      let job=null;this.job=null;this.cancelRequested=false;this.busy=true;this.lastOwners=null;document.getElementById('production-download').hidden=true;this.slicing.render();
+      let job=null;this.job=null;this.cancelRequested=false;this.busy=true;this.lastOwners=null;
+      this.label=action==='slice2'?'完整作品二级切片':format.toUpperCase()+' 导出';
+      this.noteText=action==='slice2'?'逐源写入工程；取消在当前源完成后停止，已完成源保留。':'取消后不生成交付包；已上传的源缓存保留。';
+      document.getElementById('production-download').hidden=true;this.slicing.render();
       try{
         const frozen=new UXModel.Model(this.model.topo,this.model.provenance);frozen.restore(this.model.snapshot());
         const scope=document.getElementById('slice-scope').value,ids=scope==='selected'?this.callbacks.selected():['work'],items=catalog(frozen,ids,action==='export'&&format==='3mf'?1:2);
         if(!items.length)throw Error('当前范围没有生产内容');
         const owners=[...new Set(items.map(i=>i.owner))];this.lastOwners=owners;
-        document.getElementById('production-text').textContent='准备冻结输入；不读取权重、不启动切片';
+        // 第一道确认在一切重活之前：与一级同为「先确认后干活」；导出额外保留预估后的终确认。
+        const l2=action==='slice2'?this.slicing.l2State(owners):null;
+        const firstText=action==='slice2'
+          ?(l2.recorded===0?'二级未切片：将首次展开写入工程。\n':l2.stale?`参数已变化：${l2.stale}/${l2.recorded} 个源与上次二级签名不一致，将重新计算。\n`:'二级参数未变：内容相同的缓存自动复用。\n')+
+            `${items.length} 个内容源（权重cell、启用框壳和文字）；范围：${scope==='selected'?'所选对象':'作品范围'}。\n`+
+            '结果另存工程目录，旧完成版本不覆盖；可取消，已完成源保留。\n'+
+            '只将已有灰度离散为0/1；框壳文字使用格中心判内的体素化近似，边界不能当作厂家加工仿真。'
+          :`${items.length} 个内容源；先核验输入并预估实体数与体量，预估后弹最终确认。\n`+
+            '只读相应层结果，不重切；不融合subcell。';
+        if(!await this.callbacks.confirm(action==='slice2'?'执行完整作品二级切片':'执行 '+format.toUpperCase()+' 导出',firstText)){
+          this.busy=false;this.slicing.render();this.render();return;}
+        document.getElementById('progress-note').textContent=this.noteText;
+        this.callbacks.progress?.(0,items.length,`${this.label} · 冻结输入；不读取权重、不启动切片`);
+        document.getElementById('slice-cancel').hidden=false;
         job=await this.api('prepare',{action,format,topology_sha256:frozen.provenance.topology_sha256,source_ids:items.map(s=>s.id),document:this.callbacks.snapshot(),warnings:action==='export'?{...UXChecks.run(frozen),layout:frozen.layoutWarnings}:null,project_dir:this.callbacks.projectDirectory(),scope});this.job=job.id;
         for(let i=0;i<items.length;i++){
           if(this.cancelRequested)throw Error('已取消输入准备');
-          document.getElementById('production-text').textContent=`准备已有数据 ${i+1}/${items.length} · ${items[i].id}`;
+          this.callbacks.progress?.(i,items.length,`${this.label} · 准备已有数据 ${i+1}/${items.length} · ${items[i].id}`);
           const payload=await source(frozen,this.data,items[i],action==='export'&&format!=='3mf',{isCurrent:()=>!this.cancelRequested});
           if(this.cancelRequested)throw Error('已取消输入准备');
           await this.api('jobs/'+job.id+'/source',payload);
         }
         const p=await this.api('jobs/'+job.id+'/plan',{}),size=(p.bytes/1e9).toFixed(3);
-        const l2=action==='slice2'?this.slicing.l2State(owners):null;
-        const ok=await this.callbacks.confirm(action==='slice2'?'执行完整作品二级切片':'执行 '+format.toUpperCase()+' 导出',
-          (action==='slice2'?(l2.recorded===0?'二级未切片：将首次展开写入工程。\n':l2.stale?`参数已变化：${l2.stale}/${l2.recorded} 个源与上次二级签名不一致，将重新计算。\n`:'二级参数未变：内容相同的缓存自动复用。\n'):'')+
-          `${p.sources} 个内容源；${action==='export'?p.solids+' 个独立实体；体量 '+size+' GB（'+(p.exact_bytes?'精确原文件':'量级估算')+'）':'包含权重cell、启用框壳和文字。'}\n`+
-          '结果另存工程目录，旧完成版本不覆盖；可取消，已有二级结果保留。\n'+
-          (action==='export'?'只读相应层结果，不重切；不融合subcell。3MF需体积扩展支持；STL不保留对象身份。':'只将已有灰度离散为0/1；框壳文字使用格中心判内的体素化近似，边界不能当作厂家加工仿真。'));
-        if(!ok||this.cancelRequested){await this.api('jobs/'+job.id+'/cancel',{});this.busy=false;this.slicing.render();this.render();return;}
-        await this.api('jobs/'+job.id+'/start',{});this.poll();
-      }catch(e){if(job)await this.api('jobs/'+job.id+'/cancel',{}).catch(()=>{});this.busy=false;this.lastOwners=null;this.slicing.render();this.render();this.callbacks.message('未启动：'+e.message);}
+        if(action==='export'){
+          const ok=await this.callbacks.confirm('确认 '+format.toUpperCase()+' 导出',
+            `${p.sources} 个内容源；${p.solids} 个独立实体；体量 ${size} GB（${p.exact_bytes?'精确原文件':'量级估算'}）。\n`+
+            '结果另存工程目录，旧完成版本不覆盖；可取消，已上传的源缓存保留。');
+          if(!ok||this.cancelRequested){await this.api('jobs/'+job.id+'/cancel',{});this.busy=false;this.slicing.render();this.render();this.callbacks.hideProgress?.();document.getElementById('slice-cancel').hidden=true;return;}
+        }
+        await this.api('jobs/'+job.id+'/start',{});this.callbacks.progress?.(0,p.sources,this.label+' · 已确认，开始执行');this.poll();
+      }catch(e){if(job)await this.api('jobs/'+job.id+'/cancel',{}).catch(()=>{});this.busy=false;this.lastOwners=null;document.getElementById('slice-cancel').hidden=true;this.callbacks.hideProgress?.();this.slicing.render();this.render();this.callbacks.message('未启动：'+e.message);}
     }
-    async poll(){if(!this.job)return;try{const s=await this.api('jobs/'+this.job+'/status');document.getElementById('production-text').textContent=`${s.stage} · ${s.completed}/${s.total} · ${s.elapsed_seconds}s`;
+    async poll(){if(!this.job)return;try{const s=await this.api('jobs/'+this.job+'/status');
+      document.getElementById('progress-note').textContent=this.noteText;
+      this.callbacks.progress?.(s.completed,s.total,`${this.label} · ${s.stage} · ${s.completed}/${s.total} · 已用 ${s.elapsed_seconds||0} 秒`);
+      document.getElementById('slice-cancel').hidden=false;
       if(['complete','failed','cancelled','interrupted'].includes(s.state)){
-        this.busy=false;this.slicing.render();this.render();if(s.state==='complete'){
+        this.busy=false;document.getElementById('slice-cancel').hidden=true;this.callbacks.hideProgress?.();this.slicing.render();this.render();if(s.state==='complete'){
           if(s.action==='slice2'){
             if(this.lastOwners)this.slicing.recordL2(this.lastOwners);this.lastOwners=null;this.callbacks.dirty?.();
             this.callbacks.message('二级完成：匹配缓存已存进工程，进入二级预览。');await this.callbacks.secondaryReady().catch(e=>this.callbacks.message('二级已写入；预览未载入：'+e.message));}

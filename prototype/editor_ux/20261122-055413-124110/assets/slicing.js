@@ -149,7 +149,7 @@
         const status=await this.api('jobs/'+this.active+'/status');this.last=status;this.errors=0;
         this.callbacks.progress(status.completed+status.failed,status.total,
           `${status.stage} · ${status.completed}/${status.total} 张量 · 复用 ${status.reused||0} · 失败 ${status.failed||0}`);
-        $('progress-note').textContent=(status.tensor||'')+' · 已用 '+(status.elapsed_seconds||0)+' 秒；10秒心跳，取消会保留已完成统计。';
+        $('progress-note').textContent=(status.tensor?status.tensor+' · ':'')+'已用 '+(status.elapsed_seconds||0)+' 秒；10秒心跳，取消会保留已完成统计。';
         $('slice-cancel').hidden=false;
         if(['complete','partial','cancelled','failed','interrupted'].includes(status.state)){
           const id=this.active;this.active=null;$('slice-cancel').hidden=true;
@@ -183,6 +183,8 @@
       if(this.active)this.pollTimer=setTimeout(()=>this.poll(),this.errors?3000:1000);
     }
     async cancel(){
+      // 生产任务（完整二级／导出）复用同一个居中进度条与取消按钮，按当前任务转发。
+      if(this.production?.busy){this.production.cancel();return;}
       if(this.running2){this.cancel2=true;$('slice-cancel').hidden=true;this.callbacks.message('正在取消二级切片；当前块完成后停止，已完成块保留。');return;}
       try{await this.api('jobs/'+this.active+'/cancel',{});$('slice-cancel').hidden=true;}
       catch(e){this.callbacks.message('取消失败：'+e.message);}

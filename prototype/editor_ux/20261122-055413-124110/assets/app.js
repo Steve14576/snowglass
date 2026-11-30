@@ -21,12 +21,14 @@
   }
   async function json(path){const r=await fetch(path,{cache:'no-store'});if(!r.ok)throw Error(path+' HTTP '+r.status);return r.json();}
   async function libraries(){
+    // 依赖自包含：优先同源 vendor 文件，CDN 只作兜底；否则 Webview 断网时整页卡死在启动。
+    const local={'build/three.min.js':'assets/vendor/three.min.js','examples/js/controls/OrbitControls.js':'assets/vendor/OrbitControls.js','examples/js/controls/TransformControls.js':'assets/vendor/TransformControls.js'};
     for(const path of ['build/three.min.js','examples/js/controls/OrbitControls.js','examples/js/controls/TransformControls.js']){
-      let loaded=false;for(const base of ['https://cdn.jsdelivr.net/npm/three@0.128.0/','https://unpkg.com/three@0.128.0/']){
-        try{message('加载三维依赖：'+path);await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=base+path;
+      let loaded=false;for(const src of [local[path],'https://cdn.jsdelivr.net/npm/three@0.128.0/'+path,'https://unpkg.com/three@0.128.0/'+path]){
+        try{message(src.startsWith('assets/')?'加载三维依赖（本机）':'加载三维依赖（CDN 兜底）：'+path);await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;
                     const timer=setTimeout(()=>{s.remove();reject(Error('三维依赖加载超时'));},10000);
                     s.onload=()=>{clearTimeout(timer);resolve();};s.onerror=()=>{clearTimeout(timer);s.remove();reject(Error('三维依赖请求失败'));};document.head.append(s);
-                  });loaded=true;break;}catch(e){/* 只重试本项备用CDN，不让整页无限等待。 */}
+                  });loaded=true;break;}catch(e){/* 依次尝试本机与备用 CDN，不让整页无限等待。 */}
       }if(!loaded)throw Error('三维依赖不可用：'+path);
     }
   }
@@ -502,7 +504,7 @@
       persist:async id=>{if(!project.open)return null;const result=await projectApi('/api/project/ingest',{job:id});
         message(`切片结果已写入工程：${result.tensors} 张量 / ${result.blocks} 块`);return result;}});
     secondaryReader=new UXSecondary.Reader(slicing,()=>project.dir);
-    production=new UXProduction.Controller(model,data,slicing,{selected:()=>selected,message,confirm:confirmAction,snapshot,projectDirectory:()=>project.dir,dirty:saveView,
+    production=new UXProduction.Controller(model,data,slicing,{selected:()=>selected,message,confirm:confirmAction,snapshot,projectDirectory:()=>project.dir,dirty:saveView,progress:showProgress,hideProgress,
       secondaryReady:async()=>{await slicing.restore2();if(viewMode==='preview2')await refreshSecondary();else await setView('preview2');}});slicing.production=production;
     $('slice-2').onclick=()=>production.prepare('slice2');
     window.uxEditor={model,data,scene,tree,inspector,slicing,production,secondary,primary,setView,select,get selected(){return selected;},get results(){return results;},get viewMode(){return viewMode;},get previewStatus(){return {...scene.progressive.status(),load:{...previewLoad}};},refreshData,refresh,group,ungroup,reparent,getProject:snapshot,renderIdentity,
