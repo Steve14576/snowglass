@@ -365,19 +365,19 @@ class FrontendTests(unittest.TestCase):
 
     def test_cell_parameters_do_not_request_level1_or_auto_level2(self):
         self.js("""async () => {
-          const H=testHelpers,m=H.fresh(),d=H.syntheticData(),writes=[],messages=[];document.getElementById('slice-scope').value='selected';
+          const H=testHelpers,m=H.fresh(),d=H.syntheticData(),messages=[];document.getElementById('slice-scope').value='selected';
           const s=new UXSlicing(m,d,{selected:()=>['embed'],view:()=> 'prepare',message:t=>messages.push(t),confirm:async()=>true,progress:()=>{},hideProgress:()=>{}});
-          s.online=true;s.slice2=true;s.post2=async(path,body)=>{writes.push(body);return {block:body.block};};
+          s.online=true;
           const original=JSON.stringify(s.requestFor('embed')),gray=await d.evaluate('embed',m);
+          s.recordL2(['embed']);const sig=s.l2Signatures['embed'];
           for(const [key,v] of [['cellA',.02],['cellB',.04],['cellC',.08],['subI',2],['subJ',3],['subK',4]])m.set('embed',key,v);
-          H.assert(writes.length===0&&s.active===null&&!s.running2,'改abc/ijk自动启动了切片');
+          H.assert(s.active===null,'改abc/ijk自动启动了切片');
           H.assert(JSON.stringify(s.requestFor('embed'))===original,'abc/ijk进入一级计算请求');
           H.assert(await d.evaluate('embed',m)===gray,'abc/ijk导致池化灰度缓存失效');
-          await s.start2();H.assert(writes.length===1&&JSON.stringify(writes[0].ijk)==='[2,3,4]','二级未使用ijk');
-          H.close(writes[0].cell_geometry.size_abc_mm,[.02,.04,.08],'二级空间描述缺abc');
-          H.assert(writes[0].pieces[0].region&&messages.at(-1).includes('完成'),'二级分区定位或完成流程缺失');
-          m.set('embed','cellA',.03);H.assert(writes.length===1,'改abc触发二级重新切片');await s.start2();
-          H.assert(writes[0].pieces[0].gray===writes[1].pieces[0].gray,'改abc改变二级输入灰度');
+          H.assert(s.l2Signatures['embed']===sig,'改abc使二级签名过期；abc 只改几何不重切');
+          m.set('embed','subI',5);H.assert(s.l2Signature('embed')!==sig,'ijk 变化未使二级签名过期');
+          m.set('embed','subI',2);
+          m.set('embed','cellA',.03);
           const mapping=await d.mapping(['embed'],m);H.close(mapping.results[0].cell_geometry.size_abc_mm,[.03,.04,.08],'保存灰度映射没有最新几何');
           document.getElementById('slice-scope').value='work';
         }""")

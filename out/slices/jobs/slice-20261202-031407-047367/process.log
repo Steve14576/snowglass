@@ -1,0 +1,13 @@
+{"job": "E:\\E_Vault\\CC_Formed_Projs2\\snowglass\\out\\slices\\jobs\\slice-20261202-031407-047367"}
+Traceback (most recent call last):
+  File "E:\E_Vault\CC_Formed_Projs2\snowglass\scripts\slice1.py", line 439, in <module>
+    main()
+  File "E:\E_Vault\CC_Formed_Projs2\snowglass\scripts\slice1.py", line 434, in main
+    run_job(folder)
+  File "E:\E_Vault\CC_Formed_Projs2\snowglass\scripts\slice1.py", line 382, in run_job
+    emit('张量失败，继续下一项', error=failures[-1]['error'])
+  File "E:\E_Vault\CC_Formed_Projs2\snowglass\scripts\slice1.py", line 303, in emit
+    atomic_json(folder / 'status.json', status)
+  File "E:\E_Vault\CC_Formed_Projs2\snowglass\scripts\slice1.py", line 88, in atomic_json
+    os.replace(temp, path)
+PermissionError: [WinError 5] 拒绝访问。: 'E:\\E_Vault\\CC_Formed_Projs2\\snowglass\\out\\slices\\jobs\\slice-20261202-031407-047367\\status.tmp' -> 'E:\\E_Vault\\CC_Formed_Projs2\\snowglass\\out\\slices\\jobs\\slice-20261202-031407-047367\\status.json'

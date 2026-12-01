@@ -38,11 +38,11 @@
     }
     async api(path,body){const r=await fetch('/api/production/'+path,{cache:'no-store',method:body?'POST':'GET',headers:body?{'Content-Type':'application/json','X-Snowglass-Token':this.slicing.token}:{},...(body?{body:JSON.stringify(body)}:{})});const v=await r.json();if(!r.ok)throw Error(v.error||'生产服务 HTTP '+r.status);return v;}
     async initialize(){try{const c=await this.api('capabilities');this.online=c.kind==='snowglass.production.v1'&&c.open!==false;if(c.active){this.job=c.active;this.busy=true;this.poll();}else if(c.latest_export?.download_url)this.showDownload(c.latest_export);}catch(e){this.callbacks.message('导出/二级恢复接口尚未更新：'+e.message);}this.render();}
-    render(){const busy=this.busy||!!this.slicing.active||this.slicing.running2;const e=document.getElementById('export');e.disabled=!this.online||busy;e.title='选择格式：一级灰度3MF，二级占用OBJ/STL/STEP；不自动重切';document.getElementById('production-panel').hidden=true;document.getElementById('export-start').disabled=busy;}
+    render(){const busy=this.busy||!!this.slicing.active;const e=document.getElementById('export');e.disabled=!this.online||busy;e.title='选择格式：一级灰度3MF，二级占用OBJ/STL/STEP；不自动重切';document.getElementById('production-panel').hidden=true;document.getElementById('export-start').disabled=busy;}
     showDownload(result){const a=document.getElementById('production-download');a.href=result.download_url;a.hidden=false;a.textContent='下载最近导出与清单';}
     openExport(){if(this.busy)return;document.getElementById('export-note').textContent='3MF保留一级体积灰度；OBJ/STL/STEP要求匹配二级缓存，每个1为独立封闭实体。不融合、不抽点；下游CAM一实体一爆点需验证。';document.getElementById('export-dialog').showModal();}
     async prepare(action,format){
-      if(this.busy||this.slicing.active||this.slicing.running2){this.callbacks.message('已有切片／生产任务进行中；等它结束或先取消，再发起新任务。');return;}
+      if(this.busy||this.slicing.active){this.callbacks.message('已有切片／生产任务进行中；等它结束或先取消，再发起新任务。');return;}
       let job=null;this.job=null;this.cancelRequested=false;this.busy=true;this.lastOwners=null;
       this.label=action==='slice2'?'完整作品二级切片':format.toUpperCase()+' 导出';
       this.noteText=action==='slice2'?'逐源写入工程；取消在当前源完成后停止，已完成源保留。':'取消后不生成交付包；已上传的源缓存保留。';
@@ -66,14 +66,39 @@
           this.busy=false;this.slicing.render();this.render();return;}
         document.getElementById('progress-note').textContent=this.noteText;
         document.getElementById('slice-cancel').hidden=false;
-        // 只提交参数：权重源是配方、结构源是几何；灰度求值、复用判断与离散化都在后台任务里。
-        job=await this.api('prepare',{action,format,topology_sha256:frozen.provenance.topology_sha256,source_ids:items.map(s=>s.id),document:this.callbacks.snapshot(),warnings:action==='export'?{...UXChecks.run(frozen),layout:frozen.layoutWarnings}:null,project_dir:this.callbacks.projectDirectory(),scope});this.job=job.id;
+        // 单请求冻结（对齐一级）：先在本地构建全部内容源描述——权重是配方（几百字节）、
+        // 框壳是几何、文字是字形网格——随 prepare 一次提交；灰度求值与离散化都在后台任务里。
+        const payloads=[];
         for(let i=0;i<items.length;i++){
           if(this.cancelRequested)throw Error('已取消输入准备');
-          this.callbacks.progress?.(i,items.length,`${this.label} · 提交参数 ${i+1}/${items.length} · ${items[i].id}`);
-          try{await this.api('jobs/'+job.id+'/source',await source(frozen,this.data,items[i]));}
-          catch(e){throw Error(items[i].id+'：'+e.message);}
+          this.callbacks.progress?.(i,items.length,`${this.label} · 准备内容源 ${i+1}/${items.length} · ${items[i].id}`);
+          payloads.push(await source(frozen,this.data,items[i]));
         }
+        const base={action,format,topology_sha256:frozen.provenance.topology_sha256,source_ids:items.map(s=>s.id),document:this.callbacks.snapshot(),warnings:action==='export'?{...UXChecks.run(frozen),layout:frozen.layoutWarnings}:null,project_dir:this.callbacks.projectDirectory(),scope};
+        try{
+          job=await this.api('prepare',{...base,sources:payloads});
+          // 护栏：旧版服务会静默忽略 sources 字段（completed 仍为 0）。不核对接受数，
+          // 后台会以「缺少输入」全部失败；这里主动降级到逐源兜底路径。
+          if(job.completed!==payloads.length)throw Error('服务未接受单请求冻结（completed='+job.completed+'）');
+        }catch(single){
+          // 兜底：单请求被拒（如体积超限或个别源非法）才回退逐源上传；单个源失败重试三次，
+          // 仍失败则跳过并记录，其余照常，缺的下次重切自动补齐。
+          job=await this.api('prepare',base);
+          const skipped=[];
+          for(let i=0;i<payloads.length;i++){
+            if(this.cancelRequested)throw Error('已取消输入准备');
+            this.callbacks.progress?.(i,payloads.length,`${this.label} · 提交参数 ${i+1}/${payloads.length} · ${items[i].id}`);
+            let done=false,lastErr=null;
+            for(let a=0;a<3&&!done;a++){
+              if(a)await new Promise(r=>setTimeout(r,400*a));
+              try{await this.api('jobs/'+job.id+'/source',payloads[i]);done=true;}
+              catch(e){lastErr=e;}
+            }
+            if(!done)skipped.push(items[i].id+'：'+lastErr.message);
+          }
+          if(skipped.length)this.callbacks.message(`提交跳过 ${skipped.length} 个源（如 ${skipped[0].split('：')[0]}）；其余照常，稍后重新二级切片会补齐。`);
+        }
+        this.job=job.id;
         this.callbacks.progress?.(items.length,items.length,`${this.label} · 核对输入${action==='export'?'并预估体量':''}`);
         const p=await this.api('jobs/'+job.id+'/plan',{}),size=(p.bytes/1e9).toFixed(3);
         if(action==='export'){
@@ -92,15 +117,16 @@
       const count=s.action==='slice2'?`${s.completed}/${s.total} 源 · 复用 ${s.reused||0}`+(s.failed?` · 失败 ${s.failed}`:''):`${s.completed}/${s.total}`;
       this.callbacks.progress?.(s.completed,s.total,`${this.label} · ${s.stage} · ${count} · 已用 ${s.elapsed_seconds||0} 秒`);
       document.getElementById('slice-cancel').hidden=false;
-      if(['complete','failed','cancelled','interrupted'].includes(s.state)){
-        this.busy=false;document.getElementById('slice-cancel').hidden=true;this.callbacks.hideProgress?.();this.slicing.render();this.render();if(s.state==='complete'){
-          if(s.action==='slice2'){
-            const failed=new Set((s.result?.failures||[]).map(f=>f.id));
-            if(this.lastOwners)this.slicing.recordL2(this.lastOwners.filter(id=>!failed.has(id)));this.lastOwners=null;this.callbacks.dirty?.();
-            const fail=failed.size?`；${failed.size} 源失败（已跳过）：`+(s.result.failures.slice(0,3).map(f=>f.id+'：'+f.error).join('；')):'';
-            this.callbacks.message(`二级完成：${s.result?.sources??'?'} 源写入，其中复用 ${s.result?.reused??0}${fail}；进入二级预览。`);await this.callbacks.secondaryReady().catch(e=>this.callbacks.message('二级已写入；预览未载入：'+e.message));}
-          else{this.showDownload(s.result);this.callbacks.message('导出完成：'+s.result.solids+' 个独立实体；文件和清单已保存。');}
-        }else{this.lastOwners=null;this.callbacks.message(s.error||s.stage);}return;}
+      if(['complete','partial','failed','cancelled','interrupted'].includes(s.state)){
+        this.busy=false;document.getElementById('slice-cancel').hidden=true;this.callbacks.hideProgress?.();this.slicing.render();this.render();
+        if(s.action==='slice2'&&(s.state==='complete'||s.state==='partial')){
+          const failed=new Set((s.result?.failures||[]).map(f=>f.id));
+          if(this.lastOwners)this.slicing.recordL2(this.lastOwners.filter(id=>!failed.has(id)));this.lastOwners=null;this.callbacks.dirty?.();
+          const fail=failed.size?`；${failed.size} 源失败（已跳过）：`+(s.result.failures.slice(0,3).map(f=>f.id+'：'+f.error).join('；')):'';
+          const partial=s.state==='partial';
+          this.callbacks.message(`二级${partial?'部分完成':'完成'}：${s.result?.sources??'?'} 源写入，其中复用 ${s.result?.reused??0}${fail}；进入二级预览。`);await this.callbacks.secondaryReady().catch(e=>this.callbacks.message('二级已写入；预览未载入：'+e.message));}
+        else if(s.state==='complete'){this.showDownload(s.result);this.callbacks.message('导出完成：'+s.result.solids+' 个独立实体；文件和清单已保存。');}
+        else{this.lastOwners=null;this.callbacks.message(s.error||(s.stage==='完成'?'':s.stage));}return;}
     }catch(e){this.callbacks.message('任务连接中断，正在重连；后台不因页面断线而停止。');}this.timer=setTimeout(()=>this.poll(),1000);}
     async cancel(){
       if(!this.busy)return;

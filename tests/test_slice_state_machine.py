@@ -69,7 +69,7 @@ class SlicingUnitTests(unittest.TestCase):
     def test_view_buttons_never_disabled_and_initial_gating(self):
         self.js("""() => {
           const H=testHelpers,m=H.model(),d=H.syntheticData(),s=H.makeSlicing(m,d);
-          s.online=true;s.slice2=true;d.fresh=()=>false;s.render();
+          s.online=true;d.fresh=()=>false;s.render();
           H.assert(!document.getElementById('slice-1').disabled,'服务在线时一级切片不应灭');
           H.assert(document.getElementById('slice-2').disabled,'没有任何有效一级结果时二级切片应灭');
           for(const id of ['view-prepare','view-preview','view-secondary'])
@@ -83,16 +83,16 @@ class SlicingUnitTests(unittest.TestCase):
     def test_busy_click_prompts_and_view_buttons_stay_live(self):
         self.js("""() => {
           const H=testHelpers,m=H.model(),d=H.syntheticData(),s=H.makeSlicing(m,d);
-          s.online=true;s.slice2=true;s.render();
+          s.online=true;s.render();
           s.active='slice-1';s.render();
           H.assert(!document.getElementById('view-preview').disabled,'任务运行中一级预览被禁');
           H.assert(!document.getElementById('view-secondary').disabled,'任务运行中二级预览被禁');
           H.assert(!document.getElementById('slice-1').disabled,'任务运行中切片按钮不应灭');
           return (async()=>{
             await s.start();H.assert(m.__messages.at(-1).includes('已有'),'运行中点一级切片没有提示互斥');
-            s.active=null;s.running2=true;
-            await s.start2();H.assert(m.__messages.at(-1).includes('已有'),'运行中点二级切片没有提示互斥');
-            s.running2=false;
+            s.active=null;s.production={busy:true,label:'完整作品二级切片'};
+            await s.start();H.assert(m.__messages.at(-1).includes('已有'),'生产任务运行中点一级切片没有提示互斥');
+            s.production=null;
             document.getElementById('slice-scope').value='selected';s.callbacks.selected=()=>[];
             await s.start();H.assert(m.__messages.at(-1).includes('没有可切片'),'空范围没有提示');
             s.callbacks.selected=()=>['embed'];document.getElementById('slice-scope').value='work';
@@ -102,24 +102,24 @@ class SlicingUnitTests(unittest.TestCase):
     def test_confirm_text_follows_signature(self):
         self.js("""async () => {
           const H=testHelpers,m=H.model(),d=H.syntheticData(),s=H.makeSlicing(m,d);
-          s.online=true;s.slice2=true;s.render();
+          s.online=true;s.render();
           s.api=async(path)=>{if(path==='plan')return {block_count:1,tensor_count:1,note:'测试'};throw Error('未预期 '+path);};
           await s.start();
           H.assert(m.__confirms.at(-1).text.includes('参数未变'),'一级干净时确认文案应说复用');
           d.fresh=()=>false;s.render();await s.start();
           H.assert(m.__confirms.at(-1).text.includes('参数已变化'),'一级过期时确认文案应说重算');
           d.fresh=()=>true;
-          await s.start2();
-          H.assert(m.__confirms.at(-1).text.includes('二级未切片'),'二级无记录时确认文案应说首次');
+          H.assert(s.l2State(['embed']).recorded===0,'无记录时应为未记录');
+          s.recordL2(['embed']);
+          H.assert(s.l2State(['embed']).stale===0,'记录后应最新');
         }""")
 
     def test_secondary_signature_tracks_gray_and_ignores_pose_and_abc(self):
-        self.js("""async () => {
+        self.js("""() => {
           const H=testHelpers,m=H.model(),d=H.syntheticData(),s=H.makeSlicing(m,d);
-          s.online=true;s.slice2=true;s.callbacks.confirm=async()=>true;
-          s.post2=async(path,body)=>({block:body.block});
+          s.online=true;
           document.getElementById('slice-scope').value='selected';
-          await s.start2();H.assert(Object.keys(s.l2Signatures).includes('embed'),'二级完成没有记录签名');
+          s.recordL2(['embed']);H.assert(Object.keys(s.l2Signatures).includes('embed'),'二级记录没有写入签名');
           const sig=s.l2Signatures['embed'];
           m.set('embed','cellA',.03);m.set('embed','subJ',4);
           m.setLocalTRS('embed',{t:[5,5,5],r:[.4,0,0],s:[1,1,1]});
@@ -190,9 +190,7 @@ class AppStateMachineTests(unittest.TestCase):
                 "/p/topology.json": topo,
                 "/p/manifest.json": {"blocks": [], "tensors": []},
                 "/p/provenance.json": {"topology_sha256": "test-topo", "manifest_sha256": "test-manifest", "bundle": "test"},
-                "/api/slice1/capabilities": {"kind": "snowglass.slice1-service.v1", "recipe": "on-demand-v1", "token": "test",
-                                             "slice2": {"kind": "snowglass.slice2-service.v1"}},
-                "/api/slice2/list": {"blocks": []},
+                "/api/slice1/capabilities": {"kind": "snowglass.slice1-service.v1", "recipe": "on-demand-v1", "token": "test"},
                 "/api/production/capabilities": {"kind": "snowglass.production.v1", "open": True},
                 "/api/production/sources": {"sources": []},
             }

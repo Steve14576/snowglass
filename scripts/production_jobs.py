@@ -62,6 +62,18 @@ class ProductionJobs:
         if cache.sha(project.dir/'topology.json')!=request.get('topology_sha256'):raise ValueError('当前工程拓扑与页面不匹配')
         ids=request.get('source_ids')
         if not isinstance(ids,list) or not ids or len(ids)>20000 or any(not isinstance(x,str) or len(x)>200 for x in ids) or len(set(ids))!=len(ids):raise ValueError('生产内容清单无效或重复')
+        # 单请求冻结：前端随 prepare 直接携带全部内容源（对齐一级的一次请求冻结）。
+        # 校验全部通过才建任务目录；任何一个源不合格都整体拒绝，不建半成品。
+        sources=request.get('sources')
+        if sources is not None:
+            if not isinstance(sources,list) or len(sources)!=len(ids):
+                raise ValueError('内容源与清单数量不一致')
+            seen=set()
+            for s in sources:
+                geom.validate_source(s,require_gray=False)
+                if s['id'] not in ids or s['id'] in seen or s['topology_sha256']!=request['topology_sha256']:
+                    raise ValueError('生产内容身份与任务不匹配：'+str(s.get('id')))
+                seen.add(s['id'])
         document=request.get('document') or {}
         if not isinstance(document,dict):raise ValueError('工程快照须为对象')
         document={key:value for key,value in document.items() if key!='project_dir'}
@@ -72,6 +84,10 @@ class ProductionJobs:
              'document':document,'warnings':request.get('warnings',{}),'scope':request.get('scope','work'),'created_at':datetime.now().isoformat(),
              'directory':str(directory),'cancel':False,'started_at':time.time()}
         with self.lock:self.jobs[ident]=job
+        if sources is not None:
+            for s in sources:
+                cache.atomic(self.source_file(job,s['id']),s)
+            job['completed']=len(sources)
         cache.atomic(directory/'request.json',{k:v for k,v in job.items() if k not in ('directory','started_at')});self.publish(job)
         return self.status(ident)
 
@@ -124,11 +140,11 @@ class ProductionJobs:
             if j['state']!='uploading':raise ValueError('任务已开始')
             project=Path(j['project_dir']);count=0;missing=[]
             if j['action']=='slice2':
-                # 二级的计划只核对输入齐全；灰度求值与离散化全部在后台任务里逐源进行。
+                # 二级的计划只核对输入；个别源提交失败时跳过它们，后台任务会把缺席记为失败源，重切补齐。
                 absent=[i for i in j['source_ids'] if not self.source_file(j,i).is_file()]
-                if absent:raise ValueError('缺少输入：'+'、'.join(absent[:8]))
-                estimate={'sources':len(j['source_ids']),'solids':0,'bytes':0,'exact_bytes':False,'geometry':'independent-solids-no-fusion',
-                          'note':'二级在后台逐源求灰度并落盘；中断后已完成源保留。'}
+                estimate={'sources':len(j['source_ids'])-len(absent),'solids':0,'bytes':0,'exact_bytes':False,'geometry':'independent-solids-no-fusion',
+                          'missing':absent[:8],'missing_count':len(absent),
+                          'note':'二级在后台逐源求灰度并落盘；中断后已完成源保留。'+(f'本轮缺席 {len(absent)} 个源（重切补齐）。' if absent else '')}
                 j['estimate']=estimate;self.publish(j);return estimate
             for s in self.sources(j):
                 if j['action']=='export' and j['format']!='3mf':
@@ -241,7 +257,10 @@ class ProductionJobs:
                 cache.atomic(target/'complete.json',{'kind':'snowglass.export-complete.v1','manifest_sha256':cache.sha(target/'manifest.json')})
                 j['result']={'directory':'export/'+j['id'],'download_url':'/p/export/'+j['id']+'/delivery.zip',
                              'file_url':'/p/export/'+j['id']+'/'+path.name,'solids':count,'bytes':path.stat().st_size}
-            j['state']='complete';j['stage']='完成';self.record(j);self.publish(j)
+            # 终态对齐一级：有失败源就是 partial；导出不会带失败清单，必为 complete。
+            partial_state = isinstance(j.get('result'),dict) and bool(j['result'].get('failures'))
+            j['state']='partial' if partial_state else 'complete'
+            j['stage']='完成' if not partial_state else '部分完成；失败源重切补齐';self.record(j);self.publish(j)
         except Cancelled:
             j['state']='cancelled';j['stage']='已取消；完成二级源缓存保留，未完成导出不交付';self.publish(j)
         except Exception as e:

@@ -28,11 +28,11 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'))
 import production_geometry as g
 import secondary_cache as cache
+import gray_eval
 import export_formats as formats
 from production_jobs import ProductionJobs
 import projects
 import serve_editor as web
-import slice2_service as legacy
 
 
 def run_server(project):
@@ -170,6 +170,24 @@ class ProductionTests(unittest.TestCase):
         jobs=ProductionJobs();ident=jobs.prepare(self.project,{'action':action,'format':format_,'topology_sha256':self.sha,'source_ids':['A'],'document':{},'scope':'selected'})['id']
         jobs.upload(ident,self.source);return jobs,ident
 
+    def test_prepare_freezes_all_sources_in_single_request(self):
+        # 对齐一级：一次请求冻结全部内容源；逐源 upload 只作超限兜底，不再是常规路径。
+        box=fixture_box(self.sha)
+        jobs=ProductionJobs()
+        ident=jobs.prepare(self.project,{'action':'slice2','format':None,'topology_sha256':self.sha,
+            'source_ids':['A','A:frame:0'],'document':{},'scope':'selected','sources':[self.source,box]})['id']
+        status=jobs.status(ident)
+        self.assertEqual((status['completed'],status['total']),(2,2))
+        estimate=jobs.plan(ident)
+        self.assertEqual(estimate['sources'],2)
+        self.assertEqual(estimate['missing_count'],0)
+        # 任何一个源不合格都整体拒绝且不建半成品任务。
+        before=set((self.root/'cache/production').iterdir())
+        with self.assertRaises(ValueError):
+            jobs.prepare(self.project,{'action':'slice2','format':None,'topology_sha256':self.sha,
+                'source_ids':['A','B'],'document':{},'scope':'selected','sources':[self.source]})
+        self.assertEqual(set((self.root/'cache/production').iterdir()),before)
+
     def test_export_requires_l2_and_never_slices(self):
         jobs,id_=self.prepared('export','stl')
         with self.assertRaises(ValueError):jobs.plan(id_)
@@ -191,17 +209,15 @@ class ProductionTests(unittest.TestCase):
         recovered=ProductionJobs();recovered.recover(self.project);self.assertEqual(recovered.status(id_)['state'],'cancelled')
         self.assertFalse((self.root/'blocks').exists())
 
-    def test_legacy_cache_reusable_without_rewriting(self):
-        source=self.source;p=source['parts'][0]
-        payload={'block':'A','ijk':source['ijk'],'topology_sha256':self.sha,'cell_geometry':{**source['geometry'],
-                 'coordinateSystem':'snowglass.xyz-z-up.v1','center_order':'x-major-y-middle-z-fast'},
-                 'pieces':[{**p,'gray':base64.b64encode(g.gray_bytes(*g.decode_gray(p))).decode()}]}
-        legacy.write_block(self.root,{'blocks':[{'id':'A'}]},payload,self.sha)
-        header=self.root/'blocks/A.l2.json';before=header.read_bytes()
-        match=cache.matching_entry(self.root,compact(source));self.assertTrue(match['legacy'])
-        self.assertTrue(cache.write_source(self.root,source)['reused']);self.assertEqual(header.read_bytes(),before)
-        changed=compact(source);changed['parts'][0]['region']['min'][0]=-.4
-        self.assertIsNone(cache.matching_entry(self.root,changed))
+    def test_pre_v3_files_are_ignored_entirely(self):
+        # 2026-12-02 重写拍板：存量 v1/v2 产物一律不认；根目录旧文件不影响匹配与盘点。
+        legacy_dir=self.root/'blocks';legacy_dir.mkdir()
+        (legacy_dir/'A.l2.json').write_text('{"schema":"snowglass.slice2.v1"}',encoding='utf-8')
+        self.assertIsNone(cache.matching_entry(self.root,compact(self.source)))
+        self.assertEqual(cache.listing(self.root)['sources'],[])
+        cache.write_source(self.root,self.source)
+        listed=cache.listing(self.root)['sources'];self.assertEqual([s['id'] for s in listed],['A'])
+        self.assertTrue(all(s['header']['schema']=='snowglass.slice2.v3' for s in listed))
 
     def test_copy_preserves_l2_but_not_export_links(self):
         project=projects.Project(self.root);project.doc={'exports':[{'id':'old'}]};project.save()
@@ -287,7 +303,7 @@ class ProductionTests(unittest.TestCase):
                 self.assertEqual(page.evaluate('() => uxEditor.secondary.status().occupied'),preview)
                 self.assertEqual(page.locator('#preview-detail').input_value(),'overview')
                 for format_ in ('obj','stl','step'):self.assertTrue(export(format_).startswith(b'PK'))
-                self.assertFalse(any('/api/slice1/start' in u or '/api/slice2/write' in u for u in writes));self.assertEqual(errors,[])
+                self.assertFalse(any('/api/slice1/start' in u for u in writes));self.assertEqual(errors,[])
                 browser.close()
         finally:
             ident=state.production.active()
@@ -297,6 +313,18 @@ class ProductionTests(unittest.TestCase):
                     if not state.production.active():break
                     time.sleep(.02)
             server.shutdown();server.server_close();thread.join(3)
+
+    def test_recipe_stats_resolve_from_slice1_store(self):
+        # 回归：一级统计只存在于任务发布目录（/api/slice1/files/ 定位）时，
+        # 匹配入口必须与生产任务一样传入 slice1.STORE，否则报「未配置切片产物目录」。
+        store=self.root/'store';artifact=store/'artifacts'/'sig'/'run';artifact.mkdir(parents=True)
+        (artifact/'result.json').write_text(json.dumps({'key':'text:x','parts':[{'name':'main'}]}),encoding='utf-8')
+        files=gray_eval._Files(self.root,store)
+        value=files.read({'url':'/api/slice1/files/artifacts/sig/run/result.json'},'text:x')
+        self.assertEqual(value['key'],'text:x')
+        files=gray_eval._Files(self.root)
+        with self.assertRaises(ValueError):
+            files.read({'url':'/api/slice1/files/artifacts/sig/run/result.json'},'text:x')
 
     def test_sources_reject_path_traversal_and_invalid_data(self):
         jobs,id_=self.prepared();source=copy.deepcopy(self.source);source['id']='../../other'

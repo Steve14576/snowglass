@@ -37,7 +37,7 @@ snowglass/
       manifest.json         切片清单（每个 tensor 带 url）
       provenance.json       指纹与来源
       tensors/*.json        一级块云（当前：每张量一个文件）
-      blocks/               二级占用缓存：旧 v1 文件与新 l2/ 版本目录
+      blocks/l2/            二级占用版本缓存（snowglass.slice2.v3；根目录旧 *.l2.* 不参与匹配）
       cache/production/      后台二级／导出任务的输入快照与状态
       export/               独立的格式导出产物（不参与切片或编辑）
 ```
@@ -174,13 +174,13 @@ tray-1.l1.bin    cells × 1 字节（灰度量化到 0–255，行优先，格�
 
 **全局 Bayer 不做。** 每个 cell 仍可含多个占用 subcell；一个占用 subcell 对应一个独立的预期爆点位置，不等同于一个 cell 对应一个爆点。
 
-**占用存储**：每 cell 为 ijk bit，独立按 `ceil(ijk/8)` 字节打包，字节内高位在前、末尾补零。bit 对应局部 xyz 字典序，z 最快，索引 $(u j+v)k+w$；径向 fill order 只决定这些位置中哪些为1，不改变存储格序。默认4×4×4为8字节/cell，全模型约50 MB仍是历史体量估算。一级统计文件不变。旧二级 `blocks/<block>.l2.json + .bin` 保留只读兼容；新结果在 `blocks/l2/<内容源代理编号>/<占用签名>/` 下保存二进制与 `result.l2.json`。头文件在数据完成后发布，`blocks/l2/index.json` 只盘点当前已发布版本，旧版本保留并可按签名复用。
+**占用存储**：每 cell 为 ijk bit，独立按 `ceil(ijk/8)` 字节打包，字节内高位在前、末尾补零。bit 对应局部 xyz 字典序，z 最快，索引 $(u j+v)k+w$；径向 fill order 只决定这些位置中哪些为1，不改变存储格序。默认4×4×4为8字节/cell，全模型约50 MB仍是历史体量估算。一级统计文件不变。2026-12-02 重写拍板：二级只有唯一格式 `snowglass.slice2.v3`，产物只存在 `blocks/l2/<内容源代理编号>/<占用签名>/` 下，头文件 `result.l2.json` 与占用 bin 配对，`blocks/l2/index.json` 只指向已发布版本。工程根下的旧 `blocks/<block>.l2.json`（v1）与旧 v2 版本缓存一律不参与匹配，打开旧工程后全量重切。
 
-**空间描述与可调几何**：头文件记录 `ijk`、`bit_order`、采样配方、每分区的 `grid/region` 和源统计身份，以及 `geometry_at_slice`（旧字段为 `cell_geometry_at_slice`）（三边 `size_abc_mm`、朝向四元数、中心排布矩阵和坐标约定）。该几何是切片时快照；`geometry_binding: current-project-node` 表示 cell 的当前尺寸与位置来自工程节点及其继承参数，不把快照中的旧尺寸当成之后编辑的当前尺寸。因此只改 a/b/c 时，保存更新的是工程几何参数，已有占用位无需重切。旧头文件 `sub` 按旧计数读取，缺少空间字段时明确为未知，不自动重写旧产物。
+**空间描述与可调几何**：头文件记录 `ijk`、`bit_order`、采样配方、每分区的 `grid/region` 和源统计身份，以及 `geometry_at_slice`（三边 `size_abc_mm`、朝向四元数、中心排布矩阵和坐标约定）。该几何是切片时快照；`geometry_binding: current-project-node` 表示 cell 的当前尺寸与位置来自工程节点及其继承参数，不把快照中的旧尺寸当成之后编辑的当前尺寸。因此只改 a/b/c 时，保存更新的是工程几何参数，已有占用位无需重切。i/j/k 合法范围全链统一为 1–64（`slice2.IJK_LIMIT` 单一常量）。
 
 二级接口当前仍沿用输出灰度的 uint8 输入量化（0–255）和 `round-half-to-even` 占用计数；不是把原始权重或一级统计改成uint8。$ijk+1$ 是网格容量，输入量化会限制实际可出现的档位，不能据此宣称厂家能够分辨同样多的灰阶。
 
-**占用匹配与入口**：顶栏「二级切片」将冻结的范围与内容源分批提交给 `/api/production/jobs/…`。权重签名含拓扑、分区身份、grid、region、灰度量化指纹、来源与 ijk，不含 a/b/c 或位姿。带正灰度的框、壳和挤出文字另按形状与灰度生成占用，字形保留洞；采样采用局部格中心判内的近似。二级预览及导出只读取校验后的已完成缓存。旧 `/api/slice2/list` 仍可盘点权重缓存；旧 `snowSize`、`subA/B/C` 在内存中兼容，不自动迁写产物。默认 a/b/c 各 0.012 mm、i/j/k 各 4，都是可调初值。
+**占用匹配与入口**：顶栏「二级切片」确认后由前端在本地构建全部内容源描述（权重是配方、框壳是几何、文字是字形网格），随 `/api/production/prepare` **一次请求冻结**（对齐一级的一次请求冻结；仅单请求被拒时才兜底为逐源上传），随后直接 plan 并 start，进度条只填一遍。盘点走 `/api/production/sources`，任务有失败源时终态为 `partial`（对齐一级语义），不再用 complete 携带失败清单。权重签名含拓扑、分区身份、grid、region、灰度量化指纹、来源与 ijk，不含 a/b/c 或位姿。带正灰度的框、壳和挤出文字另按形状与灰度生成占用，字形保留洞；采样采用局部格中心判内的近似。二级预览及导出只读取校验后的已完成缓存。旧 `snowSize`、`subA/B/C` 在内存中兼容，不自动迁写产物。默认 a/b/c 各 0.012 mm、i/j/k 各 4，都是可调初值。
 
 **导出包**：一级 3MF 用 Volumetric／Implicit 扩展记录原连续灰度 `sg:gray`，不消费二级。二级 OBJ、STL、STEP 均从占用位重建独立封闭实体，不融合、不重切。工程 `export/<任务号>/` 只发布齐全结果；`delivery.zip` 包含时间戳几何、`manifest.json`、`layout.json`，二级另外包含所用 bit 流。清单记录 `source_spans` 的实体起点与数量、二级格序、分区、ijk、矩阵、尺寸、bit 成员名和哈希，因而可追溯 STL 的连续三角面对应位置，即使 STL 自身不保留对象身份。厂家 CAM 是否把一个实体打一处爆点尚未验证。用 `tests/test_production.py` 可复现缓存、文件与浏览器小样验收。
 

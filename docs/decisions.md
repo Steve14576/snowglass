@@ -234,6 +234,14 @@ CV 是池化图的标准差除以均值；"纯噪声理论 CV"是同样每个体
 
 **D15 工程是一个带后缀的目录。盘的结构设计保留，本版本不实现。**（工程形态于 2026-11-29 拍板；2026-11-30 用户明确本版本不做、不考虑分盘；详细结构见 `docs/project_format.md`）
 
+**D16 二级切片推倒重写：单一格式 v3、旧产物全量重切、旧路径全部退役。**（用户 2026-12-02 拍板）
+背景：二级自 11-30 一天内赶工建成，v1/v2 双格式、三套写入路径、四套新鲜度口径并存，八小时修复不断暴露新边界（判决见 `docs/slice2_agent_handoff.md`，该文是只读审查快照，不含方案）。用户拍板：不留情面，删掉重来。
+- 保留：径向展开核心（`slice2.py`，pack 为全系统唯一打包实现）、Python 灰度求值（`gray_eval.py`，配方上传）、生产几何与身份（`production_geometry.py`）。
+- 删除：`slice2_service.py`（v1 写入器）、`/api/slice2/write`、`/api/slice2/list`、前端旧 `start2()` 回退与 `running2/cancel2/slice2` 状态。
+- 新口径：只有 `snowglass.slice2.v3`，产物只在 `blocks/l2/`，工程根旧 `*.l2.*` 不参与匹配，打开旧工程全量重切；盘点走 `/api/production/sources`；任务有失败源时终态 `partial`（对齐一级），ijk 全链统一 1–64（`slice2.IJK_LIMIT`）。
+- 验收：`tests/test_slice2.py`（含 pack 与朴素参考实现逐位一致）、`tests/test_production.py`、`tests/test_slice_state_machine.py`。
+- 追加（同日拍板）：准备阶段的逐源上传两段式一并废弃——配方化后权重源只有几百字节，前端随 prepare 一次请求冻结全部内容源（对齐一级），超限时才兜底逐源上传；进度条不再空跑"提交参数"一遍。
+
 **工程形态**
 - 工程 = `hello.snowglass/` 目录，不是单文件。工作格式是目录（可增量保存），交付格式是 `hello.snowglass.zip`（双扩展，避免与目录同名混淆）。
 - 识别靠目录内 `project.json` 的 `kind` 字段，**不靠后缀**；用户改名、去掉后缀也应能打开。

@@ -128,9 +128,8 @@ class _Files:
         self.items = OrderedDict(); self.limit = limit
 
     def read(self, ref, key):
-        if ref.get('data_file'):
-            path = (self.root / ref['data_file']).resolve()
-        elif ref.get('url', '').startswith('/api/slice1/files/'):
+        # 优先级：任务发布地址 > 工程 tensors 地址 > data_file（它可能是任务产物内的相对名，如 result.json）。
+        if ref.get('url', '').startswith('/api/slice1/files/'):
             if self.store is None:
                 raise ValueError('未配置切片产物目录：' + key)
             path = (self.store / ref['url'][len('/api/slice1/files/'):]).resolve()
@@ -138,6 +137,8 @@ class _Files:
                 raise ValueError('统计位置越界：' + key)
         elif ref.get('url', '').startswith('/p/tensors/'):
             path = (self.root / ref['url'][len('/p/tensors/'):]).resolve()
+        elif ref.get('data_file'):
+            path = (self.root / ref['data_file']).resolve()
         else:
             raise ValueError('统计文件位置无效：' + key)
         if not path.is_relative_to(self.root) and not (self.store and path.is_relative_to(self.store)):

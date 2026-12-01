@@ -1,4 +1,4 @@
-"""slice2 核心的单元测试：径向序列、展开、bit 打包往返、量化统计。"""
+"""slice2 核心的单元测试：径向序列、pack 打包、往返、与朴素参考实现逐位一致。"""
 import sys
 import unittest
 from pathlib import Path
@@ -7,6 +7,19 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import slice2 as s2
+
+
+def naive_bits(gray, ijk):
+    """朴素参考实现：全量矩阵 + 逐位置填 1。与 pack() 必须逐位一致。"""
+    i, j, k = ijk
+    n = i * j * k
+    order = s2.fill_order(i, j, k)
+    counts = np.rint(np.clip(gray, 0.0, 1.0) * n).astype(np.int64)
+    cells = np.zeros((len(gray), n), dtype=np.uint8)
+    for row, count in enumerate(counts):
+        if count > 0:
+            cells[row, order[:count]] = 1
+    return cells
 
 
 class FillOrderTests(unittest.TestCase):
@@ -34,83 +47,85 @@ class FillOrderTests(unittest.TestCase):
     def test_deterministic(self):
         self.assertTrue(np.array_equal(s2.fill_order(3, 5, 2), s2.fill_order(3, 5, 2)))
 
-    def test_ijk_keywords_and_non_integer_counts(self):
+    def test_ijk_keywords(self):
         order = s2.fill_order(i=2, j=3, k=4)
         self.assertEqual(len(order), 24)
-        self.assertEqual(len(s2.expand_all(np.array([1.0]), i=2, j=3, k=4)), 3)
-        for dims in ((2.5, 3, 4), (True, 3, 4)):
-            with self.assertRaises(ValueError):
-                s2.fill_order(*dims)
 
     def test_rejects_bad_dims(self):
+        for dims in ((0, 2, 2), (2, 2, 65), (2.5, 3, 4), (True, 3, 4)):
+            with self.assertRaises(ValueError):
+                s2.fill_order(*dims)
         with self.assertRaises(ValueError):
-            s2.fill_order(0, 2, 2)
-        with self.assertRaises(ValueError):
-            s2.fill_order(2, 2, 65)
+            s2.pack(np.zeros(4), (0, 2, 2))
+        self.assertFalse(s2.valid_ijk([2, 2]))
+        self.assertFalse(s2.valid_ijk([2, 2, 2.0]))
 
 
-class ExpandTests(unittest.TestCase):
-    def test_gray_zero_vanishes(self):
-        self.assertEqual(int(s2.expand_cell(0.0, 4, 4, 4).sum()), 0)
-
-    def test_gray_one_fills_all(self):
-        self.assertEqual(int(s2.expand_cell(1.0, 4, 4, 4).sum()), 64)
+class PackTests(unittest.TestCase):
+    def test_gray_zero_vanishes_and_one_fills(self):
+        data, on = s2.pack(np.array([0.0, 1.0]), (4, 4, 4))
+        self.assertEqual(on, 64)
+        bits = s2.unpack_bits(data, 2, 64)
+        self.assertEqual(int(bits[0].sum()), 0)
+        self.assertEqual(int(bits[1].sum()), 64)
 
     def test_count_matches_round(self):
-        for g in (0.1, 0.25, 0.37, 0.5, 0.73, 0.9):
-            self.assertEqual(int(s2.expand_cell(g, 4, 4, 4).sum()),
-                             int(round(g * 64)), msg=f"g={g}")
+        gray = np.array([0.1, 0.25, 0.37, 0.5, 0.73, 0.9])
+        _, on = s2.pack(gray, (4, 4, 4))
+        self.assertEqual(on, sum(int(round(g * 64)) for g in gray))
 
     def test_filled_positions_are_the_innermost(self):
         # g=1/64 时只打 fill order 的第一个位置
         order = s2.fill_order(4, 4, 4)
-        out = s2.expand_cell(1 / 64, 4, 4, 4)
-        self.assertEqual(int(out.sum()), 1)
-        self.assertEqual(int(np.flatnonzero(out)[0]), int(order[0]))
+        data, _ = s2.pack(np.array([1 / 64]), (4, 4, 4))
+        bits = s2.unpack_bits(data, 1, 64)
+        self.assertEqual(int(bits.sum()), 1)
+        self.assertEqual(int(np.flatnonzero(bits[0])[0]), int(order[0]))
 
-    def test_out_of_range_rejected(self):
-        with self.assertRaises(ValueError):
-            s2.expand_cell(1.5, 4, 4, 4)
-        with self.assertRaises(ValueError):
-            s2.expand_cell(-0.1, 4, 4, 4)
+    def test_out_of_range_clipped_not_rejected(self):
+        # pack 的输入来自服务端已验证的灰度；越界值按界处理而不是抛错。
+        data, on = s2.pack(np.array([-0.5, 1.5]), (2, 2, 2))
+        self.assertEqual(on, 8)
+        bits = s2.unpack_bits(data, 2, 8)
+        self.assertEqual(int(bits[0].sum()), 0)
+        self.assertEqual(int(bits[1].sum()), 8)
 
+    def test_roundtrip_non_multiple_of_eight(self):
+        # 3×3×2 = 18 bit → 3 字节，验证末尾补位不破坏位序。
+        rng = np.random.default_rng(11)
+        gray = rng.random(97)
+        data, on = s2.pack(gray, (3, 3, 2))
+        self.assertEqual(len(data), 97 * 3)
+        counts = np.rint(np.clip(gray, 0, 1) * 18).astype(int)
+        self.assertEqual(on, int(counts.sum()))
+        bits = s2.unpack_bits(data, 97, 18)
+        order = s2.fill_order(3, 3, 2)
+        for row, count in enumerate(counts):
+            self.assertEqual(int(bits[row].sum()), int(count))
+            # 径向序列不按展平索引单调；逐位对照填充集合本身。
+            self.assertEqual({int(i) for i in np.flatnonzero(bits[row])},
+                             {int(i) for i in order[:count]})
 
-class PackingTests(unittest.TestCase):
-    def test_roundtrip(self):
+    def test_matches_naive_reference_bit_for_bit(self):
+        # 打包唯一实现的关键断言：分组批量填与逐位置填产出同一字节流。
         rng = np.random.default_rng(7)
-        cells = rng.integers(0, 2, size=(97, 64)).astype(np.uint8)
-        packed = s2.pack_bits(cells, 64)
-        self.assertEqual(len(packed), 97 * 8)               # 64 bit = 8 字节
-        self.assertTrue(np.array_equal(s2.unpack_bits(packed, 97, 64), cells))
+        for ijk in ((4, 4, 4), (3, 3, 2), (2, 3, 5)):
+            gray = rng.random(53)
+            data, _ = s2.pack(gray, ijk)
+            n = ijk[0] * ijk[1] * ijk[2]
+            expected = np.packbits(naive_bits(gray, ijk), axis=1).tobytes()
+            self.assertEqual(data, expected, msg=str(ijk))
 
     def test_radial_selection_packs_spatial_xyz_indices(self):
         order = s2.fill_order(4, 4, 4)
-        bits = s2.expand_cell(1 / 64, 4, 4, 4)
-        packed = s2.pack_bits(bits[None], 64)
+        data, _ = s2.pack(np.array([1 / 64]), (4, 4, 4))
         index = int(order[0])
         expected = bytearray(8)
         expected[index // 8] = 1 << (7 - index % 8)
-        self.assertEqual(packed, bytes(expected))
-
-    def test_odd_bit_count_roundtrip(self):
-        cells = np.array([[1, 0, 1, 1, 0, 0]], dtype=np.uint8)
-        packed = s2.pack_bits(cells, 6)
-        self.assertEqual(len(packed), 1)                    # ceil(6/8)=1 字节
-        self.assertTrue(np.array_equal(s2.unpack_bits(packed, 1, 6), cells))
-
-    def test_rejects_nonbinary(self):
-        with self.assertRaises(ValueError):
-            s2.pack_bits(np.array([[2, 0]], dtype=np.uint8), 2)
+        self.assertEqual(data, bytes(expected))
 
 
-class BatchTests(unittest.TestCase):
-    def test_expand_all_matches_single(self):
-        gray = np.array([0.0, 0.25, 0.5, 0.75, 1.0])
-        packed = s2.expand_all(gray, 4, 4, 4)
-        cells = s2.unpack_bits(packed, 5, 64)
-        for i, g in enumerate(gray):
-            self.assertTrue(np.array_equal(cells[i], s2.expand_cell(float(g), 4, 4, 4)))
-
+class DensityTests(unittest.TestCase):
     def test_density_matches_counts(self):
         gray = np.array([0.0, 0.37, 1.0])
         d = s2.density(gray, 4, 4, 4)

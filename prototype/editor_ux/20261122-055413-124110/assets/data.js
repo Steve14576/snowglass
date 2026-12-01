@@ -119,7 +119,9 @@
       if(params.white<=params.black)throw Error('白端必须高于黑端');
       // 两种定位形态都原样上交：工程清单条目带 data_file，切片任务发布条目只有 /api/slice1/files/ 地址。
       const channel=params.channel;
-      const loc=i=>({...(i.data_file?{data_file:i.data_file}:{}),...(i.url?{url:i.url}:{}),data_sha256:i.data_sha256});
+      // 任务发布条目的 data_file 是产物内相对名（如 result.json），此时 url 才是权威定位。
+      const loc=i=>i.url&&i.url.startsWith('/api/slice1/files/')?{url:i.url,data_sha256:i.data_sha256}
+        :{...(i.data_file?{data_file:i.data_file}:{}),...(i.url?{url:i.url}:{}),data_sha256:i.data_sha256};
       return {params,tensors:group.tensors.map(ref=>{
         const key=ref.file+':'+ref.gguf,s=this.sources(ref,id,model);
         if(!s?.matched||!s.providers.full||!s.providers[channel])throw Error(key+'：所选统计尚未生成，请先一级切片');
