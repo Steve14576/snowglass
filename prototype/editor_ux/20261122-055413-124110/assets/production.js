@@ -82,7 +82,8 @@
           if(job.completed!==payloads.length)throw Error('服务未接受单请求冻结（completed='+job.completed+'）');
         }catch(single){
           // 兜底：单请求被拒（如体积超限或个别源非法）才回退逐源上传；单个源失败重试三次，
-          // 仍失败则跳过并记录，其余照常，缺的下次重切自动补齐。
+          // 仍失败则跳过并记录，其余照常，缺的下次重切自动补齐。原因必须显式报告，不能静默。
+          this.callbacks.message('单请求冻结被拒，已退回逐源上传；原因：'+single.message);
           job=await this.api('prepare',base);
           const skipped=[];
           for(let i=0;i<payloads.length;i++){

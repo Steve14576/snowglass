@@ -1,0 +1,17 @@
+﻿uv : Installed 2 packages in 35ms
+所在位置 行:1 字符: 74
++ ... NG='utf-8'; uv run --offline --script tests/debug_cnn_bad_geometry.py ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Installed 2 packages in 35ms:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+{
+ "total": 1919,
+ "ok": {
+  "weight": 101,
+  "box": 1818,
+  "glyph": 0
+ },
+ "badCount": 0,
+ "bad": []
+}

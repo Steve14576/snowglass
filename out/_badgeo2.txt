@@ -1,0 +1,10 @@
+﻿{
+ "total": 1919,
+ "ok": {
+  "weight": 101,
+  "box": 1818,
+  "glyph": 0
+ },
+ "badCount": 0,
+ "bad": []
+}

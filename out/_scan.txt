@@ -1,0 +1,134 @@
+﻿uv : Installed 2 packages in 37ms
+所在位置 行:1 字符: 74
++ ... NG='utf-8'; uv run --offline --script tests/debug_cnn_scan_all.py 2>& ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Installed 2 packages in 37ms:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+{
+ "total": 1919,
+ "good": 1515,
+ "badCount": 404,
+ "bad": [
+  {
+   "id": "top.classifier_1:frame:0",
+   "kind": "box",
+   "stage": "validate",
+   "error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"
+  },
+  {
+   "id": "top.classifier_1:frame:1",
+   "kind": "box",
+   "stage": "validate",
+   "error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"
+  },
+  {
+   "id": "top.classifier_1:frame:2",
+   "kind": "box",
+   "stage": "validate",
+   "error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"
+  },
+  {
+   "id": "top.classifier_1:frame:3",
+   "kind": "box",
+   "stage": "validate",
+   "error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"
+  },
+  {
+   "id": "embed:frame:0",
+   "kind": "box",
+   "stage": "validate",
+   "error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"
+  },
+  {
+   "id": "embed:frame:1",
+   "kind": "box",
+   "stage": "validate",
+   "error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"
+  },
+  {
+   "id": "embed:frame:2",
+   "kind": "box",
+   "stage": "validate",
+   "error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"
+  },
+  {
+   "id": "embed:frame:3",
+   "kind": "box",
+   "stage": "validate",
+   "error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"
+  },
+  {
+   "id": "top.resnet_embedder_embedder_normalization:frame:0",
+   "kind": "box",
+   "stage": "validate",
+   "error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"
+  },
+  {
+   "id": "top.resnet_embedder_embedder_normalization:frame:1",
+   "kind": "box",
+   "stage": "validate",
+   "error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"
+  },
+  {
+   "id": "top.resnet_embedder_embedder_normalization:frame:2",
+   "kind": "box",
+   "stage": "validate",
+   "error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"
+  },
+  {
+   "id": "top.resnet_embedder_embedder_normalization:frame:3",
+   "kind": "box",
+   "stage": "validate",
+   "error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"
+  },
+  {
+   "id": "top.resnet_embedder_embedder_normalization_num_batches_tracked:frame:0",
+   "kind": "box",
+   "stage": "validate",
+   "error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"
+  },
+  {
+   "id": "top.resnet_embedder_embedder_normalization_num_batches_tracked:frame:1",
+   "kind": "box",
+   "stage": "validate",
+   "error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"
+  },
+  {
+   "id": "top.resnet_embedder_embedder_normalization_num_batches_tracked:frame:2",
+   "kind": "box",
+   "stage": "validate",
+   "error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"
+  },
+  {
+   "id": "top.resnet_embedder_embedder_normalization_num_batches_tracked:frame:3",
+   "kind": "box",
+   "stage": "validate",
+   "error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"
+  },
+  {
+   "id": "top.resnet_embedder_embedder_normalization_running_mean:frame:0",
+   "kind": "box",
+   "stage": "validate",
+   "error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"
+  },
+  {
+   "id": "top.resnet_embedder_embedder_normalization_running_mean:frame:1",
+   "kind": "box",
+   "stage": "validate",
+   "error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"
+  },
+  {
+   "id": "top.resnet_embedder_embedder_normalization_running_mean:frame:2",
+   "kind": "box",
+   "stage": "validate",
+   "error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"
+  },
+  {
+   "id": "top.resnet_embedder_embedder_normalization_running_mean:frame:3",
+   "kind": "box",
+   "stage": "validate",
+   "error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+﻿==== top.resnet_encoder_stages_0_layers_1_layer_1_normalization_num_batches_tracked:frame:4 ====
+validate_source                   0.3 ms
+content_identity                  0.1 ms
+matching_entry                    0.7 ms
+write_source 鏁翠綋                   1.0 ms
+   缁撴灉 reused= True  on= 1090
+write_source 浜屾(搴斿鐢?              1.0 ms
+   浜屾 reused= True
+==== top.classifier_1 ====
+materialize锛堥厤鏂光啋鐏板害锛?              26.6 ms
+   鍒嗗尯鏁? 2  鎬绘牸鏁? 8992
+validate_source                   0.5 ms
+content_identity                  0.3 ms
+matching_entry                    0.7 ms
+write_source 鏁翠綋                  12.4 ms
+   缁撴灉 reused= False  on= 198049
+write_source 浜屾(搴斿鐢?              1.7 ms
+   浜屾 reused= True

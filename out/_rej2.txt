@@ -1,0 +1,13 @@
+﻿宸插瓨婧愶細 541
+鎷撴墤涓嶄竴鑷寸殑婧愭暟锛?0 []
+uv : Traceback (most recent call last):
+所在位置 行:1 字符: 74
++ ... NG='utf-8'; uv run --no-project tests/debug_cnn_reject_reason.py 2>&1 ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "E:\E_Vault\CC_Formed_Projs2\snowglass\tests\debug_cnn_reject_reason.py", line 45, in <module>
+    'source_ids': ids, 'document': {}, 'scope': 'selected',
+                  ^^^
+NameError: name 'ids' is not defined. Did you mean: 'id'?

@@ -1,0 +1,10 @@
+﻿uv : Installed 2 packages in 39ms
+所在位置 行:1 字符: 74
++ ... NG='utf-8'; uv run --offline --script tests/debug_cnn_nogray.py 2>&1  ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Installed 2 packages in 39ms:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+1 妗?澹?鏂囧瓧鐏板害褰掗浂鍚庯紝鐩綍婧愭暟 = 101
+2 缁堟€侊紙鑰楁椂 2.0s锛? {"id": "task-20261202-043216-be107b27", "action": "slice2", "format": null, "state": "complete", "stage": "瀹屾垚", "completed": 101, "total": 101, "reused": 1, "failed": 0, "scope": "work", "elapsed_seconds": 2, "error": null, "result": {"sources": 101, "reused": 1, "failures": [], "cache": "blocks/l2"}, "estimate": {"sources": 101, "solids": 0, "bytes": 0, "exact_bytes": false, "geometry": "independ
+3 琚嫆鍝嶅簲锛?鏃?

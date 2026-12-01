@@ -1,0 +1,21 @@
+﻿uv : Installed 2 packages in 94ms
+所在位置 行:1 字符: 74
++ ... NG='utf-8'; uv run --offline --script tests/debug_cnn_loop.py 2>&1 |  ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Installed 2 packages in 94ms:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+1 椤甸潰灏辩华
+2 宸茬‘璁わ紝寮€濮嬭瀵?
+  [  0s] 鍗曡姹傚喕缁撹鎷掞紝宸查€€鍥為€愭簮涓婁紶锛涘師鍥狅細鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀
+3 鎹曡幏鍗曡姹傝鎷掑師鍥?鈫?
+4 琚嫆鍝嶅簲鏍锋湰锛?
+   400 prepare :: {"error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"}
+   400 jobs/task-20261202-041012-4d1f3799/source :: {"error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"}
+   400 jobs/task-20261202-041012-4d1f3799/source :: {"error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"}
+   400 jobs/task-20261202-041012-4d1f3799/source :: {"error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"}
+   400 jobs/task-20261202-041012-4d1f3799/source :: {"error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"}
+   400 jobs/task-20261202-041012-4d1f3799/source :: {"error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"}
+   400 jobs/task-20261202-041012-4d1f3799/source :: {"error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"}
+   400 jobs/task-20261202-041012-4d1f3799/source :: {"error": "鍑犱綍鐭╅樀涓嶅彲閫嗘垨涓嶆槸浠垮皠鐭╅樀"}
+6 pageerrors= []

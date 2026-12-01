@@ -1,0 +1,10 @@
+﻿uv : Installed 2 packages in 37ms
+所在位置 行:1 字符: 74
++ ... NG='utf-8'; uv run --offline --script tests/debug_cnn_save_probe.py 2 ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Installed 2 packages in 37ms:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+save btn exists: True
+status after save: 宸蹭繚瀛?鈫?zz-cnn
+confirm open: False

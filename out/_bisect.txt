@@ -1,0 +1,52 @@
+﻿uv : Installed 2 packages in 36ms
+所在位置 行:1 字符: 74
++ ... NG='utf-8'; uv run --offline --script tests/debug_cnn_bisect.py 2>&1  ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Installed 2 packages in 36ms:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+杞借嵎鎬绘暟锛?1919
+Traceback (most recent call last):
+  File "E:\E_Vault\CC_Formed_Projs2\snowglass\tests\debug_cnn_bisect.py", line 64, in <module>
+    main()
+  File "E:\E_Vault\CC_Formed_Projs2\snowglass\tests\debug_cnn_bisect.py", line 42, in main
+    log('鍏ㄩ儴锛?, prepare(batch))
+                  ^^^^^^^^^^^^^^
+  File "E:\E_Vault\CC_Formed_Projs2\snowglass\tests\debug_cnn_bisect.py", line 28, in prepare
+    return page.evaluate('''async (batch) => {
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\uv\cache\environments-v2\debug-cnn-bisect-82b78022e85f4348\Lib\site-packag
+es\playwright\sync_api\_generated.py", line 16876, in evaluate
+    self._sync(
+  File "C:\Users\Administrator\AppData\Local\uv\cache\environments-v2\debug-cnn-bisect-82b78022e85f4348\Lib\site-packag
+es\playwright\_impl\_sync_base.py", line 124, in _sync
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\uv\cache\environments-v2\debug-cnn-bisect-82b78022e85f4348\Lib\site-packag
+es\playwright\_impl\page.py", line 894, in evaluate
+    return await self._main_frame.evaluate(expression=expression, arg=arg)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\uv\cache\environments-v2\debug-cnn-bisect-82b78022e85f4348\Lib\site-packag
+es\playwright\_impl\frame.py", line 380, in evaluate
+    result = await self._channel.evaluateExpression(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\uv\cache\environments-v2\debug-cnn-bisect-82b78022e85f4348\Lib\site-packag
+es\playwright\_impl\channel_owner.py", line 398, in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\uv\cache\environments-v2\debug-cnn-bisect-82b78022e85f4348\Lib\site-packag
+es\playwright\_impl\channel_owner.py", line 387, in finish
+    raise e from None
+  File "C:\Users\Administrator\AppData\Local\uv\cache\environments-v2\debug-cnn-bisect-82b78022e85f4348\Lib\site-packag
+es\playwright\_impl\channel_owner.py", line 352, in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\AppData\Local\uv\cache\environments-v2\debug-cnn-bisect-82b78022e85f4348\Lib\site-packag
+es\playwright\_impl\utils\zones.py", line 58, in run_async
+    return await func()
+           ^^^^^^^^^^^^
+playwright._impl._errors.Error: Page.evaluate: TypeError: Cannot read properties of undefined (reading 'projectDirector
+y')
+    at eval (eval at evaluate (:370:30), <anonymous>:7:50)
+    at UtilityScript.evaluate (<anonymous>:377:18)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)

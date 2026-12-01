@@ -2,7 +2,7 @@
  "kind": "snowglass.project.v1",
  "name": "zz-cnn",
  "created_at": "2026-11-30T03:27:25",
- "modified_at": "2026-12-02T03:57:04",
+ "modified_at": "2026-12-02T04:54:34",
  "models": [
   {
    "id": "m1",
@@ -114,6 +114,12 @@
      "gridX": 16,
      "gridY": 16,
      "gridZ": 32,
+     "cellA": 0.012,
+     "cellB": 0.012,
+     "cellC": 0.012,
+     "subI": 4,
+     "subJ": 4,
+     "subK": 4,
      "sourceConvention": "gguf",
      "extraDiagnostics": false,
      "channel": "full",
@@ -136,9 +142,14 @@
      "cutoff": 0.25,
      "frameT": 0.04,
      "shellT": 0.02,
-     "frameGray": 0.18,
-     "shellGray": 0.024,
-     "snowSize": 0.012,
+     "frameGray": 0,
+     "shellGray": 0,
+     "snowScaleX": 1,
+     "snowScaleY": 1,
+     "snowScaleZ": 1,
+     "snowRotX": 0,
+     "snowRotY": 0,
+     "snowRotZ": 0,
      "gap": 0,
      "widthMode": "equal",
      "visible": true,
@@ -2949,21 +2960,32 @@
     }
    }
   ],
+  "project_dir": "E:\\E_Vault\\CC_Formed_Projs2\\snowglass\\projects\\zz-cnn.snowglass",
+  "captured_at_ms": 1796158029881,
   "slice": {
    "tasks": [
-    "slice-20261130-042547-029578"
+    "slice-20261130-042547-029578",
+    "slice-20261202-035543-929827",
+    "slice-20261202-035703-547686",
+    "slice-20261202-043032-075451"
    ],
-   "active": null
+   "active": null,
+   "production": null,
+   "l2Signatures": {}
   },
   "view": {
+   "mode": "preview",
+   "primaryDetail": "settle",
+   "secondaryDetail": "settle",
    "selected": [],
    "preview": [],
    "isolate": false,
+   "outline": false,
    "exposure": 1,
    "camera": [
-    -17.501781148953015,
-    -27.50540790448217,
-    24.58960276098029
+    11.629794536511753,
+    -38.76598178837251,
+    5.427237450372154
    ],
    "target": [
     0,
@@ -2979,7 +3001,51 @@
     "vlayer-26",
     "vision",
     "layer-13"
+   ],
+   "groupOpen": [],
+   "treeSections": [
+    "groups",
+    "labels",
+    "ownership"
    ]
   }
- }
+ },
+ "secondary_runs": [
+  {
+   "id": "task-20261202-043216-be107b27",
+   "created_at": "2026-12-02T04:32:16.261495",
+   "format": null,
+   "scope": "work",
+   "result": {
+    "sources": 101,
+    "reused": 1,
+    "failures": [],
+    "cache": "blocks/l2"
+   }
+  },
+  {
+   "id": "task-20261202-044733-36916cb5",
+   "created_at": "2026-12-02T04:47:33.816517",
+   "format": null,
+   "scope": "work",
+   "result": {
+    "sources": 101,
+    "reused": 101,
+    "failures": [],
+    "cache": "blocks/l2"
+   }
+  },
+  {
+   "id": "task-20261202-045433-0199717c",
+   "created_at": "2026-12-02T04:54:33.867369",
+   "format": null,
+   "scope": "work",
+   "result": {
+    "sources": 101,
+    "reused": 101,
+    "failures": [],
+    "cache": "blocks/l2"
+   }
+  }
+ ]
 }

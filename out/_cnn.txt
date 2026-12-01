@@ -1,0 +1,30 @@
+﻿==== top.resnet_encoder_stages_0_layers_1_layer_1_normalization_num_batches_tracked:frame:4 ====
+validate_source                   0.3 ms
+content_identity                  0.1 ms
+matching_entry                    0.5 ms
+write_source 鏁翠綋                  59.5 ms
+   缁撴灉 reused= False  on= 1090
+write_source 浜屾(搴斿鐢?              2.8 ms
+   浜屾 reused= True
+==== top.classifier_1 ====
+validate_source                   0.2 ms
+uv : Traceback (most recent call last):
+所在位置 行:1 字符: 74
++ ... NG='utf-8'; uv run --no-project --with numpy tests/debug_cnn_frame_ti ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "E:\E_Vault\CC_Formed_Projs2\snowglass\tests\debug_cnn_frame_timing.py", line 42, in <module>
+    sig = timed('content_identity', lambda: geom.content_identity(s))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\E_Vault\CC_Formed_Projs2\snowglass\tests\debug_cnn_frame_timing.py", line 34, in timed
+    out = fn()
+          ^^^^
+  File "E:\E_Vault\CC_Formed_Projs2\snowglass\tests\debug_cnn_frame_timing.py", line 42, in <lambda>
+    sig = timed('content_identity', lambda: geom.content_identity(s))
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\E_Vault\CC_Formed_Projs2\snowglass\scripts\production_geometry.py", line 142, in content_identity
+    for p in source['parts']:
+             ~~~~~~^^^^^^^^^
+KeyError: 'parts'
