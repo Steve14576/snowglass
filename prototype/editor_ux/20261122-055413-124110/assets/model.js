@@ -2,6 +2,14 @@
 (() => {
   'use strict';
   const clone=CurveMath.copy,I=()=>new THREE.Matrix4(),arr=m=>m.toArray(),matrix=a=>new THREE.Matrix4().fromArray(a);
+  // 布局厚度下限：任何块三轴至少这个物理尺寸。一维/标量张量的块在旧布局里会退化成
+  // 0.0001mm 的零体积片，导致框段矩阵奇异、二级整体被拒；零体积的“块”在水晶里也不存在。
+  const MIN_AXIS_MM=.012;
+  function clampAxes(m){const e=m.elements;for(let i=0;i<3;i++){const x=e[4*i],y=e[4*i+1],z=e[4*i+2],l=Math.hypot(x,y,z);
+    if(l>=MIN_AXIS_MM)continue;
+    if(l>1e-12){const f=MIN_AXIS_MM/l;e[4*i]*=f;e[4*i+1]*=f;e[4*i+2]*=f;}
+    else{e[4*i]=e[4*i+1]=e[4*i+2]=0;e[4*i+i]=MIN_AXIS_MM;}}
+    return m;}
   const GRID_DEFAULTS={gridX:16,gridY:16,gridZ:32};
   // a/b/c 是 cell 的物理边长；i/j/k 是内部子格数量。两者都不参与一级池化。
   const CELL_DEFAULTS={cellA:.012,cellB:.012,cellC:.012};
@@ -76,7 +84,7 @@
     descendants(id){const out=[];for(const n of this.children(id)){out.push(n.id,...this.descendants(n.id));}return out;}
     roots(ids){const set=new Set(ids.filter(id=>this.nodes.has(id)));return [...set].filter(id=>{let n=this.nodes.get(id);while(n.parent){if(set.has(n.parent))return false;n=this.nodes.get(n.parent);}return true;});}
     chain(id){const n=this.nodes.get(id);if(!n||!n.parent)return I();if(UXAnnotationState.is(n))return UXAnnotationState.frame(this,id);return this.chain(n.parent).multiply(matrix(n.local));}
-    world(id){const n=this.nodes.get(id);if(UXAnnotationState.is(n))return UXAnnotationState.world(this,id);const m=this.chain(id);if(n.type==='block')return m.multiply(this.bases.get(id).matrix);
+    world(id){const n=this.nodes.get(id);if(UXAnnotationState.is(n))return UXAnnotationState.world(this,id);const m=this.chain(id);if(n.type==='block')return clampAxes(m.multiply(this.bases.get(id).matrix));
       if(n.type==='ghost'){const d=n.data;return m.multiply(UXCoordinates.basis()).multiply(I().makeScale(...(d.shape==='box'?d.dims:[2*d.radius,d.height,2*d.radius])));}return m;}
     objectFrame(id){const w=this.world(id);return ['block','ghost','label'].includes(this.nodes.get(id).type)?w.multiply(UXCoordinates.inverse()):w;}
     geometryFrame(id){return this.chain(id).multiply(UXCoordinates.basis());}

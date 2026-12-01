@@ -63,17 +63,27 @@ class ProductionJobs:
         ids=request.get('source_ids')
         if not isinstance(ids,list) or not ids or len(ids)>20000 or any(not isinstance(x,str) or len(x)>200 for x in ids) or len(set(ids))!=len(ids):raise ValueError('生产内容清单无效或重复')
         # 单请求冻结：前端随 prepare 直接携带全部内容源（对齐一级的一次请求冻结）。
-        # 校验全部通过才建任务目录；任何一个源不合格都整体拒绝，不建半成品。
+        # 逐源校验：非法源跳过并报告，不劫持整个批量（合法源照常冻结）；
+        # 只有全部源都非法才拒绝建任务。
         sources=request.get('sources')
+        rejected=[]
         if sources is not None:
-            if not isinstance(sources,list) or len(sources)!=len(ids):
-                raise ValueError('内容源与清单数量不一致')
-            seen=set()
+            if not isinstance(sources,list) or not sources:
+                raise ValueError('内容源清单无效')
+            seen=set();valid=[]
             for s in sources:
-                geom.validate_source(s,require_gray=False)
-                if s['id'] not in ids or s['id'] in seen or s['topology_sha256']!=request['topology_sha256']:
-                    raise ValueError('生产内容身份与任务不匹配：'+str(s.get('id')))
-                seen.add(s['id'])
+                try:
+                    geom.validate_source(s,require_gray=False)
+                    if not isinstance(s.get('id'),str) or s['id'] not in ids or s['id'] in seen or s['topology_sha256']!=request['topology_sha256']:
+                        raise ValueError('生产内容身份与任务不匹配')
+                    seen.add(s['id']);valid.append(s)
+                except ValueError as e:
+                    rejected.append({'id':s.get('id') if isinstance(s,dict) else '未知','error':str(e)})
+            if rejected and not valid:
+                raise ValueError('全部内容源无效，首个：'+rejected[0]['id']+'：'+rejected[0]['error'])
+            if rejected:
+                ids=[i for i in ids if i in seen]
+                sources=valid
         document=request.get('document') or {}
         if not isinstance(document,dict):raise ValueError('工程快照须为对象')
         document={key:value for key,value in document.items() if key!='project_dir'}
@@ -84,6 +94,7 @@ class ProductionJobs:
              'document':document,'warnings':request.get('warnings',{}),'scope':request.get('scope','work'),'created_at':datetime.now().isoformat(),
              'directory':str(directory),'cancel':False,'started_at':time.time()}
         with self.lock:self.jobs[ident]=job
+        if rejected:job['rejected']=rejected
         if sources is not None:
             for s in sources:
                 cache.atomic(self.source_file(job,s['id']),s)
@@ -103,7 +114,7 @@ class ProductionJobs:
     def status(self,ident):
         with self.lock:
             j=self.job(ident)
-            return {k:j[k] for k in ('id','action','format','state','stage','completed','total','reused','failed','scope') if k in j} | {
+            return {k:j[k] for k in ('id','action','format','state','stage','completed','total','reused','failed','scope','rejected') if k in j} | {
                 'elapsed_seconds':round(time.time()-j['started_at'],1),'error':j.get('error'),
                 'result':j.get('result'),'estimate':j.get('estimate')}
 

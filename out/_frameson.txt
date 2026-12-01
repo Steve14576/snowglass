@@ -1,0 +1,12 @@
+﻿uv : Installed 2 packages in 40ms
+所在位置 行:1 字符: 74
++ ... NG='utf-8'; uv run --offline --script tests/debug_cnn_frames_on.py 2> ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Installed 2 packages in 40ms:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+1 宸蹭繚瀛橈紝frameGray=0.16
+2 纭妗嗭細 ['1313 涓唴瀹规簮锛堟潈閲峜ell銆佸惎鐢ㄦ澹冲拰鏂囧瓧锛夛紱鑼冨洿锛氫綔鍝佽寖鍥淬€?]
+3 缁堟€侊細state=failed 964/1313 reused=75 failed=1 elapsed=4.9s rejected=null
+4 棰勮锛?{"badge": "浜岀骇鍒囩墖瀹屾垚 路 1071679 涓崰鐢╯ubcell", "occupied": 1071679, "load": {"done": 286, "total": 1313, "failures": 0}}
+5 pageerrors= []

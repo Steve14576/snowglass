@@ -10,6 +10,7 @@ import json
 import math
 import os
 import secrets
+import time
 from functools import lru_cache
 from pathlib import Path
 import numpy as np
@@ -25,9 +26,16 @@ def read(path):
 
 
 def atomic(path,value):
+    # 状态/索引文件被高频重写，是实时扫描瞬时锁的高发目标；
+    # 与 slice1.atomic_json 同款防御：replace 被拒时短退避重试，不让整个任务死于一次锁。
     path=Path(path);temp=path.with_suffix('.tmp')
     temp.write_text(json.dumps(value,ensure_ascii=False,allow_nan=False,separators=(',',':')),encoding='utf-8')
-    os.replace(temp,path)
+    for attempt in range(8):
+        try:
+            os.replace(temp,path);return
+        except PermissionError:
+            if attempt==7:raise
+            time.sleep(.05*(attempt+1))
 
 
 def sha(path):

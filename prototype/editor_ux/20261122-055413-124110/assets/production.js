@@ -43,7 +43,7 @@
     openExport(){if(this.busy)return;document.getElementById('export-note').textContent='3MF保留一级体积灰度；OBJ/STL/STEP要求匹配二级缓存，每个1为独立封闭实体。不融合、不抽点；下游CAM一实体一爆点需验证。';document.getElementById('export-dialog').showModal();}
     async prepare(action,format){
       if(this.busy||this.slicing.active){this.callbacks.message('已有切片／生产任务进行中；等它结束或先取消，再发起新任务。');return;}
-      let job=null;this.job=null;this.cancelRequested=false;this.busy=true;this.lastOwners=null;
+      let job=null;this.job=null;this.cancelRequested=false;this.busy=true;this.lastOwners=null;this.rejectedIds=null;
       this.label=action==='slice2'?'完整作品二级切片':format.toUpperCase()+' 导出';
       this.noteText=action==='slice2'?'逐源写入工程；取消在当前源完成后停止，已完成源保留。':'取消后不生成交付包；已上传的源缓存保留。';
       document.getElementById('production-download').hidden=true;this.slicing.render();
@@ -77,9 +77,11 @@
         const base={action,format,topology_sha256:frozen.provenance.topology_sha256,source_ids:items.map(s=>s.id),document:this.callbacks.snapshot(),warnings:action==='export'?{...UXChecks.run(frozen),layout:frozen.layoutWarnings}:null,project_dir:this.callbacks.projectDirectory(),scope};
         try{
           job=await this.api('prepare',{...base,sources:payloads});
-          // 护栏：旧版服务会静默忽略 sources 字段（completed 仍为 0）。不核对接受数，
-          // 后台会以「缺少输入」全部失败；这里主动降级到逐源兜底路径。
-          if(job.completed!==payloads.length)throw Error('服务未接受单请求冻结（completed='+job.completed+'）');
+          // 护栏：旧版服务会静默忽略 sources 字段（completed 仍为 0）。新后端 completed=有效源数，
+          // 被拒源单独报告（不劫持批量）；两者之和≠提交数才说明服务版本过旧，退回逐源兑底。
+          const rej=job.rejected||[];
+          if(job.completed+rej.length!==payloads.length)throw Error('服务未接受单请求冻结（completed='+job.completed+'）');
+          if(rej.length){this.rejectedIds=rej.map(r=>r.id);this.callbacks.message(`已跳过 ${rej.length} 个几何退化/非法的内容源（如 ${rej.slice(0,3).map(r=>r.id+'：'+r.error).join('；')}）；其余照常切片。`);}
         }catch(single){
           // 兜底：单请求被拒（如体积超限或个别源非法）才回退逐源上传；单个源失败重试三次，
           // 仍失败则跳过并记录，其余照常，缺的下次重切自动补齐。原因必须显式报告，不能静默。
@@ -121,9 +123,9 @@
       if(['complete','partial','failed','cancelled','interrupted'].includes(s.state)){
         this.busy=false;document.getElementById('slice-cancel').hidden=true;this.callbacks.hideProgress?.();this.slicing.render();this.render();
         if(s.action==='slice2'&&(s.state==='complete'||s.state==='partial')){
-          const failed=new Set((s.result?.failures||[]).map(f=>f.id));
+          const failed=new Set([...(s.result?.failures||[]).map(f=>f.id),...this.rejectedIds||[]]);
           if(this.lastOwners)this.slicing.recordL2(this.lastOwners.filter(id=>!failed.has(id)));this.lastOwners=null;this.callbacks.dirty?.();
-          const fail=failed.size?`；${failed.size} 源失败（已跳过）：`+(s.result.failures.slice(0,3).map(f=>f.id+'：'+f.error).join('；')):'';
+          const fail=failed.size?`；${failed.size} 源失败或被跳过：`+((s.result?.failures||[]).slice(0,3).map(f=>f.id+'：'+f.error).join('；')||'几何退化/非法，详见上方消息'):'';
           const partial=s.state==='partial';
           this.callbacks.message(`二级${partial?'部分完成':'完成'}：${s.result?.sources??'?'} 源写入，其中复用 ${s.result?.reused??0}${fail}；进入二级预览。`);await this.callbacks.secondaryReady().catch(e=>this.callbacks.message('二级已写入；预览未载入：'+e.message));}
         else if(s.state==='complete'){this.showDownload(s.result);this.callbacks.message('导出完成：'+s.result.solids+' 个独立实体；文件和清单已保存。');}

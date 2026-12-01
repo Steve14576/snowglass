@@ -171,7 +171,7 @@ class ProductionTests(unittest.TestCase):
         jobs.upload(ident,self.source);return jobs,ident
 
     def test_prepare_freezes_all_sources_in_single_request(self):
-        # 对齐一级：一次请求冻结全部内容源；逐源 upload 只作超限兜底，不再是常规路径。
+        # 对齐一级：一次请求冻结全部内容源；非法源跳过并报告（不劫持批量），全坏才拒绝。
         box=fixture_box(self.sha)
         jobs=ProductionJobs()
         ident=jobs.prepare(self.project,{'action':'slice2','format':None,'topology_sha256':self.sha,
@@ -181,11 +181,20 @@ class ProductionTests(unittest.TestCase):
         estimate=jobs.plan(ident)
         self.assertEqual(estimate['sources'],2)
         self.assertEqual(estimate['missing_count'],0)
-        # 任何一个源不合格都整体拒绝且不建半成品任务。
+        # 非法源被跳过并逐源报告；合法源照常冻结成任务。
+        jobs2=ProductionJobs()
+        bad=dict(box);bad['id']='B';bad['ijk']='不是列表'
+        ident2=jobs2.prepare(self.project,{'action':'slice2','format':None,'topology_sha256':self.sha,
+            'source_ids':['A','A:frame:0','B'],'document':{},'scope':'selected','sources':[self.source,box,bad]})['id']
+        status2=jobs2.status(ident2)
+        self.assertEqual(status2['total'],2)
+        self.assertEqual(len(status2['rejected']),1)
+        self.assertIn('B',status2['rejected'][0]['id'])
+        # 全部源非法才整体拒绝，不建半成品任务。
         before=set((self.root/'cache/production').iterdir())
         with self.assertRaises(ValueError):
-            jobs.prepare(self.project,{'action':'slice2','format':None,'topology_sha256':self.sha,
-                'source_ids':['A','B'],'document':{},'scope':'selected','sources':[self.source]})
+            jobs2.prepare(self.project,{'action':'slice2','format':None,'topology_sha256':self.sha,
+                'source_ids':['B','C'],'document':{},'scope':'selected','sources':[bad]})
         self.assertEqual(set((self.root/'cache/production').iterdir()),before)
 
     def test_export_requires_l2_and_never_slices(self):

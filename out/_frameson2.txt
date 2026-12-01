@@ -1,0 +1,5 @@
+﻿1 宸蹭繚瀛橈紝frameGray=0.16
+2 纭妗嗭細 ['1313 涓唴瀹规簮锛堟潈閲峜ell銆佸惎鐢ㄦ澹冲拰鏂囧瓧锛夛紱鑼冨洿锛氫綔鍝佽寖鍥淬€?]
+3 缁堟€侊細state=complete 1313/1313 reused=990 failed=0 elapsed=5.9s rejected=null
+4 棰勮锛?{"badge": "浜岀骇鍒囩墖瀹屾垚 路 713271 涓崰鐢╯ubcell", "occupied": 713271, "load": {"done": 180, "total": 1313, "failures": 0}}
+5 pageerrors= []

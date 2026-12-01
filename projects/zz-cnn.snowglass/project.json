@@ -2,7 +2,7 @@
  "kind": "snowglass.project.v1",
  "name": "zz-cnn",
  "created_at": "2026-11-30T03:27:25",
- "modified_at": "2026-12-02T04:54:34",
+ "modified_at": "2026-12-02T05:05:40",
  "models": [
   {
    "id": "m1",
@@ -3043,6 +3043,18 @@
    "result": {
     "sources": 101,
     "reused": 101,
+    "failures": [],
+    "cache": "blocks/l2"
+   }
+  },
+  {
+   "id": "task-20261202-050535-ee9f1a9d",
+   "created_at": "2026-12-02T05:05:35.377840",
+   "format": null,
+   "scope": "work",
+   "result": {
+    "sources": 1313,
+    "reused": 990,
     "failures": [],
     "cache": "blocks/l2"
    }

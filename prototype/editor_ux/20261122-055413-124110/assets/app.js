@@ -517,6 +517,7 @@ await production.initialize();
 token=slicing.token||'';  // 令牌由 capabilities 下发，必须等 initialize 之后才有
 model.listeners.push(()=>markDirty());
     $('coverage').textContent='已有统计可预览 · 一级切片须显式确认';renderModelCard();renderViewState();
+    if(project.open)message(`已从工程文件加载「${project.name}」的磁盘状态；本会话的修改在保存前只存在于内存，刷新即回磁盘状态。`);
     if(restored){
       restoreTrees(restored);
       preview=(restored.view?.preview||preview).filter(id=>model.nodes.has(id));

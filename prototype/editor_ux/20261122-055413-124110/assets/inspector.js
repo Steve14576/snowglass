@@ -13,7 +13,8 @@
     constructor(model,error,actions={}){this.model=model;this.error=error;this.actions=actions;this.ids=[];this.open=new Set(['gray','labels','ghost']);this.element=document.getElementById('properties');this.curveUI=null;}
     safe(fn){try{fn();}catch(e){this.error(e.message);this.render();}}
     section(key,title){const d=document.createElement('details');d.className='prop-section';d.open=this.open.has(key);d.ontoggle=()=>{d.open?this.open.add(key):this.open.delete(key);};
-      const s=document.createElement('summary');s.textContent=title;const body=document.createElement('div');body.className='prop-body';d.append(s,body);this.element.append(d);return body;}
+      // 写入层级明示：有选中对象时改的是这些对象的覆盖，没选中才是全局默认——防“以为改了全局”。
+      const s=document.createElement('summary');s.textContent=title+(this.ids.length?` · 写入所选 ${this.ids.length} 个对象`:' · 写入全局默认');const body=document.createElement('div');body.className='prop-body';d.append(s,body);this.element.append(d);return body;}
     note(body,text,warning=false){const p=document.createElement('p');p.className='prop-note'+(warning?' warning':'');p.textContent=text;body.append(p);}
     field(body,key,label,options=null){
       const M=this.model,ids=this.ids,resolved=ids.map(id=>M.resolve(id,key)),mixed=resolved.some(r=>JSON.stringify(r.value)!==JSON.stringify(resolved[0].value)),r=resolved[0];
