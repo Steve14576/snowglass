@@ -1,0 +1,379 @@
+﻿uv : Installed 16 packages in 54ms
+所在位置 行:1 字符: 74
++ ... NG='utf-8'; uv run --no-project --with huggingface_hub scripts/probe_ ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Installed 16 packages in 54ms:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+== Hub 鎼滅储锛歈wen3.5-4B GGUF ==
+========================================================================
+Abiray/Qwen3.5-4B-Python-Coder-GGUF
+  gated=False  sha=5909a2205f
+     2.26 GB  Qwen3.5-4B-Python-Coder-Q3_K_M.gguf
+     2.71 GB  Qwen3.5-4B-Python-Coder-Q4_K_M.gguf
+     3.07 GB  Qwen3.5-4B-Python-Coder-Q5_K_M.gguf
+     3.46 GB  Qwen3.5-4B-Python-Coder-Q6_K.gguf
+     4.48 GB  Qwen3.5-4B-Python-Coder-Q8_0.gguf
+========================================================================
+AtomicChat/Qwen3.5-4B-GGUF
+  gated=False  sha=3462e78ead
+     2.16 GB  qwen35-4b-IQ3_M.gguf
+     2.51 GB  qwen35-4b-IQ4_XS.gguf
+     1.92 GB  qwen35-4b-Q2_K.gguf
+     2.42 GB  qwen35-4b-Q3_K_L.gguf
+     2.26 GB  qwen35-4b-Q3_K_M.gguf
+     2.71 GB  qwen35-4b-Q4_K_M.gguf
+     2.56 GB  qwen35-4b-Q4_K_S.gguf
+     3.07 GB  qwen35-4b-Q5_K_M.gguf
+     2.99 GB  qwen35-4b-Q5_K_S.gguf
+     3.46 GB  qwen35-4b-Q6_K.gguf
+     4.48 GB  qwen35-4b-Q8_0.gguf
+     2.86 GB  qwen35-4b-UD-Q4_K_XL.gguf
+========================================================================
+Chungulus/Qwen3.5-4B-GLB-3D-Coder-Q6_K-GGUF
+  gated=False  sha=a48cc2fc17
+     3.46 GB  Qwen3.5-4B-GLB-3D-Coder-Q6_K.gguf
+     0.68 GB  mmproj-Qwen3.5-4B-BF16.gguf
+========================================================================
+Jackrong/DeepSeek-V4-Pro-Qwen3.5-4B-MTP-GGUF
+  gated=False  sha=950d1a61ff
+     2.59 GB  DeepSeek-V4-Pro-Qwen3.5-4B-MTP-IQ4_XS.gguf
+     2.78 GB  DeepSeek-V4-Pro-Qwen3.5-4B-MTP-Q4_K_M.gguf
+     2.63 GB  DeepSeek-V4-Pro-Qwen3.5-4B-MTP-Q4_K_S.gguf
+     3.16 GB  DeepSeek-V4-Pro-Qwen3.5-4B-MTP-Q5_K_M.gguf
+     3.07 GB  DeepSeek-V4-Pro-Qwen3.5-4B-MTP-Q5_K_S.gguf
+     3.56 GB  DeepSeek-V4-Pro-Qwen3.5-4B-MTP-Q6_K.gguf
+     4.61 GB  DeepSeek-V4-Pro-Qwen3.5-4B-MTP-Q8_0.gguf
+     1.33 GB  mmproj-F32.gguf
+========================================================================
+Lazarus-Ai/ReAligned-Qwen3.5-4B-GGUF
+  gated=False  sha=1906a1ddd1
+     2.16 GB  ReAligned-Qwen3.5-4B-IQ3_M.gguf
+     2.07 GB  ReAligned-Qwen3.5-4B-IQ3_S.gguf
+     2.56 GB  ReAligned-Qwen3.5-4B-IQ4_NL.gguf
+     2.45 GB  ReAligned-Qwen3.5-4B-IQ4_XS.gguf
+     1.80 GB  ReAligned-Qwen3.5-4B-Q2_K.gguf
+     2.26 GB  ReAligned-Qwen3.5-4B-Q3_K.gguf
+     2.36 GB  ReAligned-Qwen3.5-4B-Q3_K_L.gguf
+     2.07 GB  ReAligned-Qwen3.5-4B-Q3_K_S.gguf
+     2.54 GB  ReAligned-Qwen3.5-4B-Q4_0.gguf
+     2.77 GB  ReAligned-Qwen3.5-4B-Q4_1.gguf
+     2.71 GB  ReAligned-Qwen3.5-4B-Q4_K.gguf
+     2.56 GB  ReAligned-Qwen3.5-4B-Q4_K_S.gguf
+     2.99 GB  ReAligned-Qwen3.5-4B-Q5_0.gguf
+     3.21 GB  ReAligned-Qwen3.5-4B-Q5_1.gguf
+     3.11 GB  ReAligned-Qwen3.5-4B-Q5_K.gguf
+     2.99 GB  ReAligned-Qwen3.5-4B-Q5_K_S.gguf
+     3.46 GB  ReAligned-Qwen3.5-4B-Q6_K.gguf
+     4.48 GB  ReAligned-Qwen3.5-4B-Q8_0.gguf
+     8.42 GB  ReAligned-Qwen3.5-4B-bf16.gguf
+========================================================================
+Qwen/Qwen3.5-4B-GGUF
+  涓嶅彲鐢? RepositoryNotFoundError: 401 Client Error. (Request ID: Root=1-6b0f4e21-71dddb0d52235ce94e306939;2c66ea75-7d06-424b-81d7-649aaecd7992)
+
+Repositor
+========================================================================
+ZuzeTt/Qwen3.5-4B-imatrix-GGUF
+  gated=False  sha=bf6b0334be
+     8.42 GB  Qwen3.5-4B-f16.gguf
+     1.25 GB  Qwen3.5-4B-imatrix-IQ1_M.gguf
+     1.17 GB  Qwen3.5-4B-imatrix-IQ1_S.gguf
+     1.62 GB  Qwen3.5-4B-imatrix-IQ2_M.gguf
+     1.51 GB  Qwen3.5-4B-imatrix-IQ2_S.gguf
+     1.49 GB  Qwen3.5-4B-imatrix-IQ2_XS.gguf
+     1.39 GB  Qwen3.5-4B-imatrix-IQ2_XXS.gguf
+     2.16 GB  Qwen3.5-4B-imatrix-IQ3_M.gguf
+     2.07 GB  Qwen3.5-4B-imatrix-IQ3_S.gguf
+     2.01 GB  Qwen3.5-4B-imatrix-IQ3_XS.gguf
+     1.81 GB  Qwen3.5-4B-imatrix-IQ3_XXS.gguf
+     2.55 GB  Qwen3.5-4B-imatrix-IQ4_NL.gguf
+     2.44 GB  Qwen3.5-4B-imatrix-IQ4_XS.gguf
+     1.80 GB  Qwen3.5-4B-imatrix-Q2_K.gguf
+     2.36 GB  Qwen3.5-4B-imatrix-Q3_K_L.gguf
+     2.26 GB  Qwen3.5-4B-imatrix-Q3_K_M.gguf
+     2.07 GB  Qwen3.5-4B-imatrix-Q3_K_S.gguf
+     2.38 GB  Qwen3.5-4B-imatrix-Q4_0-pure.gguf
+     2.55 GB  Qwen3.5-4B-imatrix-Q4_0.gguf
+     2.77 GB  Qwen3.5-4B-imatrix-Q4_1.gguf
+     2.71 GB  Qwen3.5-4B-imatrix-Q4_K.gguf
+     2.71 GB  Qwen3.5-4B-imatrix-Q4_K_M.gguf
+     2.56 GB  Qwen3.5-4B-imatrix-Q4_K_S.gguf
+     3.00 GB  Qwen3.5-4B-imatrix-Q5_0.gguf
+     3.21 GB  Qwen3.5-4B-imatrix-Q5_1.gguf
+     3.11 GB  Qwen3.5-4B-imatrix-Q5_K.gguf
+     3.11 GB  Qwen3.5-4B-imatrix-Q5_K_M.gguf
+     2.99 GB  Qwen3.5-4B-imatrix-Q5_K_S.gguf
+     3.46 GB  Qwen3.5-4B-imatrix-Q6_K.gguf
+     4.48 GB  Qwen3.5-4B-imatrix-Q8_0.gguf
+     0.35 GB  Qwen3.5-4B-mmproj-Q8_0.gguf
+     0.67 GB  Qwen3.5-4B-mmproj-f16.gguf
+     0.00 GB  imatrix.gguf
+========================================================================
+banyohavlusu23/Qwen3.5-4B-Web-Designer-GGUF
+  gated=False  sha=eedf2aac97
+     2.71 GB  Qwen3.5-4B-Web-Designer-Q4_K_M.gguf
+     4.48 GB  Qwen3.5-4B-Web-Designer-Q8_0.gguf
+========================================================================
+bartowski/Qwen_Qwen3.5-4B-GGUF
+  gated=False  sha=4168f45a16
+     1.95 GB  Qwen_Qwen3.5-4B-IQ2_M.gguf
+     2.48 GB  Qwen_Qwen3.5-4B-IQ3_M.gguf
+     2.40 GB  Qwen_Qwen3.5-4B-IQ3_XS.gguf
+     2.24 GB  Qwen_Qwen3.5-4B-IQ3_XXS.gguf
+     2.78 GB  Qwen_Qwen3.5-4B-IQ4_NL.gguf
+     2.67 GB  Qwen_Qwen3.5-4B-IQ4_XS.gguf
+     2.19 GB  Qwen_Qwen3.5-4B-Q2_K.gguf
+     2.35 GB  Qwen_Qwen3.5-4B-Q2_K_L.gguf
+     2.67 GB  Qwen_Qwen3.5-4B-Q3_K_L.gguf
+     2.58 GB  Qwen_Qwen3.5-4B-Q3_K_M.gguf
+     2.45 GB  Qwen_Qwen3.5-4B-Q3_K_S.gguf
+     2.82 GB  Qwen_Qwen3.5-4B-Q3_K_XL.gguf
+     2.78 GB  Qwen_Qwen3.5-4B-Q4_0.gguf
+     2.98 GB  Qwen_Qwen3.5-4B-Q4_1.gguf
+     3.17 GB  Qwen_Qwen3.5-4B-Q4_K_L.gguf
+     3.01 GB  Qwen_Qwen3.5-4B-Q4_K_M.gguf
+     2.85 GB  Qwen_Qwen3.5-4B-Q4_K_S.gguf
+     3.60 GB  Qwen_Qwen3.5-4B-Q5_K_L.gguf
+     3.44 GB  Qwen_Qwen3.5-4B-Q5_K_M.gguf
+     3.26 GB  Qwen_Qwen3.5-4B-Q5_K_S.gguf
+     3.81 GB  Qwen_Qwen3.5-4B-Q6_K.gguf
+     3.96 GB  Qwen_Qwen3.5-4B-Q6_K_L.gguf
+     4.62 GB  Qwen_Qwen3.5-4B-Q8_0.gguf
+     8.67 GB  Qwen_Qwen3.5-4B-bf16.gguf
+     0.00 GB  Qwen_Qwen3.5-4B-imatrix.gguf
+     0.68 GB  mmproj-Qwen_Qwen3.5-4B-bf16.gguf
+     0.67 GB  mmproj-Qwen_Qwen3.5-4B-f16.gguf
+========================================================================
+bartowski/openharness_Qwen3.5-4B-CalibForge500-E5-20261125-GGUF
+  gated=False  sha=b6ea55b96f
+     0.68 GB  mmproj-openharness_Qwen3.5-4B-CalibForge500-E5-20261125-bf16.gguf
+     0.67 GB  mmproj-openharness_Qwen3.5-4B-CalibForge500-E5-20261125-f16.gguf
+     1.59 GB  openharness_Qwen3.5-4B-CalibForge500-E5-20261125-IQ2_M.gguf
+     2.27 GB  openharness_Qwen3.5-4B-CalibForge500-E5-20261125-IQ3_M.gguf
+     1.98 GB  openharness_Qwen3.5-4B-CalibForge500-E5-20261125-IQ3_XS.gguf
+     1.91 GB  openharness_Qwen3.5-4B-CalibForge500-E5-20261125-IQ3_XXS.gguf
+     2.72 GB  openharness_Qwen3.5-4B-CalibForge500-E5-20261125-IQ4_NL.gguf
+     2.43 GB  openharness_Qwen3.5-4B-CalibForge500-E5-20261125-IQ4_XS.gguf
+     1.73 GB  openharness_Qwen3.5-4B-CalibForge500-E5-20261125-Q2_K.gguf
+     2.18 GB  openharness_Qwen3.5-4B-CalibForge500-E5-20261125-Q3_K_L.gguf
+     2.08 GB  openharness_Qwen3.5-4B-CalibForge500-E5-20261125-Q3_K_M.gguf
+     1.97 GB  openharness_Qwen3.5-4B-CalibForge500-E5-20261125-Q3_K_S.gguf
+     2.63 GB  openharness_Qwen3.5-4B-CalibForge500-E5-20261125-Q4_0.gguf
+     2.84 GB  openharness_Qwen3.5-4B-CalibForge500-E5-20261125-Q4_1.gguf
+     2.91 GB  openharness_Qwen3.5-4B-CalibForge500-E5-20261125-Q4_K_L.gguf
+     2.74 GB  openharness_Qwen3.5-4B-CalibForge500-E5-20261125-Q4_K_M.gguf
+     2.55 GB  openharness_Qwen3.5-4B-CalibForge500-E5-20261125-Q4_K_S.gguf
+     3.29 GB  openharness_Qwen3.5-4B-CalibForge500-E5-20261125-Q5_K_M.gguf
+     3.09 GB  openharness_Qwen3.5-4B-CalibForge500-E5-20261125-Q5_K_S.gguf
+     3.69 GB  openharness_Qwen3.5-4B-CalibForge500-E5-20261125-Q6_K.gguf
+     3.85 GB  openharness_Qwen3.5-4B-CalibForge500-E5-20261125-Q6_K_L.gguf
+     3.54 GB  openharness_Qwen3.5-4B-CalibForge500-E5-20261125-Q6_K_S.gguf
+     4.48 GB  openharness_Qwen3.5-4B-CalibForge500-E5-20261125-Q8_0.gguf
+Invalid model-index. Not loading eval results into CardData.
+     8.42 GB  openharness_Qwen3.5-4B-CalibForge500-E5-20261125-bf16.gguf
+     0.01 GB  openharness_Qwen3.5-4B-CalibForge500-E5-20261125-imatrix.gguf
+========================================================================
+empulse/KiCAD-MCP-Qwen3.5-4B-GGUF
+  gated=False  sha=504c3df381
+     8.42 GB  kicad-mcp-4b-sft-v3-bf16.gguf
+========================================================================
+generalproducts/em-personal-qwen3.5-4b-5000-GGUF
+  gated=False  sha=73cc19a6d7
+     2.82 GB  em-personal-qwen3.5-4b-5000-q4_k_m.gguf
+========================================================================
+ggml-org/Qwen3.5-4B-GGUF
+  gated=False  sha=8d43d974ef
+     8.42 GB  Qwen3.5-4B-BF16.gguf
+     3.03 GB  Qwen3.5-4B-Q4_K_M.gguf
+     4.48 GB  Qwen3.5-4B-Q8_0.gguf
+     0.68 GB  mmproj-Qwen3.5-4B-BF16.gguf
+     0.37 GB  mmproj-Qwen3.5-4B-Q8_0.gguf
+     1.52 GB  mtp-Qwen3.5-4B-BF16.gguf
+     0.44 GB  mtp-Qwen3.5-4B-Q4_0.gguf
+     0.81 GB  mtp-Qwen3.5-4B-Q8_0.gguf
+========================================================================
+lmstudio-community/Qwen3.5-4B-GGUF
+  gated=False  sha=f9f88ac3e2
+     2.71 GB  Qwen3.5-4B-Q4_K_M.gguf
+     3.46 GB  Qwen3.5-4B-Q6_K.gguf
+     4.48 GB  Qwen3.5-4B-Q8_0.gguf
+     0.68 GB  mmproj-Qwen3.5-4B-BF16.gguf
+========================================================================
+mradermacher/Compactor-Qwen3.5-4B-GGUF
+  gated=False  sha=f21003ba10
+     2.53 GB  Compactor-Qwen3.5-4B.IQ4_XS.gguf
+     1.92 GB  Compactor-Qwen3.5-4B.Q2_K.gguf
+     2.42 GB  Compactor-Qwen3.5-4B.Q3_K_L.gguf
+     2.26 GB  Compactor-Qwen3.5-4B.Q3_K_M.gguf
+     2.07 GB  Compactor-Qwen3.5-4B.Q3_K_S.gguf
+     2.71 GB  Compactor-Qwen3.5-4B.Q4_K_M.gguf
+     2.56 GB  Compactor-Qwen3.5-4B.Q4_K_S.gguf
+     3.07 GB  Compactor-Qwen3.5-4B.Q5_K_M.gguf
+     2.99 GB  Compactor-Qwen3.5-4B.Q5_K_S.gguf
+     3.46 GB  Compactor-Qwen3.5-4B.Q6_K.gguf
+     4.48 GB  Compactor-Qwen3.5-4B.Q8_0.gguf
+     8.42 GB  Compactor-Qwen3.5-4B.f16.gguf
+========================================================================
+mradermacher/DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic-GGUF
+  gated=False  sha=8b9d295420
+     2.59 GB  DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic.IQ4_XS.gguf
+     1.96 GB  DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic.Q2_K.gguf
+     2.48 GB  DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic.Q3_K_L.gguf
+     2.32 GB  DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic.Q3_K_M.gguf
+     2.12 GB  DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic.Q3_K_S.gguf
+     2.78 GB  DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic.Q4_K_M.gguf
+     2.63 GB  DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic.Q4_K_S.gguf
+     3.16 GB  DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic.Q5_K_M.gguf
+     3.07 GB  DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic.Q5_K_S.gguf
+     3.56 GB  DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic.Q6_K.gguf
+     4.61 GB  DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic.Q8_0.gguf
+     8.67 GB  DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic.f16.gguf
+     0.37 GB  DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic.mmproj-Q8_0.gguf
+     0.67 GB  DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic.mmproj-f16.gguf
+========================================================================
+mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF
+  gated=False  sha=9d3aebb998
+     2.45 GB  Huihui-Qwen3.5-4B-abliterated.IQ4_XS.gguf
+     1.80 GB  Huihui-Qwen3.5-4B-abliterated.Q2_K.gguf
+     2.36 GB  Huihui-Qwen3.5-4B-abliterated.Q3_K_L.gguf
+     2.26 GB  Huihui-Qwen3.5-4B-abliterated.Q3_K_M.gguf
+     2.07 GB  Huihui-Qwen3.5-4B-abliterated.Q3_K_S.gguf
+     2.71 GB  Huihui-Qwen3.5-4B-abliterated.Q4_K_M.gguf
+     2.56 GB  Huihui-Qwen3.5-4B-abliterated.Q4_K_S.gguf
+     3.11 GB  Huihui-Qwen3.5-4B-abliterated.Q5_K_M.gguf
+     2.99 GB  Huihui-Qwen3.5-4B-abliterated.Q5_K_S.gguf
+     3.46 GB  Huihui-Qwen3.5-4B-abliterated.Q6_K.gguf
+     4.48 GB  Huihui-Qwen3.5-4B-abliterated.Q8_0.gguf
+     8.42 GB  Huihui-Qwen3.5-4B-abliterated.f16.gguf
+     0.37 GB  Huihui-Qwen3.5-4B-abliterated.mmproj-Q8_0.gguf
+     0.67 GB  Huihui-Qwen3.5-4B-abliterated.mmproj-f16.gguf
+========================================================================
+mradermacher/Qwen3.5-4B-GLB-3D-Coder-GGUF
+  gated=False  sha=878d3837cf
+     2.53 GB  Qwen3.5-4B-GLB-3D-Coder.IQ4_XS.gguf
+     1.92 GB  Qwen3.5-4B-GLB-3D-Coder.Q2_K.gguf
+     2.42 GB  Qwen3.5-4B-GLB-3D-Coder.Q3_K_L.gguf
+     2.26 GB  Qwen3.5-4B-GLB-3D-Coder.Q3_K_M.gguf
+     2.07 GB  Qwen3.5-4B-GLB-3D-Coder.Q3_K_S.gguf
+     2.71 GB  Qwen3.5-4B-GLB-3D-Coder.Q4_K_M.gguf
+     2.56 GB  Qwen3.5-4B-GLB-3D-Coder.Q4_K_S.gguf
+     3.07 GB  Qwen3.5-4B-GLB-3D-Coder.Q5_K_M.gguf
+     2.99 GB  Qwen3.5-4B-GLB-3D-Coder.Q5_K_S.gguf
+     3.46 GB  Qwen3.5-4B-GLB-3D-Coder.Q6_K.gguf
+     4.48 GB  Qwen3.5-4B-GLB-3D-Coder.Q8_0.gguf
+     8.42 GB  Qwen3.5-4B-GLB-3D-Coder.f16.gguf
+     0.37 GB  Qwen3.5-4B-GLB-3D-Coder.mmproj-Q8_0.gguf
+     0.67 GB  Qwen3.5-4B-GLB-3D-Coder.mmproj-f16.gguf
+========================================================================
+mradermacher/Qwen3.5-4B-agent-grpo-GGUF
+  gated=False  sha=99c8d70c37
+     2.63 GB  Qwen3.5-4B-agent-grpo.IQ4_XS.gguf
+     2.02 GB  Qwen3.5-4B-agent-grpo.Q2_K.gguf
+     2.55 GB  Qwen3.5-4B-agent-grpo.Q3_K_L.gguf
+     2.35 GB  Qwen3.5-4B-agent-grpo.Q3_K_M.gguf
+     2.12 GB  Qwen3.5-4B-agent-grpo.Q3_K_S.gguf
+     2.82 GB  Qwen3.5-4B-agent-grpo.Q4_K_M.gguf
+     2.64 GB  Qwen3.5-4B-agent-grpo.Q4_K_S.gguf
+     3.18 GB  Qwen3.5-4B-agent-grpo.Q5_K_M.gguf
+     3.07 GB  Qwen3.5-4B-agent-grpo.Q5_K_S.gguf
+     3.56 GB  Qwen3.5-4B-agent-grpo.Q6_K.gguf
+     4.61 GB  Qwen3.5-4B-agent-grpo.Q8_0.gguf
+     8.67 GB  Qwen3.5-4B-agent-grpo.f16.gguf
+     0.37 GB  Qwen3.5-4B-agent-grpo.mmproj-Q8_0.gguf
+     0.67 GB  Qwen3.5-4B-agent-grpo.mmproj-f16.gguf
+========================================================================
+mradermacher/Wukong-4B-Qwen3.5-Claude-Opus-DeepSeek-SLERP-2xMerge-heretic-GGUF
+  gated=False  sha=519b2bc2b8
+     2.63 GB  Wukong-4B-Qwen3.5-Claude-Opus-DeepSeek-SLERP-2xMerge-heretic.IQ4_XS.gguf
+     2.02 GB  Wukong-4B-Qwen3.5-Claude-Opus-DeepSeek-SLERP-2xMerge-heretic.Q2_K.gguf
+     2.55 GB  Wukong-4B-Qwen3.5-Claude-Opus-DeepSeek-SLERP-2xMerge-heretic.Q3_K_L.gguf
+     2.35 GB  Wukong-4B-Qwen3.5-Claude-Opus-DeepSeek-SLERP-2xMerge-heretic.Q3_K_M.gguf
+     2.12 GB  Wukong-4B-Qwen3.5-Claude-Opus-DeepSeek-SLERP-2xMerge-heretic.Q3_K_S.gguf
+     2.82 GB  Wukong-4B-Qwen3.5-Claude-Opus-DeepSeek-SLERP-2xMerge-heretic.Q4_K_M.gguf
+     2.64 GB  Wukong-4B-Qwen3.5-Claude-Opus-DeepSeek-SLERP-2xMerge-heretic.Q4_K_S.gguf
+     3.18 GB  Wukong-4B-Qwen3.5-Claude-Opus-DeepSeek-SLERP-2xMerge-heretic.Q5_K_M.gguf
+     3.07 GB  Wukong-4B-Qwen3.5-Claude-Opus-DeepSeek-SLERP-2xMerge-heretic.Q5_K_S.gguf
+     3.56 GB  Wukong-4B-Qwen3.5-Claude-Opus-DeepSeek-SLERP-2xMerge-heretic.Q6_K.gguf
+     4.61 GB  Wukong-4B-Qwen3.5-Claude-Opus-DeepSeek-SLERP-2xMerge-heretic.Q8_0.gguf
+     8.67 GB  Wukong-4B-Qwen3.5-Claude-Opus-DeepSeek-SLERP-2xMerge-heretic.f16.gguf
+     0.37 GB  Wukong-4B-Qwen3.5-Claude-Opus-DeepSeek-SLERP-2xMerge-heretic.mmproj-Q8_0.gguf
+     0.67 GB  Wukong-4B-Qwen3.5-Claude-Opus-DeepSeek-SLERP-2xMerge-heretic.mmproj-f16.gguf
+========================================================================
+occ-ai/Qwen3.5-4B-Unloop-GGUF
+  gated=False  sha=a4de10b466
+     8.67 GB  Qwen3.5-4B-Unloop-BF16.gguf
+     8.67 GB  Qwen3.5-4B-Unloop-F16.gguf
+     2.61 GB  Qwen3.5-4B-Unloop-Q4_0.gguf
+     2.78 GB  Qwen3.5-4B-Unloop-Q4_K_M.gguf
+     3.16 GB  Qwen3.5-4B-Unloop-Q5_K_M.gguf
+     3.56 GB  Qwen3.5-4B-Unloop-Q6_K.gguf
+     4.61 GB  Qwen3.5-4B-Unloop-Q8_0.gguf
+     0.67 GB  mmproj-Qwen3.5-4B-Unloop-F16.gguf
+========================================================================
+prithivMLmods/Qwen3.5-4B-3D-Coder-GGUF
+  gated=False  sha=7c5fa44f02
+     8.42 GB  Qwen3.5-4B-3D-Coder.BF16.gguf
+     2.42 GB  Qwen3.5-4B-3D-Coder.Q3_K_L.gguf
+     2.26 GB  Qwen3.5-4B-3D-Coder.Q3_K_M.gguf
+     2.71 GB  Qwen3.5-4B-3D-Coder.Q4_K_M.gguf
+     2.56 GB  Qwen3.5-4B-3D-Coder.Q4_K_S.gguf
+     3.07 GB  Qwen3.5-4B-3D-Coder.Q5_K_M.gguf
+     2.99 GB  Qwen3.5-4B-3D-Coder.Q5_K_S.gguf
+     3.46 GB  Qwen3.5-4B-3D-Coder.Q6_K.gguf
+     4.48 GB  Qwen3.5-4B-3D-Coder.Q8_0.gguf
+     0.68 GB  Qwen3.5-4B-3D-Coder.mmproj-bf16.gguf
+========================================================================
+sillykiwi/Qwen3.5-4B-SFT-decompiler-O0-full-Q4_K_M-GGUF
+  gated=False  sha=12004653af
+     2.71 GB  qwen3.5-4b-sft-decompiler-o0-full-q4_k_m.gguf
+========================================================================
+turintech/Qwen3.5-4B-Artemis-GGUF
+  gated=False  sha=3bbf108f2f
+     2.71 GB  Qwen3.5-4B-Artemis-Q4_K_M.gguf
+     3.01 GB  Qwen3.5-4B-Artemis-Q5_K_M.gguf
+     2.90 GB  Qwen3.5-4B-Artemis-Q5_K_S.gguf
+     0.01 GB  Qwen3.5-4B-Artemis-imatrix.gguf
+     0.68 GB  mmproj-BF16.gguf
+     0.67 GB  mmproj-F16.gguf
+========================================================================
+ugreen-ai/Qwen3.5-4B-GGUF
+  gated=False  sha=a2a81edcf6
+     2.00 GB  Qwen3.5-4B-Q4_K_M.gguf-00001-of-00002.gguf
+     1.07 GB  Qwen3.5-4B-Q4_K_M.gguf-00002-of-00002.gguf
+     0.68 GB  mmproj-BF16.gguf
+     0.67 GB  mmproj-F16.gguf
+========================================================================
+unsloth/Qwen3.5-4B-GGUF
+  gated=False  sha=e87f176479
+     8.42 GB  Qwen3.5-4B-BF16.gguf
+     2.58 GB  Qwen3.5-4B-IQ4_NL.gguf
+     2.48 GB  Qwen3.5-4B-IQ4_XS.gguf
+     2.29 GB  Qwen3.5-4B-Q3_K_M.gguf
+     2.11 GB  Qwen3.5-4B-Q3_K_S.gguf
+     2.58 GB  Qwen3.5-4B-Q4_0.gguf
+     2.78 GB  Qwen3.5-4B-Q4_1.gguf
+     2.74 GB  Qwen3.5-4B-Q4_K_M.gguf
+     2.59 GB  Qwen3.5-4B-Q4_K_S.gguf
+     3.14 GB  Qwen3.5-4B-Q5_K_M.gguf
+     3.02 GB  Qwen3.5-4B-Q5_K_S.gguf
+     3.53 GB  Qwen3.5-4B-Q6_K.gguf
+     4.48 GB  Qwen3.5-4B-Q8_0.gguf
+     1.76 GB  Qwen3.5-4B-UD-IQ2_M.gguf
+     1.52 GB  Qwen3.5-4B-UD-IQ2_XXS.gguf
+     1.95 GB  Qwen3.5-4B-UD-IQ3_XXS.gguf
+     1.94 GB  Qwen3.5-4B-UD-Q2_K_XL.gguf
+     2.44 GB  Qwen3.5-4B-UD-Q3_K_XL.gguf
+     2.91 GB  Qwen3.5-4B-UD-Q4_K_XL.gguf
+     3.25 GB  Qwen3.5-4B-UD-Q5_K_XL.gguf
+     4.15 GB  Qwen3.5-4B-UD-Q6_K_XL.gguf
+     5.95 GB  Qwen3.5-4B-UD-Q8_K_XL.gguf
+     0.68 GB  mmproj-BF16.gguf
+     0.67 GB  mmproj-F16.gguf
+     1.33 GB  mmproj-F32.gguf
+========================================================================
+xtools-at/Qwensploit-V2-4B-CyberSecurity-Qwen3.5-GGUF
+  gated=False  sha=019378de6c
+     0.68 GB  Qwen3.5-4B-Claude-3xMerge-Jackrong-UNCENSORED-heretic.BF16-mmproj.gguf
+     2.78 GB  Qwen3.5-4B-Claude-3xMerge-Jackrong-UNCENSORED-heretic.Q4_K_M.gguf
+     3.56 GB  Qwen3.5-4B-Claude-3xMerge-Jackrong-UNCENSORED-heretic.Q6_K.gguf
+     4.61 GB  Qwen3.5-4B-Claude-3xMerge-Jackrong-UNCENSORED-heretic.Q8_0.gguf
