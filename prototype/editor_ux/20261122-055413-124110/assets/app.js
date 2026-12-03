@@ -62,10 +62,10 @@
     if(savedDoc){try{model.load(savedDoc);}catch(e){savedDoc=null;message('工程快照未恢复（文件保留）：'+e.message);}}
     const previewLoad={loading:false,done:0,total:0,budget:false,failures:[]};
     const observed=()=>selected.length===1&&selected[0]==='global'?preview:selected;
-    const snapshot=()=>({...model.snapshot(),project_dir:project.dir||null,captured_at_ms:Date.now(),slice:slicing?.snapshot(),view:{mode:viewMode,primaryDetail:primary?.mode||'settle',secondaryDetail:secondary?.mode||'settle',selected:selected.slice(),preview:preview.slice(),isolate:scene.isolate,outline:scene.showOutline,exposure:scene.exposure,camera:scene.camera.position.toArray(),target:scene.orbit.target.toArray(),open:[...tree.open],groupOpen:[...tree.groupOpen],treeSections:[...tree.sections]}});
+    const snapshot=()=>({...model.snapshot(),project_dir:project.dir||null,captured_at_ms:Date.now(),slice:slicing?.snapshot(),view:{mode:viewMode,primaryDetail:primary?.mode||'settle',secondaryDetail:secondary?.mode||'settle',selected:selected.slice(),preview:preview.slice(),isolate:scene.isolate,outline:scene.showOutline,exposure:scene.exposure,camera:scene.camera.position.toArray(),target:scene.orbit.target.toArray(),open:[...tree.open],groupOpen:[...tree.groupOpen]}});
     const safe=fn=>{try{return fn();}catch(e){message(e.message);}};
     function saveView(){markDirty();clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{localStorage.setItem(storageKey,JSON.stringify(snapshot()));}catch(e){message('自动保存失败，请保存工程文件');}},400);}
-    function restoreTrees(doc){if(Array.isArray(doc?.view?.open))tree.open=new Set(doc.view.open);tree.groupOpen=new Set(doc?.view?.groupOpen||[]);tree.sections=new Set(doc?.view?.treeSections||['groups','labels','ownership']);tree.reveal=false;tree.activeKey=null;tree.anchor=null;tree.anchorKey=null;}
+    function restoreTrees(doc){if(Array.isArray(doc?.view?.open))tree.open=new Set(doc.view.open);tree.groupOpen=new Set(doc?.view?.groupOpen||[]);tree.sections=new Set();tree.reveal=false;tree.activeKey=null;tree.anchor=null;tree.anchorKey=null;}
     // 模型卡：结构（拓扑）与数据（雪花缓存）分开说，避免"有排布没数据"被误认为矛盾。
     function renderModelCard(){
       const el=$('model-card');if(!el)return;
@@ -299,7 +299,7 @@
     async function group(){try{const ids=model.roots(selected),parents=ids.map(id=>model.ancestors(id));if(!ids.length)throw Error('先多选或框选对象');
       const parent=parents[0].find(p=>parents.every(a=>a.includes(p))),changes=ids.flatMap(id=>model.changes(id,parent));
       if(changes.length&&!await confirmAction('打组将改变部分继承参数','成员移动到共同上级下的新组，以下参数的继承来源将变化：\n'+[...new Set(changes)].join('、')+'\n世界变换保留；不会复制整套参数。'))return;
-      const id=model.group(ids);tree.groupOpen.add(id);tree.reveal=true;select([id]);message('组已显示在文件树的组树分支；成员仍可在归属树查看，状态只有一份');}catch(e){message(e.message);}}
+      const id=model.group(ids);tree.groupOpen.add(id);tree.reveal=true;select([id]);message('组已显示在文件树的组树分支；成员仍可在默认对象树查看，状态只有一份');}catch(e){message(e.message);}}
     async function ungroup(keep){const id=selected.length===1?selected[0]:null,g=model.nodes.get(id);if(!['group','labelGroup'].includes(g?.type)){message('先选一个操作组或标签组');return;}
       const children=model.children(id).map(n=>n.id),keys=Object.keys(g.overrides);
       if(keys.length&&!await confirmAction(keep?'解组并保留组局部设置':'解组后继续继承',keep?'仅将组实际覆盖的适用项下放为成员本地值，不盖过成员已有覆盖：\n'+keys.join('、'):'组的这些局部覆盖随组撤销，成员未覆盖项改为继承上级：\n'+keys.join('、')))return;

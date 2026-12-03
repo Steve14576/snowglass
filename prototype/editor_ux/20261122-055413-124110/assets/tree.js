@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   class Tree {
-    constructor(model,data,select,reparent,options={}){this.model=model;this.data=data;this.select=select;this.reparent=reparent;this.onChange=options.onChange||(()=>{});this.open=new Set(['project']);this.groupOpen=new Set();this.sections=new Set(['groups','labels','ownership']);this.selected=[];this.flat=[];this.anchor=null;this.anchorKey=null;this.activeKey=null;this.reveal=false;
+    constructor(model,data,select,reparent,options={}){this.model=model;this.data=data;this.select=select;this.reparent=reparent;this.onChange=options.onChange||(()=>{});this.open=new Set(['project']);this.groupOpen=new Set();this.sections=new Set();this.selected=[];this.flat=[];this.anchor=null;this.anchorKey=null;this.activeKey=null;this.reveal=false;
       this.element=document.getElementById(options.element||'tree');this.search=document.getElementById(options.search||'tree-search');this.search.oninput=()=>this.render();this.rebuild();}
     // 并列子树只引用节点 id；操作父级仍由 Model 管理，不能为显示而复制或迁移节点。
     rebuild(){
@@ -29,9 +29,9 @@
         if(parent){if(!this.entryChildren.has(parent))this.entryChildren.set(parent,[]);this.entryChildren.get(parent).push(key);}return key;};
       const visit=(id,view,parent,children)=>{const n=M.nodes.get(id);if(!n)return;const key=put(n,view,parent);children(id).forEach(child=>visit(child,view,key,children));};
       const project=put(M.nodes.get('project'),'main',null);put(M.nodes.get('global'),'main',project);
-      const groups=put({id:'$groups',name:'组树',type:'section',overrides:{}},'groups',project,true,true);
+      const ownership=put({id:'$ownership',name:'默认对象树',type:'section',overrides:{}},'ownership',project,true,true);
       const labels=put({...M.nodes.get('annotations'),name:'文本标签树'},'labels',project,true);
-      const ownership=put({id:'$ownership',name:'归属树',type:'section',overrides:{}},'ownership',project,true,true);
+      const groups=put({id:'$groups',name:'组树',type:'section',overrides:{}},'groups',project,true,true);
       const actual=id=>M.children(id).map(n=>n.id);
       [...M.nodes.values()].filter(n=>n.type==='group'&&!M.ancestors(n.id).some(id=>isGroup(M.nodes.get(id)))).forEach(n=>visit(n.id,'groups',groups,actual));
       actual('annotations').forEach(id=>visit(id,'labels',labels,actual));
