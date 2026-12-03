@@ -2,13 +2,14 @@
 (() => {
   'use strict';
   const typeNames={global:'全局配置',root:'模型根',tower:'塔',layer:'层',group:'操作组',block:'权重功能块',ghost:'幽灵毛坯',reference:'参照集合',project:'工程',annotationRoot:'标注',labelGroup:'标签组',label:'独立标签'};
-  const TABS=[['general','通用'],['slice','一级切片'],['mapping','灰度映射'],['subcell','二级切片']];
-  const EFFECTS={immediate:'即时生效 · 不重切',slice:'缺匹配统计时需一级切片',mapping:'灰度即时映射 · 影响二级来源',subcell:'需二级切片 · 不重算一级统计'};
+  const VIEWS=[['all','通用'],['slice','一级切片 Critical'],['subcell','二级切片 Critical']];
+  const GROUPS=[['space','空间与排布'],['statistics','一级统计'],['gray','灰度与筛选'],['geometry','cell 与子格'],['labels','文字与输出'],['output','显示与参照'],['results','结果与边界'],['ghost','毛坯']];
+  const EFFECTS={immediate:'即时生效 · 不重切',slice:'缺匹配统计时需一级切片 · 下游随动',mapping:'灰度即时映射 · 影响二级来源',subcell:'需二级切片 · 不重算一级统计'};
   // 对象×属性单一声明：字段入口都经过这里；显示分类不等于签名或写入权限。
   const CAPABILITIES=Object.fromEntries([
     ['gridX','slice','slice','统计生成'],['gridY','slice','slice','统计生成'],['gridZ','slice','slice','统计生成'],
     ['sourceConvention','slice','slice','统计生成'],['extraDiagnostics','slice','slice','统计生成'],
-    ['channel','mapping','mapping','灰度映射'],['windowMode','mapping','mapping','灰度映射'],['black','mapping','mapping','灰度映射'],['white','mapping','mapping','灰度映射'],['curve','mapping','mapping','灰度映射'],
+    ['channel','slice','slice','统计来源'],['windowMode','mapping','mapping','灰度映射'],['black','mapping','mapping','灰度映射'],['white','mapping','mapping','灰度映射'],['curve','mapping','mapping','灰度映射'],
     ['filter','mapping','mapping','位置筛选'],['cutoff','mapping','mapping','位置筛选'],
     ['cellA','general','immediate','cell 实体'],['cellB','general','immediate','cell 实体'],['cellC','general','immediate','cell 实体'],
     ['subI','subcell','subcell','subcell 数量'],['subJ','subcell','subcell','subcell 数量'],['subK','subcell','subcell','subcell 数量'],
@@ -19,7 +20,8 @@
     ['labelEnabled','general','subcell','文字与输出','label'],['labelFont','general','subcell','文字与输出','label'],['labelSize','general','subcell','文字与输出','label'],['labelDepth','general','subcell','文字与输出','label'],['labelGray','general','subcell','文字与输出','label'],
     ['squash','general','immediate','全局排布','global'],['depth','general','immediate','全局排布','global'],['pitch','general','immediate','机台参照','global'],['dotUm','general','immediate','机台参照','global'],['speed','general','immediate','机台参照','global']
   ].map(([key,tab,effect,capability,scope])=>[key,{tab,effect,capability,scope:scope||'snow'}]));
-  const TAB_SECTIONS={transform:'general',ghost:'general',slice:'slice',gray:'mapping',filter:'mapping',cell:'general',subcell:'subcell',structure:'general',snowpose:'general',layout:'general',compose:'general',labels:'general',machine:'general',calculation:'slice',results:'slice'};
+  const SECTION_GROUPS={transform:'space',snowpose:'space',layout:'space',slice:'statistics',gray:'gray',filter:'gray',cell:'geometry',subcell:'geometry',structure:'geometry',labels:'labels',compose:'output',machine:'output',calculation:'results',results:'results',ghost:'ghost'};
+  const VIEW_SECTIONS={all:Object.keys(SECTION_GROUPS),slice:['slice','gray','calculation','results'],subcell:['gray','filter','subcell','structure','compose','labels']};
   const RANGES={
     gridX:[1,64,1],gridY:[1,64,1],gridZ:[1,64,1],subI:[1,16,1],subJ:[1,16,1],subK:[1,16,1],
     frameT:[0,.5,.001],shellT:[0,.5,.001],frameGray:[0,1,.005],shellGray:[0,1,.002],
@@ -28,23 +30,26 @@
     squash:[.2,2,.01],depth:[1,30,.1],pitch:[.02,.3,.005],dotUm:[20,120,1],speed:[500,20000,100]
   };
   class Inspector {
-    constructor(model,error,actions={}){this.model=model;this.error=error;this.actions=actions;this.ids=[];this.open=new Set(['gray','labels','ghost']);this.tab='general';this.element=document.getElementById('properties');this.curveUI=null;
-      this.tabbar=document.createElement('div');this.tabbar.className='property-tabs';this.tabbar.setAttribute('role','group');this.tabbar.setAttribute('aria-label','参数分类');
-      for(const [key,label] of TABS){const button=document.createElement('button');button.type='button';button.textContent=label;button.dataset.tab=key;
-        button.onclick=()=>this.selectTab(key);this.tabbar.append(button);}
-      this.content=document.createElement('div');this.content.className='property-content';this.element.append(this.tabbar,this.content);
-      try{const saved=sessionStorage.getItem('snowglass.editor-ux.property-tab');if(TABS.some(([key])=>key===saved))this.tab=saved;}catch(e){/* 会话偏好只作显示记忆，不进工程。 */}
+    constructor(model,error,actions={}){this.model=model;this.error=error;this.actions=actions;this.ids=[];this.view='all';this.group='space';this.element=document.getElementById('properties');this.curveUI=null;
+      this.tabbar=this.makeTabs(VIEWS,'参数视图');this.subtabs=this.makeTabs(GROUPS,'内容分类');this.subtabs.classList.add('property-subtabs');this.identity=document.createElement('div');this.identity.className='property-identity';
+      for(const button of this.tabbar.children)button.onclick=()=>this.selectView(button.dataset.tab);
+      for(const button of this.subtabs.children)button.onclick=()=>this.selectGroup(button.dataset.tab);
+      this.content=document.createElement('div');this.content.className='property-content';this.element.append(this.tabbar,this.subtabs,this.identity,this.content);
+      for(const [key,storage] of [['view','property-view'],['group','property-group']])try{const saved=sessionStorage.getItem('snowglass.editor-ux.'+storage);if((key==='view'?VIEWS:GROUPS).some(([id])=>id===saved))this[key]=saved;}catch(e){/* 会话偏好只作显示记忆，不进工程。 */}
     }
+    makeTabs(entries,label){const bar=document.createElement('div');bar.className='property-tabs';bar.setAttribute('role','group');bar.setAttribute('aria-label',label);
+      for(const [key,text] of entries){const button=document.createElement('button');button.type='button';button.textContent=text;button.dataset.tab=key;bar.append(button);}return bar;}
+    fieldInView(key){return this.view==='all'||(this.view==='slice'?CAPABILITIES[key].effect==='slice':CAPABILITIES[key].effect!=='immediate');}
     applies(key){const spec=CAPABILITIES[key];if(!spec)return false;const types=this.ids.map(id=>this.model.nodes.get(id)?.type);
       if(!types.length)return false;if(types.includes('global'))return true;
       if(spec.scope==='global')return false;if(spec.scope==='label')return types.some(t=>['label','labelGroup'].includes(t));return true;}
     safe(fn){try{fn();}catch(e){this.error(e.message);this.render();}}
-    section(key,title,tab=null){const d=document.createElement('details');d.className='prop-section';d.dataset.tab=tab||TAB_SECTIONS[key]||this.tab;d.hidden=d.dataset.tab!==this.tab;d.open=this.open.has(key);d.ontoggle=()=>{d.open?this.open.add(key):this.open.delete(key);};
+    section(key,title){const d=document.createElement('section');d.className='prop-section';d.dataset.section=key;d.dataset.group=SECTION_GROUPS[key];
       // 写入层级明示：有选中对象时改的是这些对象的覆盖，没选中才是全局默认——防“以为改了全局”。
-      const s=document.createElement('summary');s.textContent=title+(this.ids.length?` · 写入所选 ${this.ids.length} 个对象`:' · 写入全局默认');const body=document.createElement('div');body.className='prop-body';d.append(s,body);this.content.append(d);return body;}
+      const s=document.createElement('div');s.className='prop-section-heading';s.textContent=title+(this.ids.length?` · 写入所选 ${this.ids.length} 个对象`:' · 写入全局默认');const body=document.createElement('div');body.className='prop-body';d.append(s,body);this.content.append(d);return body;}
     note(body,text,warning=false){const p=document.createElement('p');p.className='prop-note'+(warning?' warning':'');p.textContent=text;body.append(p);}
     field(body,key,label,options=null){
-      if(!this.applies(key))return;
+      if(!this.applies(key)||!this.fieldInView(key))return;
       const M=this.model,ids=this.ids,resolved=ids.map(id=>M.resolve(id,key)),mixed=resolved.some(r=>JSON.stringify(r.value)!==JSON.stringify(resolved[0].value)),r=resolved[0];
       const row=document.createElement('div');row.className='prop-row';row.dataset.effect=CAPABILITIES[key].effect;const lab=document.createElement('label');lab.textContent=label;lab.htmlFor='field-'+key;
       let input;
@@ -78,6 +83,7 @@
       row.append(lab,button);if(wrap===input)row.append(input);else row.append(wrap);row.append(source);body.append(row);
     }
     textField(body,key,label,placeholder=''){
+      if(!this.applies(key)||!this.fieldInView(key))return;
       const M=this.model,ids=this.ids,resolved=ids.map(id=>M.resolve(id,key)),r=resolved[0];
       const row=document.createElement('div');row.className='prop-row';
       const lab=document.createElement('label');lab.textContent=label;lab.htmlFor='field-'+key;
@@ -157,19 +163,19 @@
     render(){
       const M=this.model;this.ids=this.ids.filter(id=>M.nodes.has(id));const ids=this.ids;
       document.getElementById('property-title').textContent=ids.length===1?M.nodes.get(ids[0]).name:ids.length?'已选 '+ids.length+' 个对象':'对象属性';
-      document.getElementById('property-kind').textContent=ids.length===1?typeNames[M.nodes.get(ids[0]).type]:'';this.content.textContent='';this.curveUI=null;this.tabbar.hidden=!ids.length;
+      document.getElementById('property-kind').textContent=ids.length===1?typeNames[M.nodes.get(ids[0]).type]:'';this.content.textContent='';this.identity.textContent='';this.curveUI=null;this.tabbar.hidden=!ids.length;
       const summary=document.getElementById('property-summary');summary.textContent=ids.length?((ids.length===1&&ids[0]==='global'?'当前作用域：全局默认。':'当前作用域：'+ids.map(id=>M.nodes.get(id).name).join('、')+'。')+'修改值才覆盖，其余实时继承；分类只改变查看，不改变修改对象。'):'在树或视口选择对象；不自动把输入当作修改全局。';
-      if(!ids.length){this.tabbar.hidden=true;return;}const first=M.nodes.get(ids[0]),global=ids.length===1&&first.type==='global';
-      if(ids.length===1&&['group','ghost','labelGroup'].includes(first.type)){const input=document.createElement('input');input.type='text';input.value=first.name;input.setAttribute('aria-label','对象名称');input.onchange=()=>this.safe(()=>M.rename(first.id,input.value));this.content.append(input);}
+      if(!ids.length){this.syncPresentation();return;}const first=M.nodes.get(ids[0]),global=ids.length===1&&first.type==='global';
+      if(ids.length===1&&['group','ghost','labelGroup'].includes(first.type)){const input=document.createElement('input');input.type='text';input.value=first.name;input.setAttribute('aria-label','对象名称');input.onchange=()=>this.safe(()=>M.rename(first.id,input.value));this.identity.append(input);}
       if(ids.every(id=>!['global','project','reference','annotationRoot'].includes(M.nodes.get(id).type)))this.transform(this.section('transform','变换 · 相对默认位置'));
-      if(UXAnnotationUI.render(this)){this.renderTabs();return;}
+      if(UXAnnotationUI.render(this)){this.syncPresentation();return;}
       if(ids.length===1&&first.type==='ghost'){
         const body=this.section('ghost','毛坯基本特征与参照'),d=first.data;this.note(body,'形状：'+(d.shape==='box'?'长方体':'圆柱')+'；切换形状的换算未拍板，可新建另一形状。');
         const fields=d.shape==='box'?[['宽 mm · 局部X',0,d.dims[0]],['高 mm · 局部Z',1,d.dims[1]],['深 mm · 局部Y',2,d.dims[2]]]:[['半径 mm','radius',d.radius],['高度 mm','height',d.height]];
         fields.push(['向内预留 mm','margin',d.margin]);for(const [name,key,value] of fields){const label=document.createElement('div');label.className='prop-row';const span=document.createElement('span');span.textContent=name;const input=document.createElement('input');input.type='number';input.step='any';input.value=value;input.dataset.ghostKey=key;input.setAttribute('aria-label',name);input.onchange=()=>this.safe(()=>{if(!input.value.trim())throw Error('请输入尺寸');M.ghostField(first.id,key,+input.value);});label.append(span,input);body.append(label);}
-        const button=document.createElement('button');button.textContent=M.primaryGhost===first.id?'当前主参照':'设为主参照';button.disabled=M.primaryGhost===first.id;button.onclick=()=>M.commit(()=>M.primaryGhost=first.id);body.append(button);this.note(body,'毛坯只作参照；改变它不缩模型、不重算权重。圆柱非均匀变换下内偏移为保守近似。',true);this.renderTabs();return;
+        const button=document.createElement('button');button.textContent=M.primaryGhost===first.id?'当前主参照':'设为主参照';button.disabled=M.primaryGhost===first.id;button.onclick=()=>M.commit(()=>M.primaryGhost=first.id);body.append(button);this.note(body,'毛坯只作参照；改变它不缩模型、不重算权重。圆柱非均匀变换下内偏移为保守近似。',true);this.syncPresentation();return;
       }
-      if(ids.some(id=>['project','reference','ghost'].includes(M.nodes.get(id).type))){this.note(this.content,'此选择仅支持适用的几何管理；没有雪花算法属性。');this.renderTabs();return;}
+      if(ids.some(id=>['project','reference','ghost'].includes(M.nodes.get(id).type))){this.note(this.content,'此选择仅支持适用的几何管理；没有雪花算法属性。');this.syncPresentation();return;}
       const slice=this.section('slice','一级切片 · 统计生成');
       this.field(slice,'gridX','数据局部 X 格数上限');this.field(slice,'gridY','数据局部 Y 格数上限');this.field(slice,'gridZ','数据局部 Z 格数上限');
       this.note(slice,'网格改后点击右上一级切片。所有权重参与均值合并；网格XYZ是折叠数据的局部轴，不是世界轴，坐标迁移不改变这些格数。每格具体合并多少以 counts 为准。默认16×16×32沿用原探路配方；每分区最多65536格是当前资源限制。');
@@ -181,8 +187,8 @@
       this.field(gray,'windowMode','输入窗口',[['range','每张量实际跨度'],['reference','原幅度参考标尺']]);this.field(gray,'black','黑端 · 相对输入');this.field(gray,'white','白端 · 相对输入');
       this.note(gray,'已有对应统计立即映射；未生成的来源提示需要切片，不拿full冒充。完整幅度只直接池化，行列强度才计算行列范数，谱／残差来源才运行SVD并成对生成。');
       this.note(gray,'窗口和曲线只改缓存映射，不读原权重；黑色不表示权重缺失。');
-      if(ids.length===1){const container=document.createElement('div');gray.append(container);this.curveUI=new UXCurveUI(container,M,ids[0],text=>this.error(text));}
-      else this.note(gray,'多选先查看共同参数；要统一编辑曲线可打组，避免把临时选区当持久组。');
+      if(ids.length===1&&this.view!=='slice'){const container=document.createElement('div');gray.append(container);this.curveUI=new UXCurveUI(container,M,ids[0],text=>this.error(text));}
+      else this.note(gray,this.view==='slice'?'当前筛选只显示统计来源；灰度窗口和曲线在通用／二级切片视图中编辑。':'多选先查看共同参数；要统一编辑曲线可打组，避免把临时选区当持久组。');
       const support=this.section('filter','独立位置筛选');this.field(support,'filter','启用筛选');this.field(support,'cutoff','曲线前输入门槛');this.note(support,'默认关闭；比较窗口后的输入，不受曲线反转影响，不是无用权重判断。');
       const cell=this.section('cell','cell 三边尺寸 · a/b/c（mm）');
       for(const [key,label] of [['cellA','a · cell 局部 X 边长 mm'],['cellB','b · cell 局部 Y 边长 mm'],['cellC','c · cell 局部 Z 边长 mm']])this.field(cell,key,label);
@@ -210,15 +216,24 @@
       this.note(label,'厚度与灰度可逐级继承。细化时显示带灰度的字形挤出实体，轻化时仍是贴图；二级切片按当时文字几何和灰度生成占用。',true);
       if(global){const machine=this.section('machine','全局机台与后验参照');for(const [key,text] of [['pitch','机台点距 mm'],['dotUm','爆点点径 μm'],['speed','打点速度 / 秒']])this.field(machine,key,text);this.note(machine,'仅作未核实的工艺参照，不能推断可辨灰阶或安全。',true);}
       const calculation=this.section('calculation','后续计算边界');this.note(calculation,'一级切片按所选来源与网格显式执行；一级结果直接服务于灰度映射与二级离散化。缺匹配统计时需重切一级，不拿其他来源冒充。每格合并量n以实际 counts 为准，不是另行拍板的固定值。',true);
-      this.resultsBody=this.section('results','所选真实统计与来源');this.note(this.resultsBody,'正在载入所选对象的已有统计……');this.renderTabs();
+      this.resultsBody=this.section('results','所选真实统计与来源');this.note(this.resultsBody,'正在载入所选对象的已有统计……');this.syncPresentation();
     }
-    renderTabs(){
-      for(const button of this.tabbar.querySelectorAll('button')){const key=button.dataset.tab,visible=this.content.querySelector('[data-tab="'+key+'"]')!==null;
-        button.hidden=!visible;button.setAttribute('aria-pressed',String(key===this.tab));button.setAttribute('aria-label',button.textContent+'参数');}
+    syncPresentation(){
+      const sections=[...this.content.querySelectorAll('.prop-section')];
+      if(!sections.some(d=>VIEW_SECTIONS[this.view].includes(d.dataset.section)&&d.querySelector('.prop-body')?.childElementCount))this.view='all';
+      this.tabbar.hidden=!this.ids.length;this.subtabs.hidden=!this.ids.length;
+      const groups=new Set(sections.filter(d=>VIEW_SECTIONS[this.view].includes(d.dataset.section)&&d.querySelector('.prop-body')?.childElementCount).map(d=>d.dataset.group));
+      if(!groups.has(this.group))this.group=groups.values().next().value||null;
+      for(const d of sections)d.hidden=!VIEW_SECTIONS[this.view].includes(d.dataset.section)||d.dataset.group!==this.group;
+      this.identity.hidden=this.view!=='all'||!this.identity.childElementCount;
+      for(const [bar,current] of [[this.tabbar,this.view],[this.subtabs,this.group]])for(const button of bar.children){const key=button.dataset.tab;
+        button.hidden=bar===this.tabbar?!sections.some(d=>VIEW_SECTIONS[key].includes(d.dataset.section)&&d.querySelector('.prop-body')?.childElementCount):!groups.has(key);
+        button.setAttribute('aria-pressed',String(key===current));}
     }
-    selectTab(key){if(!TABS.some(([id])=>id===key))return;this.tab=key;try{sessionStorage.setItem('snowglass.editor-ux.property-tab',key);}catch(e){}this.render();}
+    selectView(key){if(!VIEWS.some(([id])=>id===key))return;this.view=key;try{sessionStorage.setItem('snowglass.editor-ux.property-view',key);}catch(e){}this.render();}
+    selectGroup(key){this.group=key;try{sessionStorage.setItem('snowglass.editor-ux.property-group',key);}catch(e){}this.syncPresentation();}
     selection(ids){const types=ids.map(id=>this.model.nodes.get(id)?.type);
-      if(this.tab!=='general'&&types.every(t=>['label','labelGroup','annotationRoot','ghost'].includes(t)))this.tab='general';
+      if(this.view==='slice'&&types.every(t=>['label','labelGroup','annotationRoot','ghost'].includes(t)))this.view='all';
       this.ids=ids;this.render();}
     updateTransform(){
       const single=this.ids.length===1?this.model.nodes.get(this.ids[0]):null;

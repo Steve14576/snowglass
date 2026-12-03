@@ -143,8 +143,12 @@ h2{font-size:11px;font-weight:550;letter-spacing:-.01em;margin:0}
 .property-tabs button[aria-pressed="true"]{color:hsl(var(--ink));border-color:hsl(var(--border));background:hsl(var(--hover))}
 .property-tabs button:focus-visible{outline:2px solid hsl(var(--accent));outline-offset:1px}
 .prop-impact{font-size:8px;color:hsl(var(--muted));overflow-wrap:anywhere}
-.prop-section{padding:0;border:0;border-bottom:1px solid hsl(var(--border));border-radius:0;margin:0;background:transparent}
-.prop-section>summary{padding:4px 1px;color:hsl(var(--ink));font-size:10px;letter-spacing:-.01em}
+.prop-section{padding:0;border:0;border-radius:0;margin:0;background:transparent}
+.prop-section-heading{padding:6px 1px 3px;color:hsl(var(--ink));font-size:10px;letter-spacing:-.01em;font-weight:600}
+.property-subtabs{position:static;border-bottom:0;padding-top:0}
+.property-subtabs button{font-size:9px;padding:3px 6px;min-height:26px}
+.property-identity{padding:3px 0}
+.property-identity input{width:100%;min-width:0;padding:3px 4px}
 .prop-body{padding:0 0 8px}
 .prop-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;align-items:center;margin:5px 0}
 .prop-row>label,.prop-row>span{grid-column:1;font-size:10px;letter-spacing:-.01em}

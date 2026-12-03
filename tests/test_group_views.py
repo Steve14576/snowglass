@@ -255,7 +255,7 @@ class FrontendTests(unittest.TestCase):
             page.goto("http://snowglass.test:8128/", wait_until="domcontentloaded")
             page.wait_for_function("window.uxEditor && uxEditor.slicing.online")
             page.evaluate("""async () => {
-              const u=uxEditor,m=u.model;u.inspector.open.add('transform');
+              const u=uxEditor,m=u.model;
               m.setLocalTRS('embed',{t:[2,1,-1],r:[.1,.2,0],s:[1.2,.9,1]});
               u.select(['embed','lm_head']);await u.group();window.testGroup=u.selected[0];
             }""")
@@ -296,7 +296,7 @@ class FrontendTests(unittest.TestCase):
               if(u.tree.sections.size!==0)throw Error('空折叠状态被默认值覆盖');
             }""")
             page.evaluate("""() => {
-              const u=uxEditor;u.select(['embed','lm_head']);u.inspector.open.add('transform');u.inspector.render();
+              const u=uxEditor;u.select(['embed','lm_head']);u.inspector.render();
             }""")
             page.locator("#selection-transform-center").select_option("individual")
             self.assertEqual(page.evaluate("uxEditor.scene.selectionCenter"), "individual")
@@ -357,25 +357,28 @@ class FrontendTests(unittest.TestCase):
     def test_property_tabs_scope_and_preserve_object_state(self):
         self.js("""() => {
           const H=testHelpers,{m,group}=H.fixture(),ins=new UXInspector(m,text=>{throw Error(text);});
-          const visible=()=>[...ins.content.querySelectorAll('.prop-section')].filter(d=>!d.hidden).map(d=>d.dataset.tab);
-          ins.selection(['global']);H.assert(visible().includes('general')&&!visible().includes('slice'),'通用面板混入一级编辑字段');
-          ins.selectTab('slice');H.assert(visible().every(tab=>tab==='slice')&&ins.content.querySelector('#field-gridZ'),'一级分类缺字段或串分类');
+          const visible=()=>[...ins.content.querySelectorAll('.prop-section')].filter(d=>!d.hidden).map(d=>d.dataset.section);
+          ins.selection(['global']);H.assert(visible().some(key=>ins.content.querySelector('[data-section="'+key+'"]').dataset.group==='space')&&ins.content.querySelector('#field-gridZ')&&ins.content.querySelector('#field-subI'),'通用不是全部适用属性');
+          ins.selectView('slice');H.assert(visible().every(key=>['slice','gray','calculation','results'].includes(key))&&ins.content.querySelector('#field-gridZ'),'一级 Critical 缺字段或串分类');
+          H.assert(ins.content.querySelector('#field-channel')&&!ins.content.querySelector('#field-windowMode'),'一级把统计来源与灰度混绑');
           ins.selection([group]);const input=ins.content.querySelector('#field-gridZ');input.value='30';input.dispatchEvent(new Event('change'));
           H.assert(m.resolve(group,'gridZ').value===30&&m.resolve(group,'gridZ').own,'分组一级覆盖未写入原对象');ins.render();
           ins.content.querySelector('label[for="field-gridZ"]').parentElement.querySelector('button').click();
           H.assert(!m.resolve(group,'gridZ').own,'恢复继承写回了错误对象');
-          ins.selectTab('general');H.assert(ins.ids.length===1&&ins.ids[0]===group,'切换选项卡改变了对象');
+          ins.selectView('subcell');ins.selectGroup('gray');H.assert(ins.content.querySelector('#field-channel')&&ins.content.querySelector('#field-windowMode'),'二级没有同一灰度来源或映射字段');
+          ins.selectGroup('geometry');H.assert(ins.content.querySelector('#field-subI')&&ins.content.querySelector('#field-gridZ').closest('.prop-section').hidden,'二级实体字段筛选或上游归类错误');
+          ins.selectView('all');H.assert(ins.ids.length===1&&ins.ids[0]===group,'切换选项卡改变了对象');
           const labelGroup=m.createLabels(m.planLabels('embed')),label=m.children(labelGroup)[0].id;
-          ins.selection([label]);H.assert(ins.tab==='general'&&visible().every(tab=>tab==='general'),'文字仍显示无权重的编辑区');
-          H.assert(ins.content.querySelector('#field-labelDepth')&&!ins.content.querySelector('#field-gridX'),'标签专属属性缺失或混入一级网格');
-          ins.selection([labelGroup]);H.assert(ins.content.querySelector('#label-transform-center'),'标签组双中心控件丢失');
+          ins.selection([label]);H.assert(ins.view==='all'&&!ins.content.querySelector('#field-gridX'),'文字仍显示权重参数');
+          ins.selectGroup('labels');H.assert(ins.content.querySelector('#field-labelDepth'),'标签专属属性缺失');
+          ins.selection([labelGroup]);ins.selectGroup('space');H.assert(ins.content.querySelector('#label-transform-center'),'标签组双中心控件丢失');
           ins.content.querySelector('#label-transform-center').value='individual';ins.content.querySelector('#label-transform-center').dispatchEvent(new Event('change'));
           H.assert(m.nodes.get(labelGroup).data.transformCenter==='individual','标签组双中心写回断裂');
         }""")
 
     def test_cell_property_labels_and_density_capacity(self):
         self.js("""() => {
-          const H=testHelpers,m=H.fresh(),ins=new UXInspector(m,text=>{throw Error(text);});ins.ids=['embed'];ins.selectTab('subcell');ins.render();
+          const H=testHelpers,m=H.fresh(),ins=new UXInspector(m,text=>{throw Error(text);});ins.ids=['embed'];ins.selectView('all');ins.selectGroup('geometry');ins.render();
           ['cellA','cellB','cellC','subI','subJ','subK'].forEach(key=>H.assert(document.getElementById('field-'+key),'新参数控件缺失'+key));
           ['snowSize','subA','subB','subC'].forEach(key=>H.assert(!document.getElementById('field-'+key),'仍显示歧义旧控件'+key));
           H.assert(ins.element.textContent.includes('64 个 subcell 位置 · 65 个密度档位'),'密度容量少算全空');
