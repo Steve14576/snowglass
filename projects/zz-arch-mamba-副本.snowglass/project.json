@@ -2,7 +2,7 @@
  "kind": "snowglass.project.v1",
  "name": "zz-arch-mamba-副本",
  "created_at": "2026-12-02T06:01:27",
- "modified_at": "2026-12-02T06:01:27",
+ "modified_at": "2026-12-03T02:39:40",
  "models": [
   {
    "id": "m1",
@@ -3579,8 +3579,8 @@
     }
    }
   ],
-  "project_dir": "E:\\E_Vault\\CC_Formed_Projs2\\snowglass\\projects\\zz-arch-mamba.snowglass",
-  "captured_at_ms": 1796162487454,
+  "project_dir": "E:\\E_Vault\\CC_Formed_Projs2\\snowglass\\projects\\zz-arch-mamba-副本.snowglass",
+  "captured_at_ms": 1796236780880,
   "slice": {
    "tasks": [
     "slice-20261202-054642-737960",
@@ -3588,7 +3588,7 @@
     "slice-20261202-055959-833616"
    ],
    "active": null,
-   "production": "task-20261202-055552-0698fff0",
+   "production": null,
    "l2Signatures": {
     "embed": "[\"abd9c7b83d2d02b4bc49ac859d2b502b4a63ba00c2ee894ea8ea5303c94935f3\",\"embed\",[4,4,4],{\"channel\":\"full\",\"sourceConvention\":\"gguf\",\"extraDiagnostics\":false,\"windowMode\":\"range\",\"black\":0,\"white\":1,\"curve\":{\"nodes\":[{\"x\":0,\"y\":0,\"out\":[0.1666666567325592,0.1666666567325592]},{\"x\":0.17311572700296737,\"y\":0.8083203125,\"in\":[0.0064490702704082525,0.6416536557674413],\"out\":[0.33978240360374123,0.9614285714285711]},{\"x\":1,\"y\":1,\"in\":[0.833333323399226,0.833333323399226]}]},\"filter\":false,\"cutoff\":0.25},{\"frameT\":0.04,\"shellT\":0.02,\"frameGray\":0,\"shellGray\":0,\"labels\":[]},[[\"text\",\"token_embd.weight\",true,\"a73c2793a6d99c9c7e1c92ee3814b6678e0e1e63259e9bb39fdb8b8c5d78ab8b\",\"a73c2793a6d99c9c7e1c92ee3814b6678e0e1e63259e9bb39fdb8b8c5d78ab8b\",null]]]",
     "L00.norm1": "[\"abd9c7b83d2d02b4bc49ac859d2b502b4a63ba00c2ee894ea8ea5303c94935f3\",\"L00.norm1\",[4,4,4],{\"channel\":\"full\",\"sourceConvention\":\"gguf\",\"extraDiagnostics\":false,\"windowMode\":\"range\",\"black\":0,\"white\":1,\"curve\":{\"nodes\":[{\"x\":0,\"y\":0},{\"x\":1,\"y\":1}]},\"filter\":false,\"cutoff\":0.25},{\"frameT\":0.04,\"shellT\":0.02,\"frameGray\":0,\"shellGray\":0,\"labels\":[]},[[\"text\",\"blk.0.attn_norm.weight\",true,\"3b19108a1632d79a2799c3ee1df43a1377521c8486ade9cd08fd29781e795f6e\",\"3b19108a1632d79a2799c3ee1df43a1377521c8486ade9cd08fd29781e795f6e\",null]]]",
@@ -3687,7 +3687,7 @@
     "L23.mixer.in": "[\"abd9c7b83d2d02b4bc49ac859d2b502b4a63ba00c2ee894ea8ea5303c94935f3\",\"L23.mixer.in\",[4,4,4],{\"channel\":\"full\",\"sourceConvention\":\"gguf\",\"extraDiagnostics\":false,\"windowMode\":\"range\",\"black\":0,\"white\":1,\"curve\":{\"nodes\":[{\"x\":0,\"y\":0},{\"x\":1,\"y\":1}]},\"filter\":false,\"cutoff\":0.25},{\"frameT\":0.04,\"shellT\":0.02,\"frameGray\":0,\"shellGray\":0,\"labels\":[]},[[\"text\",\"blk.23.ssm_in.weight\",true,\"402131ee11fea919a2a6aec5415312d983fe28281c0d2fa6b9e82d8becad94b2\",\"402131ee11fea919a2a6aec5415312d983fe28281c0d2fa6b9e82d8becad94b2\",null]]]",
     "L23.mixer.ssm": "[\"abd9c7b83d2d02b4bc49ac859d2b502b4a63ba00c2ee894ea8ea5303c94935f3\",\"L23.mixer.ssm\",[4,4,4],{\"channel\":\"full\",\"sourceConvention\":\"gguf\",\"extraDiagnostics\":false,\"windowMode\":\"range\",\"black\":0,\"white\":1,\"curve\":{\"nodes\":[{\"x\":0,\"y\":0},{\"x\":1,\"y\":1}]},\"filter\":false,\"cutoff\":0.25},{\"frameT\":0.04,\"shellT\":0.02,\"frameGray\":0,\"shellGray\":0,\"labels\":[]},[[\"text\",\"blk.23.ssm_conv1d.bias\",true,\"aaccc50ecfc71bbee4605b440c04220039df3ce98ced46aa2e6f977fce759226\",\"aaccc50ecfc71bbee4605b440c04220039df3ce98ced46aa2e6f977fce759226\",null],[\"text\",\"blk.23.ssm_conv1d.weight\",true,\"8001a105122c3e30742106f9f2bfca4eb4092355a63459f725a230662ac4e1e8\",\"8001a105122c3e30742106f9f2bfca4eb4092355a63459f725a230662ac4e1e8\",null],[\"text\",\"blk.23.ssm_x.weight\",true,\"ad32a32f59e2ea0848fdad92292ab0bfaae0b33c08bef6b0f55d2c941beb334c\",\"ad32a32f59e2ea0848fdad92292ab0bfaae0b33c08bef6b0f55d2c941beb334c\",null],[\"text\",\"blk.23.ssm_dt.bias\",true,\"97efdeb469ef5b5c4cfcce5e1f8d725ab1b55e1f143bfea31e0fe944e2a73d75\",\"97efdeb469ef5b5c4cfcce5e1f8d725ab1b55e1f143bfea31e0fe944e2a73d75\",null],[\"text\",\"blk.23.ssm_dt.weight\",true,\"c29dfbc2146a7016e594271d81abf14ef3d0fdfd6a11ec3112aae303a737b5a4\",\"c29dfbc2146a7016e594271d81abf14ef3d0fdfd6a11ec3112aae303a737b5a4\",null],[\"text\",\"blk.23.ssm_a\",true,\"7c6a6e2c8a30ad119f86391c8a01533f2590a210239eb0840ec3b09db1503198\",\"7c6a6e2c8a30ad119f86391c8a01533f2590a210239eb0840ec3b09db1503198\",null],[\"text\",\"blk.23.ssm_d\",true,\"14db192f324cab27244b3eb983f479636cddbe9e253e1506e661b1c08aa1b9ea\",\"14db192f324cab27244b3eb983f479636cddbe9e253e1506e661b1c08aa1b9ea\",null]]]",
     "L23.mixer.out": "[\"abd9c7b83d2d02b4bc49ac859d2b502b4a63ba00c2ee894ea8ea5303c94935f3\",\"L23.mixer.out\",[4,4,4],{\"channel\":\"full\",\"sourceConvention\":\"gguf\",\"extraDiagnostics\":false,\"windowMode\":\"range\",\"black\":0,\"white\":1,\"curve\":{\"nodes\":[{\"x\":0,\"y\":0},{\"x\":1,\"y\":1}]},\"filter\":false,\"cutoff\":0.25},{\"frameT\":0.04,\"shellT\":0.02,\"frameGray\":0,\"shellGray\":0,\"labels\":[]},[[\"text\",\"blk.23.ssm_out.weight\",true,\"20add4503355f01a72fa099a4084ed5ae2dc8d2f6887c57b835913ea7c4df716\",\"20add4503355f01a72fa099a4084ed5ae2dc8d2f6887c57b835913ea7c4df716\",null]]]",
-    "final_norm": "[\"abd9c7b83d2d02b4bc49ac859d2b502b4a63ba00c2ee894ea8ea5303c94935f3\",\"final_norm\",[4,4,4],{\"channel\":\"full\",\"sourceConvention\":\"gguf\",\"extraDiagnostics\":false,\"windowMode\":\"range\",\"black\":0,\"white\":1,\"curve\":{\"nodes\":[{\"x\":0,\"y\":0,\"out\":[0.1666666567325592,0.1666666567325592]},{\"x\":0.27246290801186945,\"y\":0.7887834821428571,\"in\":[0.10579625127931014,0.6221168254102976],\"out\":[0.43912958461264373,0.955450158743631]},{\"x\":1,\"y\":1,\"in\":[0.833333323399226,0.833333323399226]}]},\"filter\":false,\"cutoff\":0.25},{\"frameT\":0.04,\"shellT\":0.02,\"frameGray\":0,\"shellGray\":0,\"labels\":[]},[[\"text\",\"output_norm.weight\",true,\"032391d89eef8bfa92c0a7897d9304308af2eb24669a7cee139610460996f043\",\"032391d89eef8bfa92c0a7897d9304308af2eb24669a7cee139610460996f043\",null]]]"
+    "final_norm": "[\"abd9c7b83d2d02b4bc49ac859d2b502b4a63ba00c2ee894ea8ea5303c94935f3\",\"final_norm\",[4,4,4],{\"channel\":\"full\",\"sourceConvention\":\"gguf\",\"extraDiagnostics\":false,\"windowMode\":\"range\",\"black\":0,\"white\":1,\"curve\":{\"nodes\":[{\"x\":0,\"y\":0,\"out\":[0.1666666567325592,0.1666666567325592]},{\"x\":0.27246290801186945,\"y\":0.7887834821428571,\"in\":[0.10579625127931014,0.6221168254102976],\"out\":[0.43912958461264373,0.955450158743631]},{\"x\":1,\"y\":1,\"in\":[0.833333323399226,0.833333323399226]}]},\"filter\":false,\"cutoff\":0.25},{\"frameT\":0.04,\"shellT\":0.02,\"frameGray\":0,\"shellGray\":0,\"labels\":[]},[[\"text\",\"output_norm.weight\",true,\"f1e8205ef7cf930986ce21a53626f3a2d39e9c7cf73cd5c91a91cee61ab4e298\",\"f1e8205ef7cf930986ce21a53626f3a2d39e9c7cf73cd5c91a91cee61ab4e298\",null]]]"
    }
   },
   "view": {
@@ -3700,14 +3700,14 @@
    "outline": false,
    "exposure": 1,
    "camera": [
-    -0.7168170773458604,
-    -15.760928011290858,
-    7.774706301547569
+    -8.563809996218392,
+    -7.358727119179383,
+    1.584845299872404
    ],
    "target": [
-    -2.2412218292456743,
-    9.760487058124035,
-    0.9314911341767315
+    -6.49749784070899,
+    -2.6535268457927517,
+    -1.3437756268780128
    ],
    "open": [
     "project",
@@ -3802,6 +3802,46 @@
     "reused": 96,
     "failures": [],
     "cache": "blocks/l2"
+   }
+  },
+  {
+   "id": "task-20261202-162337-589dcea3",
+   "created_at": "2026-12-02T16:23:37.682063",
+   "format": null,
+   "scope": "work",
+   "result": {
+    "sources": 98,
+    "reused": 97,
+    "failures": [],
+    "cache": "blocks/l2"
+   }
+  }
+ ],
+ "exports": [
+  {
+   "id": "task-20261202-162344-88ac1c7b",
+   "created_at": "2026-12-02T16:23:44.290678",
+   "format": "obj",
+   "scope": "work",
+   "result": {
+    "directory": "export/task-20261202-162344-88ac1c7b",
+    "download_url": "/p/export/task-20261202-162344-88ac1c7b/delivery.zip",
+    "file_url": "/p/export/task-20261202-162344-88ac1c7b/snowglass_20261202-162344-88ac1c7b.obj",
+    "solids": 20277891,
+    "bytes": 17528975258
+   }
+  },
+  {
+   "id": "task-20261202-165012-151f986a",
+   "created_at": "2026-12-02T16:50:12.999882",
+   "format": "3mf",
+   "scope": "work",
+   "result": {
+    "directory": "export/task-20261202-165012-151f986a",
+    "download_url": "/p/export/task-20261202-165012-151f986a/delivery.zip",
+    "file_url": "/p/export/task-20261202-165012-151f986a/snowglass_20261202-165012-151f986a.3mf",
+    "solids": 1012196,
+    "bytes": 65507068
    }
   }
  ]

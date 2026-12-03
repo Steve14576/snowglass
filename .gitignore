@@ -1,5 +1,8 @@
 data/
 
+# 导出产物不进版本库：export/<任务号>/ 全部可再生（几何文件可达数 GB～数十 GB，manifest/layout 重导即有）
+projects/*/export/
+
 # Python 缓存
 __pycache__/
 *.pyc
