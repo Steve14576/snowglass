@@ -1,7 +1,6 @@
 /* 标注专用属性和生成入口。浏览配方不创建对象，确认后才提交一次生成。 */
 (() => {
   'use strict';
-  function note(ins,body){ins.note(body,'固定朝向文字平面；可保存位置和样式，尚未生成厂家可加工字形。相机转动不转字。',true);}
   function render(ins){
     const M=ins.model,ids=ins.ids;if(!ids.some(id=>UXAnnotationState.is(M.nodes.get(id))))return false;
     if(!ids.every(id=>UXAnnotationState.is(M.nodes.get(id)))){ins.note(ins.element,'模型与标注混合选择时仅显示变换读数；请分开编辑样式。');return true;}
@@ -28,8 +27,6 @@
     if(f)ins.note(body,f.lostSource?'源块已删除：'+f.lostSource+'；保留最后位置，跟随已解除。':'跟随源块：'+f.sourceId+'；跟随平移／旋转，不继承源缩放。');
     if(single?.data?.recipe){const r=single.data.recipe;ins.note(body,r.sourceId+' · '+UXAnnotationMath.MODES[r.axis][r.mode].name+' · 初始放置'+r.side+' · 初始朝向'+r.face+'；包含'+M.leaves([single.id]).length+'个标签。');}
     ins.note(body,'启用就显示并进入输出；停用后不进入切片内容，但对象留在工程里。未覆盖成员跟随组的启用状态，已锁定成员保留自己的值。镜头外或背面不等于停用。');
-    ins.note(body,'细化时显示带灰度的字形挤出实体，轻化时仍是固定朝向贴图；两者同源，只随显示精度切换。加工点化未做。',true);
-    ins.note(body,'组只继承样式，不继承文字内容；用变换数字或gumball调位置／朝向。');note(ins,body);
     const save=document.createElement('button');save.textContent='保存标注定义';save.onclick=()=>ins.actions.saveAnnotations?.(ids.slice());body.append(save);
     return true;
   }

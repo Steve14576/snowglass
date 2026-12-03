@@ -72,11 +72,11 @@ class FrontendTests(unittest.TestCase):
     def test_tree_views_preserve_identity_and_source_location(self):
         self.js("""() => {
           const H=testHelpers,{m,ids,group}=H.fixture(),data={groups:new Map()},before=JSON.stringify(m.snapshot());
-          const tree=new UXTree(m,data,()=>{},()=>{});tree.open=new Set(m.nodes.keys());tree.groupOpen=new Set(m.nodes.keys());tree.render();
+          const tree=new UXTree(m,data,()=>{},()=>{});tree.open=new Set(m.nodes.keys());tree.groupOpen=new Set(m.nodes.keys());tree.sections=new Set(['ownership','labels','groups']);tree.render();
           const row=(view,id)=>tree.element.querySelector('[data-view="'+view+'"][data-id="'+id+'"]');
           H.assert(document.querySelectorAll('[role="tree"]').length===1&&!document.getElementById('group-tree'),'仍有两个独立树窗口');
           const sections=[...tree.element.querySelectorAll('[data-section]')];
-          H.assert(sections.map(r=>r.querySelector('.tree-name').textContent).join('|')==='组树|文本标签树|归属树','缺少三个并列子树');
+          H.assert(sections.map(r=>r.querySelector('.tree-name').textContent).join('|')==='默认对象树|文本标签树|组树','三个并列子树的名称或顺序错误');
           sections.forEach(r=>H.assert(tree.entries.get(r.dataset.key).parent==='main:project'&&r.getAttribute('aria-level')==='2','子树不属于同一工程根'));
           H.assert(row('groups',group)&&!row('ownership',group),'组混入归属树');
           ids.forEach(id=>H.assert(row('ownership',id)&&row('groups',id),'成员没有在并列子树显示同一身份'));
@@ -92,7 +92,7 @@ class FrontendTests(unittest.TestCase):
           const H=testHelpers,{m,ids,group}=H.fixture(),data={groups:new Map()};let chosen=[];
           const select=(items,mode,origin)=>{if(mode==='range')chosen=origin.rangeTo(items[0]);
             else{chosen=mode==='toggle'?chosen.filter(id=>!items.includes(id)).concat(items.filter(id=>!chosen.includes(id))):items;origin.setAnchor(items.at(-1));}origin.selection(chosen);};
-          const tree=new UXTree(m,data,select,()=>{});tree.open=new Set(m.nodes.keys());tree.groupOpen=new Set(m.nodes.keys());tree.render();
+          const tree=new UXTree(m,data,select,()=>{});tree.open=new Set(m.nodes.keys());tree.groupOpen=new Set(m.nodes.keys());tree.sections=new Set(['ownership','groups']);tree.render();
           const row=(view,id)=>tree.element.querySelector('[data-view="'+view+'"][data-id="'+id+'"]');
           row('groups',ids[0]).click();H.assert(row('ownership',ids[0]).classList.contains('selected'),'同一对象选择未联动');
           const last=m.children(group).at(-1).id;
@@ -115,7 +115,7 @@ class FrontendTests(unittest.TestCase):
         self.js("""() => {
           const H=testHelpers,{m,ids,group}=H.fixture(),data={groups:new Map()},other=m.group(['L00.up']);
           const outer=m.group([group,other]),tree=new UXTree(m,data,()=>{},()=>{});
-          tree.groupOpen=new Set(m.nodes.keys());tree.render();
+          tree.groupOpen=new Set(m.nodes.keys());tree.sections=new Set(['ownership','groups']);tree.render();
           H.assert(tree.entryChildren.get('groups:$groups').length===1&&tree.entries.get('groups:'+outer).parent==='groups:$groups','嵌套组被重复列为根');
           m.rename(group,'重命名测试组');tree.render();
           H.assert(tree.element.querySelector('[data-id="'+group+'"] .tree-name').textContent==='重命名测试组','重命名没有刷新');
@@ -141,7 +141,7 @@ class FrontendTests(unittest.TestCase):
     def test_shared_search_and_independent_section_collapse(self):
         self.js("""() => {
           const H=testHelpers,{m,ids,group}=H.fixture(),tree=new UXTree(m,{groups:new Map()},()=>{},()=>{});
-          tree.open=new Set(m.nodes.keys());tree.groupOpen.add(group);tree.render();
+          tree.open=new Set(m.nodes.keys());tree.groupOpen.add(group);tree.sections=new Set(['ownership','groups']);tree.render();
           const before=JSON.stringify(m.snapshot());tree.toggle('groups:$groups');
           H.assert(!tree.element.querySelector('[data-view="groups"][data-id="'+ids[0]+'"]'),'组子树没有折叠');
           H.assert(tree.element.querySelector('[data-view="ownership"][data-id="'+ids[0]+'"]'),'折叠组子树影响归属子树');
@@ -162,7 +162,7 @@ class FrontendTests(unittest.TestCase):
         self.js("""() => {
           const H=testHelpers,{m,ids,group}=H.fixture();let moved=null;
           const tree=new UXTree(m,{groups:new Map()},()=>{},(items,parent)=>moved={items,parent});
-          tree.open=new Set(m.nodes.keys());tree.groupOpen.add(group);tree.render();tree.selected=[ids[0]];
+          tree.open=new Set(m.nodes.keys());tree.groupOpen.add(group);tree.sections=new Set(['ownership','groups']);tree.render();tree.selected=[ids[0]];
           const source=tree.element.querySelector('[data-view="ownership"][data-id="'+ids[0]+'"]'),
             target=tree.element.querySelector('[data-view="groups"][data-id="'+group+'"]'),transfer=new DataTransfer();
           source.dispatchEvent(new DragEvent('dragstart',{dataTransfer:transfer,bubbles:true}));
@@ -289,9 +289,9 @@ class FrontendTests(unittest.TestCase):
               const u=uxEditor;
               for(const {id,position} of numericCentres){const current=new THREE.Vector3().setFromMatrixPosition(u.model.world(id)).toArray();if(current.some((v,i)=>Math.abs(v-position[i])>1e-7))throw Error('属性面板数字旋转改变各自中心');}
               const saved=u.getProject();u.tree.groupOpen.clear();u.tree.sections.clear();await u.loadProject(saved);
-              if(!u.tree.groupOpen.has(testGroup)||!u.tree.sections.has('groups'))throw Error('文件树展开状态没有恢复');
+              if(!u.tree.groupOpen.has(testGroup)||!u.tree.sections.has('groups'))throw Error('用户明确保存的组树展开状态没有恢复');
               const legacy={...saved,view:{...saved.view}};delete legacy.view.treeSections;await u.loadProject(legacy);
-              if(!u.tree.groupOpen.has(testGroup)||u.tree.sections.size!==3)throw Error('旧双树快照恢复丢状态');
+              if(!u.tree.groupOpen.has(testGroup)||u.tree.sections.size!==0)throw Error('没有段展开记录的旧快照未按新默认收起');
               u.tree.sections.clear();const folded=u.getProject();await u.loadProject(folded);
               if(u.tree.sections.size!==0)throw Error('空折叠状态被默认值覆盖');
             }""")
@@ -354,9 +354,28 @@ class FrontendTests(unittest.TestCase):
           H.close(offsets[3].map((v,i)=>v-offsets[0][i]),[.005,0,0],'i方向间距不是a/i');
         }""")
 
+    def test_property_tabs_scope_and_preserve_object_state(self):
+        self.js("""() => {
+          const H=testHelpers,{m,group}=H.fixture(),ins=new UXInspector(m,text=>{throw Error(text);});
+          const visible=()=>[...ins.content.querySelectorAll('.prop-section')].filter(d=>!d.hidden).map(d=>d.dataset.tab);
+          ins.selection(['global']);H.assert(visible().includes('general')&&!visible().includes('slice'),'通用面板混入一级编辑字段');
+          ins.selectTab('slice');H.assert(visible().every(tab=>tab==='slice')&&ins.content.querySelector('#field-gridZ'),'一级分类缺字段或串分类');
+          ins.selection([group]);const input=ins.content.querySelector('#field-gridZ');input.value='30';input.dispatchEvent(new Event('change'));
+          H.assert(m.resolve(group,'gridZ').value===30&&m.resolve(group,'gridZ').own,'分组一级覆盖未写入原对象');ins.render();
+          ins.content.querySelector('label[for="field-gridZ"]').parentElement.querySelector('button').click();
+          H.assert(!m.resolve(group,'gridZ').own,'恢复继承写回了错误对象');
+          ins.selectTab('general');H.assert(ins.ids.length===1&&ins.ids[0]===group,'切换选项卡改变了对象');
+          const labelGroup=m.createLabels(m.planLabels('embed')),label=m.children(labelGroup)[0].id;
+          ins.selection([label]);H.assert(ins.tab==='general'&&visible().every(tab=>tab==='general'),'文字仍显示无权重的编辑区');
+          H.assert(ins.content.querySelector('#field-labelDepth')&&!ins.content.querySelector('#field-gridX'),'标签专属属性缺失或混入一级网格');
+          ins.selection([labelGroup]);H.assert(ins.content.querySelector('#label-transform-center'),'标签组双中心控件丢失');
+          ins.content.querySelector('#label-transform-center').value='individual';ins.content.querySelector('#label-transform-center').dispatchEvent(new Event('change'));
+          H.assert(m.nodes.get(labelGroup).data.transformCenter==='individual','标签组双中心写回断裂');
+        }""")
+
     def test_cell_property_labels_and_density_capacity(self):
         self.js("""() => {
-          const H=testHelpers,m=H.fresh(),ins=new UXInspector(m,text=>{throw Error(text);});ins.ids=['embed'];ins.render();
+          const H=testHelpers,m=H.fresh(),ins=new UXInspector(m,text=>{throw Error(text);});ins.ids=['embed'];ins.selectTab('subcell');ins.render();
           ['cellA','cellB','cellC','subI','subJ','subK'].forEach(key=>H.assert(document.getElementById('field-'+key),'新参数控件缺失'+key));
           ['snowSize','subA','subB','subC'].forEach(key=>H.assert(!document.getElementById('field-'+key),'仍显示歧义旧控件'+key));
           H.assert(ins.element.textContent.includes('64 个 subcell 位置 · 65 个密度档位'),'密度容量少算全空');

@@ -42,7 +42,8 @@
           this.boxStart=null;document.getElementById('marquee').hidden=true;this.orbit.enabled=true;this.onSelect(ids,'replace');return;}
         if(this.down&&Math.hypot(e.clientX-this.down.x,e.clientY-this.down.y)<4&&!this.gumball.axis&&!this.gumball.dragging){
           const id=this.pick(e);
-          if(!id){this.onSelect([],'replace');}else this.onSelect([id],this.down.ctrl?'toggle':this.down.shift?'toggle':'replace');
+          if(!id){this.onSelect(['global'],'replace');}// 点空白不清选，指回全局：选中态永远有落点，属性面板始终可用
+          else this.onSelect([id],this.down.ctrl?'toggle':this.down.shift?'toggle':'replace');
         }this.down=null;
       });
       canvas.addEventListener('pointerleave',()=>this.onHover(null));new ResizeObserver(()=>this.resize()).observe(element);this.fit();this.resize();

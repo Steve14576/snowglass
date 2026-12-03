@@ -59,7 +59,8 @@ def main():
                 const sb=document.getElementById('sidebar').getBoundingClientRect(),v=document.getElementById('view').getBoundingClientRect(),t=document.querySelector('.tree-panel').getBoundingClientRect(),p=document.querySelector('.property-panel').getBoundingClientRect();
                 if(sb.right>v.left+1||t.y>=p.y)throw Error('侧栏不在左侧或属性不在下方 '+JSON.stringify({sb:[sb.x,sb.y,sb.width,sb.height],v:[v.x,v.y,v.width,v.height],t:[t.x,t.y,t.width,t.height],p:[p.x,p.y,p.width,p.height]}));
                 if(!document.getElementById('sidebar-resizer'))throw Error('缺少宽度拖拽条');
-                if(document.querySelectorAll('.tree-row').length!==1)throw Error('对象树不应默认展开');
+                const sections=[...document.querySelectorAll('#tree [data-section]')];
+                if(!document.querySelector('#tree [data-key="main:project"]')||sections.map(r=>r.dataset.section).join('|')!=='ownership|labels|groups'||sections.some(r=>r.getAttribute('aria-expanded')!=='false'))throw Error('对象树三段应默认收起，且顺序为默认对象树、文本标签树、组树');
                 const idn=document.getElementById('identity');
                 if(idn.hidden||!idn.textContent.includes('L16.down'))throw Error('选中后没有身份卡');
                 if(idn.getBoundingClientRect().right<innerWidth*0.6)throw Error('身份卡不在编辑区右侧');
