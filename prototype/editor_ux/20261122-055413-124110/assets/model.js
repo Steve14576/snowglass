@@ -41,7 +41,7 @@
     if(key==='widthMode'&&!['equal','params'].includes(v))throw Error('块宽模式无效');return true;
   }
   class Node {
-    constructor(id,type,name,parent,sourceId=null){Object.assign(this,{id,type,name,parent,sourceId,local:arr(I()),overrides:{}});}
+    constructor(id,type,name,parent,sourceId=null){Object.assign(this,{id,type,name,parent,sourceId,local:arr(I()),overrides:{},hidden:false});}
   }
   class Model {
     constructor(topo,provenance){this.topo=topo;this.provenance=provenance;this.nodes=new Map();this.history=[];this.future=[];this.seq=1;this.listeners=[];this.gesture=null;this.initialize();}
@@ -80,6 +80,24 @@
       return {value:this.nodes.get('global').values[key],source:'global',own:id==='global'};}
     cellSize(id){return ['cellA','cellB','cellC'].map(key=>this.resolve(id,key).value);}
     subcellCounts(id){return ['subI','subJ','subK'].map(key=>this.resolve(id,key).value);}
+    canHide(id){return ['root','tower','layer','group','block','ghost','labelGroup','label'].includes(this.nodes.get(id)?.type);}
+    active(id){
+      let n=this.nodes.get(id);if(!n)return false;
+      // hidden 是操作状态，不走参数覆盖：父组停用优先于子块自己的旧 visible/include 覆盖。
+      for(;n&&n.type!=='global';n=this.nodes.get(n.parent)){
+        if(n.hidden)return false;
+        if(UXAnnotationState.is(n)){if(n.type!=='annotationRoot'&&!this.resolve(n.id,'labelEnabled').value)return false;}
+        else if(['root','tower','layer','group','block'].includes(n.type)&&(!this.resolve(n.id,'visible').value||!this.resolve(n.id,'include').value))return false;
+      }return true;
+    }
+    setHidden(ids,value){
+      if(typeof value!=='boolean')throw Error('隐藏状态无效');ids=this.roots(ids).filter(id=>this.canHide(id));if(!ids.length)throw Error('所选对象不能隐藏');
+      this.commit(()=>{for(const id of ids){const n=this.nodes.get(id);
+        if(UXAnnotationState.is(n))this.put(id,'labelEnabled',!value);
+        else if(n.type!=='ghost')this.put(id,'visible',!value);
+        else n.hidden=value;
+      }});
+    }
     children(id){return [...this.nodes.values()].filter(n=>n.parent===id);}
     descendants(id){const out=[];for(const n of this.children(id)){out.push(n.id,...this.descendants(n.id));}return out;}
     roots(ids){const set=new Set(ids.filter(id=>this.nodes.has(id)));return [...set].filter(id=>{let n=this.nodes.get(id);while(n.parent){if(set.has(n.parent))return false;n=this.nodes.get(n.parent);}return true;});}
@@ -119,15 +137,22 @@
       // 旧脚本的标量入口仍可用：写 snowSize 同时写三边；新界面只使用 cellA/B/C。
       if(key==='snowSize'){validParam(key,v);['cellA','cellB','cellC'].forEach(k=>this.put(id,k,v));return;}
       key=PARAM_ALIASES[key]||key;validParam(key,v);const n=this.nodes.get(id);if(!n)throw Error('对象不存在');const changed=JSON.stringify(this.resolve(id,key).value)!==JSON.stringify(v);
+      // 旧脚本仍写 visible/include 时同步成同一状态；不再允许两个入口制造分裂语义。
+      if(['visible','include'].includes(key)&&n.type!=='global'){
+        if(!LOCAL.includes(key)||['reference','ghost','project'].includes(n.type)||UXAnnotationState.is(n))throw Error('此对象不能覆盖该参数');
+        n.hidden=!v;n.overrides.visible=!v;n.overrides.include=!v;return;
+      }
       if(UXAnnotationState.is(n)&&!UXAnnotationState.STYLE.includes(key))throw Error('标注只接受字体、字号、厚度、灰度和启用状态；文字是自己的内容');
       if(key==='labelEnabled'&&n.type!=='global'&&!UXAnnotationState.is(n))throw Error('标签启用状态只属于独立标注，不属于源模型');
       if(Object.hasOwn(GRID_DEFAULTS,key)){const cells=Object.keys(GRID_DEFAULTS).reduce((a,k)=>a*(k===key?v:this.resolve(id,k).value),1);if(cells>65536)throw Error('当前每分区最多65536格（资源限制）');}
       if(key==='black'||key==='white'){const low=key==='black'?v:this.resolve(id,'black').value,high=key==='white'?v:this.resolve(id,'white').value;if(high<=low)throw Error('白端必须高于黑端');}
       if(n.type==='global'){n.values[key]=clone(v);if(changed)UXAnnotationState.fontChanged(this,id,key);return;}
-      if(!LOCAL.includes(key)||['reference','ghost','project'].includes(n.type))throw Error('此对象不能覆盖该参数');n.overrides[key]=clone(v);if(changed)UXAnnotationState.fontChanged(this,id,key);}
+      if(!LOCAL.includes(key)||['reference','ghost','project'].includes(n.type))throw Error('此对象不能覆盖该参数');n.overrides[key]=clone(v);if(key==='labelEnabled')n.hidden=!v;if(changed)UXAnnotationState.fontChanged(this,id,key);}
     set(id,key,v){validParam(key,v);if(key==='snowSize'?this.cellSize(id).every(size=>size===v):JSON.stringify(this.resolve(id,key).value)===JSON.stringify(v))return;this.commit(()=>this.put(id,key,v));}
     lock(id,key){this.commit(()=>this.put(id,key,clone(this.resolve(id,key).value)));}
-    drop(id,key){if(id==='global')return;if(key==='snowSize'){['cellA','cellB','cellC'].forEach(k=>this.drop(id,k));return;}key=PARAM_ALIASES[key]||key;const before=JSON.stringify(this.resolve(id,key).value);delete this.nodes.get(id).overrides[key];if(before!==JSON.stringify(this.resolve(id,key).value))UXAnnotationState.fontChanged(this,id,key);}
+    drop(id,key){if(id==='global')return;if(key==='snowSize'){['cellA','cellB','cellC'].forEach(k=>this.drop(id,k));return;}key=PARAM_ALIASES[key]||key;const before=JSON.stringify(this.resolve(id,key).value),n=this.nodes.get(id);
+      if(['visible','include'].includes(key)){delete n.overrides.visible;delete n.overrides.include;n.hidden=false;return;}
+      delete n.overrides[key];if(key==='labelEnabled')n.hidden=false;if(before!==JSON.stringify(this.resolve(id,key).value))UXAnnotationState.fontChanged(this,id,key);}
     inherit(id,key){if(id==='global')return;this.commit(()=>this.drop(id,key));}
     rename(id,name){if(this.nodes.get(id).type==='label'){UXAnnotationState.text(this,id,String(name));return;}if(!['group','ghost','labelGroup'].includes(this.nodes.get(id).type))throw Error('只改操作组／毛坯／标签名，不改源张量身份');this.commit(()=>this.nodes.get(id).name=String(name).slice(0,120));}
     geometryBase(id){const n=this.nodes.get(id);
@@ -233,8 +258,9 @@
       if(doc.topology_sha256!==this.provenance.topology_sha256||doc.manifest_sha256!==this.provenance.manifest_sha256)throw Error('工程的拓扑或统计来源不匹配');
       if(!Array.isArray(doc.nodes)||doc.nodes.length>10000||!Number.isInteger(doc.seq)||doc.seq<1)throw Error('对象清单无效');
       const map=new Map(),sources=new Set(),kinds=['project','global','root','tower','reference','layer','group','block','ghost',...UXAnnotationState.TYPES];
-      const allowed=['id','type','name','parent','sourceId','local','overrides','data','values'];
+      const allowed=['id','type','name','parent','sourceId','local','overrides','data','values','hidden'];
       for(const n of doc.nodes){if(!n||Object.keys(n).some(k=>!allowed.includes(k)))throw Error('对象含未知字段');
+        if(n.hidden!==undefined&&(typeof n.hidden!=='boolean'||n.hidden&&!['root','tower','layer','group','block','ghost','labelGroup','label'].includes(n.type)))throw Error('对象隐藏状态无效');
         if(typeof n.id!=='string'||map.has(n.id)||typeof n.name!=='string'||n.name.length>200||!kinds.includes(n.type))throw Error('对象身份无效');
         if(!Array.isArray(n.local)||n.local.length!==16||n.local.some(v=>!Number.isFinite(v))||Math.abs(matrix(n.local).determinant())<1e-12||Math.abs(n.local[3])+Math.abs(n.local[7])+Math.abs(n.local[11])>1e-8||Math.abs(n.local[15]-1)>1e-8)throw Error('变换矩阵无效');
         for(const [key,v] of Object.entries(n.overrides||{})){if(!LOCAL.includes(key)||['global','project','reference','ghost'].includes(n.type)||(key==='labelEnabled'&&!UXAnnotationState.is(n)))throw Error('非法局部参数');validParam(key,v);}

@@ -67,7 +67,7 @@
       for(const r of this.records.values()){
         if(!visible.has(r.id)){
           const n=M.nodes.get(r.id),inside=!scope?.size||scope.has(r.id)||(n?.type==='label'&&n.data.members.some(id=>scope.has(id)));
-          visible.set(r.id,!!n&&inside&&(n.type==='label'?M.resolve(n.id,'labelEnabled').value:M.resolve(n.id,'visible').value&&M.resolve(n.id,'include').value));
+          visible.set(r.id,!!n&&inside&&M.active(r.id));
         }
         const on=visible.get(r.id),detail=on&&r.ready&&!this.interacting&&!this.paused&&this.mode==='settle';
         r.light.visible=on&&!detail;r.chunks.forEach(m=>m.visible=detail);if(detail)count+=r.count;

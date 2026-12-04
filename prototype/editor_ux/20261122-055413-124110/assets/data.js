@@ -163,7 +163,7 @@
       for(const id of model.leaves(ids).filter(id=>model.nodes.get(id).type==='block')){
         const group=this.groups.get(id);if(group&&group.tensors.some(ref=>!this.sources(ref,id,model)?.matched))throw Error(id+'：选定约定／网格尚未生成，不保存旧数据冒充当前设置。');
         const r=await this.evaluate(id,model);
-        results.push({id,status:r.status,include_in_work:model.resolve(id,'include').value,matrix_mm:model.world(id).toArray(),
+        results.push({id,status:r.status,include_in_work:model.active(id),matrix_mm:model.world(id).toArray(),
           cell_geometry:cellGeometry(id,model).description,subcell_counts_ijk:model.subcellCounts(id),
           statistics_source:this.groups.get(id)?.slice_signature||this.manifest.source_run,settings:r.settings||null,
           pieces:r.pieces.map(p=>({tensor:p.key,name:p.name,channel:p.used,grid:p.grid,region:p.region,gray:Array.from(p.gray),mask:Array.from(p.mask),

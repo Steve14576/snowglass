@@ -145,7 +145,7 @@
                   holes:group.holes.map(hole=>hole.map(([x,y])=>[round(x),round(y)]))}))
               }:null,
         glyph_width_mm:new THREE.Vector3().setFromMatrixColumn(w,0).length(),matrix_mm:w.toArray(),anchor_world_mm:box.getCenter(new THREE.Vector3()).toArray(),front_world:normal.toArray(),
-        enabled:model.resolve(n.id,'labelEnabled').value,output:model.resolve(n.id,'labelEnabled').value,follow:copy(effective(model,n.id)),
+        enabled:model.active(n.id),output:model.active(n.id),follow:copy(effective(model,n.id)),
         text_alignment:model.ancestors(n.id).filter(id=>model.nodes.get(id)?.data?.textAlign).map(id=>({group:id,mode:model.nodes.get(id).data.textAlign,guide_local_x:model.nodes.get(id).data.alignmentGuide})),
         glyph_geometry:depth>0&&outline&&outline.groups.length?'字形轮廓＋沿法向挤出；加工点化与厂家读取契约未接入':'未接入：仅固定朝向纹理平面'};
     });

@@ -4,11 +4,11 @@
   function geometry(matrix,size){const q=new THREE.Quaternion();matrix.decompose(new THREE.Vector3(),q,new THREE.Vector3());q.normalize();return {size_abc_mm:size,orientation_xyzw:q.toArray(),centers_matrix_mm:matrix.toArray(),coordinateSystem:UXCoordinates.SYSTEM,center_order:'x-major-y-middle-z-fast'};}
   function catalog(M,ids,level=2){
     const scope=new Set(ids.flatMap(id=>[id,...M.descendants(id)])),all=scope.has('work')||scope.has('project')||scope.has('global'),out=[];
-    for(const n of M.nodes.values())if(n.type==='block'&&(all||scope.has(n.id))&&M.resolve(n.id,'include').value){
+    for(const n of M.nodes.values())if(n.type==='block'&&(all||scope.has(n.id))&&M.active(n.id)){
       if(n.id!=='mtp')out.push({id:n.id,owner:n.id,kind:'weight'});
       out.push(...UXData.structures(M,n.id).filter(s=>level===1||s.gray>0));
     }
-    for(const n of M.nodes.values())if(n.type==='label'&&M.resolve(n.id,'labelEnabled').value&&M.resolve(n.id,'labelDepth').value>0&&(level===1||M.resolve(n.id,'labelGray').value>0)&&(all||scope.has(n.id)||n.data.members.some(id=>scope.has(id))))out.push({id:n.id,owner:n.id,kind:'glyph'});
+    for(const n of M.nodes.values())if(n.type==='label'&&M.active(n.id)&&M.resolve(n.id,'labelDepth').value>0&&(level===1||M.resolve(n.id,'labelGray').value>0)&&(all||scope.has(n.id)||n.data.members.some(id=>scope.has(id))))out.push({id:n.id,owner:n.id,kind:'glyph'});
     return out;
   }
   // 权重源只提交配方（统计文件＋通道＋灰度映射参数），灰度由服务端 gray_eval 计算；页面不上传灰度。

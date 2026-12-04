@@ -88,7 +88,7 @@
     resize(){const w=this.element.clientWidth,h=this.element.clientHeight;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.render();}
     setMode(mode){this.mode=mode;if(mode==='off')this.gumball.detach();else this.gumball.setMode(mode);this.syncPivot();}
     select(ids){this.selected=ids;this.syncPivot();}
-    syncPivot(){if(this.gumball.dragging)return;const T=THREE,ids=this.selected.filter(id=>this.model.nodes.has(id)&&!['project','global','reference','annotationRoot'].includes(this.model.nodes.get(id).type));
+    syncPivot(){if(this.gumball.dragging)return;const T=THREE,ids=this.selected.filter(id=>this.model.nodes.has(id)&&this.model.active(id)&&!['project','global','reference','annotationRoot'].includes(this.model.nodes.get(id).type));
       if(!ids.length||this.mode==='off'){this.gumball.detach();return;}const bounds=this.model.bounds(ids);if(bounds.isEmpty()){this.gumball.detach();return;}
       this.pivot.position.copy(bounds.getCenter(new T.Vector3()));
       // 单选时手柄姿态跟随对象自身旋转；多选保持世界轴，避免每个对象各转一个角度而无语义。
@@ -113,7 +113,7 @@
       const T=THREE,M=this.model;let fi=0,si=0,pi=0,di=0,oi=0;this.blockIds=[];this.clear(this.highlights);
       const parOf=new Map((M.topo.blocks||[]).map(b=>[b.id,b.parallel||1]));
       const selected=new Set(M.leaves(this.selected)),observed=new Set(M.leaves(this.observation).filter(id=>M.nodes.get(id).type==='block'));
-      for(const n of M.nodes.values())if(n.type==='block'&&M.resolve(n.id,'visible').value&&(!this.isolate||!observed.size||observed.has(n.id))){
+      for(const n of M.nodes.values())if(n.type==='block'&&M.active(n.id)&&(!this.isolate||!observed.size||observed.has(n.id))){
         const m=M.world(n.id),dims=[0,1,2].map(i=>new T.Vector3().setFromMatrixColumn(m,i).length()),[x,y,z]=dims;
         const t=Math.min(M.resolve(n.id,'frameT').value,Math.min(...dims)/2);
         const basis=m.clone().multiply(new T.Matrix4().makeScale(...dims.map(v=>1/v))),col=new T.Color();
@@ -155,7 +155,7 @@
       }
       this.frames.count=fi;this.shells.count=si;this.proxy.count=pi;this.dividers.count=di;this.outline.count=oi;for(const mesh of [this.frames,this.shells,this.proxy,this.dividers,this.outline]){mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;}
       this.clear(this.ghosts);this.ghostHits=[];
-      for(const n of M.nodes.values())if(n.type==='ghost'){
+      for(const n of M.nodes.values())if(n.type==='ghost'&&M.active(n.id)){
         const d=n.data,inner=UXChecks.inset(M,n.id),world=M.geometryFrame(n.id);
         for(const inset of [false,true]){
           let geo;if(d.shape==='box'){const dims=inset?inner.dims:d.dims;if(dims.some(v=>v<=0))continue;geo=new T.BoxGeometry(...dims);}
@@ -169,7 +169,7 @@
     }
     drawSnow(results){
       const T=THREE,M=this.model,used=new Set();this.renderedSnow=0;
-      for(const result of results){if(!M.nodes.has(result.id)||!M.resolve(result.id,'visible').value)continue;
+      for(const result of results){if(!M.nodes.has(result.id)||!M.active(result.id))continue;
         const geometry=UXData.cellGeometry(result.id,M),worldPose=geometry.centers,q=geometry.rotation;
         // 单个 cell 用固定毫米三边，中心排布独立；与渐进绘制、保存共用几何定义。
         for(const p of result.pieces){

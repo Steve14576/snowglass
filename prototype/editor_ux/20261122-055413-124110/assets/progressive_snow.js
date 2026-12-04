@@ -90,7 +90,7 @@
         const current=JSON.stringify([shape.description,r.p.region,r.p.grid])===r.geometry;
         // overview 不展示细节；always 连转动时也展示；settle 只在停下后展示。
         const moving=this.interacting&&this.mode!=='always';
-        const visible=s.model.resolve(r.id,'visible').value,detail=visible&&current&&r.ready&&!moving&&!this.paused&&this.mode!=='overview';
+        const visible=s.model.active(r.id),detail=visible&&current&&r.ready&&!moving&&!this.paused&&this.mode!=='overview';
         r.light.matrix.copy(world);r.light.matrixWorldNeedsUpdate=true;r.light.visible=visible&&!detail;
         for(const mesh of r.chunks)mesh.visible=detail;if(detail)displayed+=r.count;
       }

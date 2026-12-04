@@ -16,7 +16,7 @@
     ['frameT','general','subcell','框与壳'],['frameGray','general','subcell','框与壳'],['shellT','general','subcell','框与壳'],['shellGray','general','subcell','框与壳'],
     ['snowScaleX','general','immediate','中心排布'],['snowScaleY','general','immediate','中心排布'],['snowScaleZ','general','immediate','中心排布'],
     ['snowRotX','general','immediate','中心排布'],['snowRotY','general','immediate','中心排布'],['snowRotZ','general','immediate','中心排布'],
-    ['gap','general','immediate','排布配方'],['widthMode','general','immediate','排布配方'],['visible','general','immediate','显示与输出'],['include','general','subcell','显示与输出'],
+    ['gap','general','immediate','排布配方'],['widthMode','general','immediate','排布配方'],
     ['labelEnabled','general','subcell','文字与输出','label'],['labelFont','general','subcell','文字与输出','label'],['labelSize','general','subcell','文字与输出','label'],['labelDepth','general','subcell','文字与输出','label'],['labelGray','general','subcell','文字与输出','label'],
     ['squash','general','immediate','全局排布','global'],['depth','general','immediate','全局排布','global'],['pitch','general','immediate','机台参照','global'],['dotUm','general','immediate','机台参照','global'],['speed','general','immediate','机台参照','global']
   ].map(([key,tab,effect,capability,scope])=>[key,{tab,effect,capability,scope:scope||'snow'}]));
@@ -96,6 +96,14 @@
       source.textContent=ids.every(id=>id==='global')?'全局默认':allOwn?'本地覆盖':'继承自：'+M.nodes.get(r.source).name;
       const impact=document.createElement('span');impact.className='prop-impact';impact.textContent=EFFECTS[CAPABILITIES[key].effect];source.title=impact.textContent;source.append(document.createElement('br'),impact);
       row.append(lab,button,input,source);body.append(row);
+    }
+    activeField(body){
+      const M=this.model,ids=this.ids.filter(id=>M.canHide(id));if(!ids.length)return;const states=ids.map(id=>M.active(id)),mixed=states.some(v=>v!==states[0]),shown=states.every(Boolean);
+      const row=document.createElement('div');row.className='prop-row';const label=document.createElement('label');label.textContent='显示并进入作品';label.htmlFor='field-active';
+      const input=document.createElement('input');input.type='checkbox';input.id=label.htmlFor;input.checked=shown;input.indeterminate=mixed;
+      input.onchange=()=>this.safe(()=>M.setHidden(ids,!input.checked));
+      const source=document.createElement('div');source.className='prop-source';source.textContent=mixed?'混合状态 · 勾选将显示全部所选':'隐藏时不显示、不切片、不导出；对象与缓存保留';
+      row.append(label,input,source);body.append(row);
     }
     transform(body){
       const M=this.model,ids=this.ids,single=ids.length===1?M.nodes.get(ids[0]):null;
@@ -205,7 +213,7 @@
       this.note(structure,'厚度 0 = 不生成该结构件（导出也没有）；灰度 0 只是不显影，几何仍在。两者不同。');
       const layout=this.section('layout','排布配方');this.field(layout,'gap','块间隙增减 mm');this.field(layout,'widthMode','槽位组块宽',[['equal','同组等宽'],['params','按参数规模']]);
       if(global){this.field(layout,'squash','纵向压缩配方');this.field(layout,'depth','基础配方深度 mm');}this.note(layout,'配方不是空间变换；块宽以原层槽位组为单位，不在任意打组中重分参数量。');
-      const compose=this.section('compose','显示与作品组成');this.field(compose,'visible','屏幕可见');this.field(compose,'include','进入作品');this.note(compose,'屏幕隐藏不等于不进作品；两者分开。');
+      const compose=this.section('compose','显示与作品组成');this.activeField(compose);this.note(compose,'父组隐藏会停用整组；重新显示父组不会清除成员自己的隐藏状态。独立标签由标签对象自己控制。');
       const label=this.section('labels','文字与输出');
       if(ids.length===1&&first.type==='block')UXAnnotationUI.controls(this,label,first.id);
       this.textField(label,'labelFont','新标签默认字体','如 Microsoft YaHei');

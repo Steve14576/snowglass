@@ -43,7 +43,7 @@
         if(mesh.userData.contentKey!==key){if(mesh.userData.textureKey)this.release(mesh.userData.textureKey);const item=this.texture(size.metric);mesh.material.map=item.texture;mesh.material.needsUpdate=true;mesh.userData.contentKey=key;mesh.userData.textureKey=item.key;}
         const factor=size.factor;
         mesh.matrix.copy(M.chain(n.id)).multiply(UXCoordinates.basis()).multiply(new T.Matrix4().makeScale(size.metric.canvasWidth*factor,size.metric.canvasHeight*factor,1));mesh.matrixWorldNeedsUpdate=true;
-        mesh.userData.enabled=M.resolve(n.id,'labelEnabled').value;mesh.frustumCulled=false;used.add(n.id);
+        mesh.userData.enabled=M.active(n.id);mesh.frustumCulled=false;used.add(n.id);
         // 带灰度的实体：字形轮廓挤出 labelDepth，颜色取 labelGray（与雪花同乘屏幕曝光）。
         const depth=M.resolve(n.id,'labelDepth').value,solidKey=JSON.stringify([size.metric.text,size.metric.font,depth]);
         let solid=this.solids.get(n.id);

@@ -19,7 +19,7 @@
     }
     blocks(scope='work'){
       const ids=scope==='selected'?this.callbacks.selected():['work'];
-      return this.model.leaves(ids).filter(id=>this.model.nodes.get(id)?.type==='block'&&id!=='mtp'&&this.model.resolve(id,'include').value);
+      return this.model.leaves(ids).filter(id=>this.model.nodes.get(id)?.type==='block'&&id!=='mtp'&&this.model.active(id));
     }
     grid(id){return ['gridX','gridY','gridZ'].map(k=>this.model.resolve(id,k).value);}
     fresh(id){return this.data.fresh(id,this.model);}
@@ -39,7 +39,7 @@
       const r=k=>this.model.resolve(id,k).value;
       const labels=[];
       for(const n of this.model.nodes.values())if(n.type==='label'&&Array.isArray(n.data.members)&&n.data.members.includes(id))
-        labels.push([n.id,this.model.resolve(n.id,'labelEnabled').value,this.model.resolve(n.id,'labelDepth').value,
+        labels.push([n.id,this.model.active(n.id),this.model.resolve(n.id,'labelDepth').value,
           this.model.resolve(n.id,'labelGray').value,n.data.text,this.model.resolve(n.id,'labelFont').value]);
       return {frameT:r('frameT'),shellT:r('shellT'),frameGray:r('frameGray'),shellGray:r('shellGray'),labels};
     }
