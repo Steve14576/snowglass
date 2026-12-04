@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>原型 B · 左树右属性 · snowglass 布局</title>
+<style>
+:root{--bg:#0a0c0f;--panel:#12151a;--panel2:#161a20;--border:#262c36;--border2:#333b47;
+ --ink:#e9ecf2;--muted:#98a2b3;--faint:#6b7484;--accent:#e8b84b;--accent-dim:rgba(232,184,75,.14);
+ --teal:#7fd1c0;--rs:5px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:13px/1.5 "Segoe UI",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--border);border-radius:var(--rs);padding:4px 10px;cursor:pointer}
+button:hover{border-color:var(--border2);background:#1b2027}
+input,select{font:inherit;color:var(--ink);background:#0d1014;border:1px solid var(--border);border-radius:var(--rs);padding:4px 8px}
+.topbar{display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--border);flex:none}
+.badge{font-size:11px;font-weight:700;letter-spacing:.08em;color:#1a1408;background:var(--accent);border-radius:4px;padding:2px 8px}
+.brand{font-weight:600}
+.seg{display:flex;gap:2px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:2px}
+.seg button{border:0;background:transparent;padding:3px 10px;border-radius:4px;color:var(--muted)}
+.seg button.on{background:#232a33;color:var(--ink)}
+.spacer{flex:1}
+.crumbs{color:var(--muted);font-size:12px}
+.stage{flex:1;display:flex;min-height:0}
+.side{width:300px;min-width:240px;max-width:420px;display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--border)}
+.side-r{width:330px;min-width:270px;max-width:460px;display:flex;flex-direction:column;background:var(--panel);border-left:1px solid var(--border)}
+.pane-title{display:flex;align-items:center;gap:8px;padding:9px 10px 7px;flex:none}
+.pane-title b{font-size:13px}
+.pane-title .tools{margin-left:auto;display:flex;gap:4px}
+.pane-title .tools button{padding:3px 8px;font-size:12px;color:var(--muted)}
+.search{margin:0 10px 8px;flex:none}
+.search input{width:100%}
+.tree{flex:1;overflow:auto;padding:2px 6px 10px}
+.row{display:flex;align-items:center;gap:6px;padding:3px 8px;border-radius:4px;cursor:pointer;position:relative}
+.row:hover{background:#181d24}
+.row.sel{background:var(--accent-dim)}
+.row.sel::before{content:'';position:absolute;left:0;top:3px;bottom:3px;width:2px;background:var(--accent);border-radius:2px}
+.row .dot{width:6px;height:6px;border-radius:50%;background:var(--faint);flex:none}
+.row.block .dot{background:#aab4c4}
+.row .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .tag{font-size:9px;color:var(--muted);border:1px solid var(--border);border-radius:3px;padding:0 4px;flex:none}
+.row .badge{font-size:9px;color:var(--accent);flex:none}
+.row.sec{cursor:default;margin-top:8px}
+.row.sec .nm{font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--muted)}
+.row.dim{opacity:.45}
+.rtabs{display:flex;gap:3px;padding:8px 10px 0;flex:none}
+.rtabs button{font-size:12px;padding:5px 12px;color:var(--muted)}
+.rtabs button[aria-pressed=true]{color:var(--ink);border-color:var(--border2);background:#20262e}
+.props{flex:1;overflow:auto;padding:10px 12px 20px}
+.prop-head h2{font-size:14px}
+.prop-head .kind{color:var(--muted);font-size:11px}
+.scope{color:var(--muted);font-size:11px;margin:6px 0 10px;overflow-wrap:anywhere}
+.tabs{display:flex;gap:3px;flex-wrap:wrap;position:sticky;top:0;background:var(--panel);z-index:2;padding:4px 0;border-bottom:1px solid var(--border)}
+.tabs button{font-size:11px;padding:4px 9px;border-radius:5px;color:var(--muted)}
+.tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--border2);background:#20262e}
+.subtabs{display:flex;gap:3px;flex-wrap:wrap;padding:6px 0 2px}
+.subtabs button{font-size:11px;padding:3px 8px;color:var(--muted)}
+.subtabs button[aria-pressed=true]{color:var(--ink);border-color:var(--border2);background:#20262e}
+.sect{margin-top:10px}
+.sect h4{font-size:11px;font-weight:600;margin-bottom:2px}
+.sect h4 span{color:var(--muted);font-weight:400}
+.frow{display:grid;grid-template-columns:1fr auto;gap:3px 8px;align-items:center;margin:8px 0}
+.frow label{font-size:12px;color:#cfd6e0}
+.frow .ctl{grid-column:1/3;display:flex;gap:6px;align-items:center}
+.frow input[type=range]{flex:1;accent-color:var(--accent)}
+.frow input[type=number]{width:76px}
+.frow .src{grid-column:1/3;font-size:10px;color:var(--muted);text-align:right}
+.frow .src.local{color:var(--teal)}
+.inh{padding:1px 7px;font-size:10px}
+.note{font-size:10.5px;color:var(--faint);margin:4px 0;overflow-wrap:anywhere}
+.note.warn{color:var(--accent)}
+.viewport{flex:1;position:relative;min-width:0}
+.viewport canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.viewport.boxmode canvas{cursor:crosshair}
+.chip{position:absolute;left:14px;bottom:12px;background:rgba(18,21,26,.9);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:11px;color:var(--muted);pointer-events:none;max-width:70%}
+#marquee{position:absolute;border:1px solid var(--accent);background:rgba(232,184,75,.10);pointer-events:none;z-index:3}
+.menu{position:fixed;z-index:20;min-width:168px;background:var(--panel2);border:1px solid var(--border2);border-radius:8px;padding:4px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.menu button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:6px 10px;border-radius:5px;font-size:12.5px}
+.menu button:hover{background:#232a33}
+.menu button[aria-checked=true]::after{content:' ✓';color:var(--accent)}
+.menu .sep{height:1px;background:var(--border);margin:4px 6px}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--border2);border-radius:8px;padding:8px 16px;font-size:12.5px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
+#toast.show{opacity:1}
+.doc-toggle{position:fixed;right:16px;bottom:16px;z-index:25;background:var(--panel2)}
+.doc{position:fixed;inset:0;background:rgba(5,6,8,.72);z-index:40;display:flex;justify-content:flex-end}
+.doc[hidden]{display:none}
+.doc-inner{width:min(560px,92vw);background:var(--panel);border-left:1px solid var(--border);height:100%;overflow:auto;padding:26px 28px 60px}
+.doc-inner h2{font-size:16px;margin-bottom:4px}
+.doc-inner h3{font-size:13px;color:var(--accent);margin:20px 0 6px;letter-spacing:.05em}
+.doc-inner p,.doc-inner li{font-size:13px;color:#c9cfda;margin:7px 0}
+.doc-inner ul{padding-left:18px}
+.doc-close{position:sticky;top:0;float:right}
+.report{padding:12px 14px;font-size:12px;color:#c9cfda;overflow-wrap:anywhere}
+.report h4{font-size:12px;color:var(--accent);margin:10px 0 4px}
+.report .warnline{color:var(--accent)}
+.report .dim{color:var(--faint)}
+</style>
+</head>
+<body>
+<header class="topbar">
+ <span class="badge">原型 B</span><span class="brand">snowglass</span>
+ <div class="seg"><button class="on">准备</button><button>一级预览</button><button>二级预览</button></div>
+ <span class="spacer"></span>
+ <button>新建</button><button>打开</button><button>保存</button>
+ <span class="crumbs">* zz-arch-mamba-副本</span>
+ <button>一级切片</button><button>二级切片</button><button>导出</button>
+</header>
+<main class="stage">
+ <aside class="side">
+  <div class="pane-title"><b>文件树</b>
+   <div class="tools"><button id="m-add">添加 ▾</button><button id="m-select">选择 ▾</button><button id="m-ops">操作 ⋯</button></div>
+  </div>
+  <div class="search"><input id="q" placeholder="查找组、文本标签、对象、层号、张量"></div>
+  <div class="tree" id="tree"></div>
+ </aside>
+ <section class="viewport" id="vp">
+  <canvas id="cv"></canvas>
+  <div class="chip">原型雪花为种子化伪随机占位 · 树与属性常驻两侧 · 黑端/白端已接线</div>
+  <div id="marquee" hidden></div>
+ </section>
+ <aside class="side-r">
+  <div class="rtabs"><button id="t-props" aria-pressed="true">属性</button><button id="t-report" aria-pressed="false">后验报告</button></div>
+  <section class="props" id="props"></section>
+  <div class="report" id="report" hidden>
+   <h4>后验报告 · 只提示，不阻挠</h4>
+   <p>模型世界包围盒：14.000 × 8.458 × 20.932 mm</p>
+   <p>进作品功能块：98；仿射全部：0 对</p>
+   <p class="warnline">参照毛坯 1（主参照）：26 块出界</p>
+   <h4>抽样（原型占位）</h4>
+   <p>L11.mixer.in：8192 候选格，8191 正灰度格，0 显式筛除；轴向最小间距 0.02970 mm</p>
+   <p>L12.mixer.in：8192 候选格，8191 正灰度格，0 显式筛除</p>
+   <p>L13.mixer.out：8192 候选格，8191 正灰度格</p>
+   <p class="dim">其余 90 块只在预览中绘制，不逐块列出。</p>
+   <p class="warnline">轴向间距不是全部跨块近邻检查；没有厂家灰阶标定，不据点距宣称可加工；爆点点数、工时、灰阶容量未核实。</p>
+  </div>
+ </aside>
+</main>
+<button class="doc-toggle" id="docBtn">说明书 · 分析/原因/赏析</button>
+<aside class="doc" id="doc" hidden>
+ <div class="doc-inner">
+  <button class="doc-close" id="docX">关闭 ✕</button>
+  <h2>原型 B · 左树右属性</h2>
+  <p>树在左、属性在右、视口居中。右栏顶部是「属性 / 后验报告」两个页签——报告按需打开，不再常驻遮挡。</p>
+  <h3>分析</h3>
+  <ul>
+   <li><b>信息架构：</b>三个常驻区各司其职——左「找对象」、右「改对象」、中「看结果」。树与属性各自拿到完整高度，互不争抢；这是与 A 的本质差别。</li>
+   <li><b>报告的安放：</b>Bambu 把属性全塞左栏，是因为右栏让给了切片报告。我们把报告降为属性区的<b>兄弟页签</b>：检查时切过去，看完切回来，两边状态都保留，不互相销毁。</li>
+   <li><b>取舍边界要诚实：</b>属性与完整报告<b>不能同时看</b>。若工作流经常是「对着报告改参数」，报告更适合做成可收起的底部横条（代价是视口高度）。原型选择页签，是按「报告=阶段性检查」的定位。</li>
+   <li><b>代价：</b>视口少约一条侧栏宽；窄屏需允许收起左右任一侧。</li>
+  </ul>
+  <h3>原因</h3>
+  <p>核心工作链是「<b>树里挑对象 → 属性里看继承与覆盖并修改 → 视口看几何变化</b>」。这条链的两端需要长期稳定在场：A 里它们上下争高度，C 里它们轮流出场，只有 B 让它们同时常驻。SolidWorks／Blender／Rhino 把属性或状态放右侧的先例说明「属性在右」并不反直觉；是否采纳应取决于我们自己的操作链，而不是像哪一家。</p>
+  <h3>赏析</h3>
+  <ul>
+   <li><b>试一下：</b>树里连续选三个不同的块，右栏作用域行跟着换、字段值实时刷新——中间不用滚动、不用切页签。这正是本方案的价值。</li>
+   <li><b>试一下：</b>切到「后验报告」再切回「属性」——滚动位置与展开的子选项卡都还在。页签化报告的关键验收点。</li>
+   <li><b>缺点：</b>视线左右横跳；两个侧栏加起来约 630px，笔记本半屏会挤。缓解办法：侧栏可收起 + 记住上次宽度。</li>
+   <li><b>适合：</b>桌面主布局；多层、多组、标签并存的密集编辑——也就是 snowglass 的实际工作形态。</li>
+  </ul>
+ </div>
+</aside>
+<div id="toast"></div>
+<script>
+'use strict';
+const KIND={global:'全局配置',root:'模型根',tower:'塔',layer:'层',group:'操作组',block:'权重功能块',ghost:'幽灵毛坯',labelGroup:'标签组',label:'独立标签'};
+const NODES=[
+ {id:'global',name:'全局',type:'global',depth:1},
+ {id:'own',name:'默认对象树',type:'section',depth:1},
+ {id:'work',name:'作品 / 模型',type:'root',depth:2,parent:'own'},
+ {id:'tower',name:'文本塔',type:'tower',depth:3,parent:'work'},
+ {id:'L00',name:'L00',type:'layer',depth:4,parent:'tower'},
+ {id:'tok_embd',name:'Token Embedding',type:'block',depth:5,parent:'L00'},
+ {id:'L00.norm1',name:'Pre Norm',type:'block',depth:5,parent:'L00'},
+ {id:'L00.ssm_in',name:'Mamba · 输入投影',type:'block',depth:5,parent:'L00'},
+ {id:'L00.ssm',name:'Mamba · Conv + SSM',type:'block',depth:5,parent:'L00'},
+ {id:'L00.ssm_out',name:'Mamba · 输出投影',type:'block',depth:5,parent:'L00'},
+ {id:'L00.norm2',name:'Post Norm',type:'block',depth:5,parent:'L00'},
+ {id:'L00.down',name:'Mamba · 下投影',type:'block',depth:5,parent:'L00'},
+ {id:'L01',name:'L01',type:'layer',depth:4,parent:'tower',dim:true},
+ {id:'more',name:'… L02–L23（折叠示意）',type:'hint',depth:4,parent:'tower',dim:true},
+ {id:'refs',name:'幽灵毛坯',type:'reference',depth:2,parent:'own'},
+ {id:'ghost-1',name:'参照毛坯 1',type:'ghost',depth:3,parent:'refs',badge:'主参照'},
+ {id:'labels',name:'文本标签树',type:'section',depth:1},
+ {id:'lg1',name:'embed · Z 标注',type:'labelGroup',depth:2,parent:'labels'},
+ {id:'lab1',name:'embed',type:'label',depth:3,parent:'lg1'},
+ {id:'groups',name:'组树',type:'section',depth:1},
+];
+const STRIPS=[
+ {id:'tok_embd',h:2.6},{id:'L00.norm1',h:1.3},{id:'L00.ssm_in',h:2.2},{id:'L00.ssm',h:1.8},
+ {id:'L00.ssm_out',h:2.2},{id:'L00.norm2',h:1.3},{id:'L00.down',h:1.8},{id:'collapsed',h:3.4,fold:true},
+];
+function seed(str){let h=2166136261;for(const c of str){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function grays(id,n){const r=rng(seed(id)),a=new Array(n);for(let i=0;i<n;i++)a[i]=r();return a}
+let sel=['global'],boxMode=false,view='all',group='space',seq=1;
+const wins={black:0,white:1};
+const $=s=>document.querySelector(s);
+const node=id=>NODES.find(n=>n.id===id);
+const toast=t=>{const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2400)};
+function buildTree(filter=''){
+ const el=$('#tree');el.textContent='';
+ for(const n of NODES){
+  if(filter&&!(n.name+' '+(n.type==='block'?n.id:'')).toLowerCase().includes(filter))continue;
+  el.append(row(n));
+  if(n.id==='groups')for(let i=NODES.length-1;i>=0;i--)if(NODES[i].type==='group'&&NODES[i].sess)el.append(row(NODES[i]));
+ }
+}
+function row(n){
+ const r=document.createElement('div');r.className='row'+(n.type==='section'?' sec':'')+(n.type==='block'||n.type==='group'?' block':'')+(n.dim?' dim':'');
+ r.style.paddingLeft=(8+(n.depth-1)*13)+'px';r.dataset.id=n.id;
+ const dot=document.createElement('span');dot.className='dot';
+ const nm=document.createElement('span');nm.className='nm';nm.textContent=n.name;
+ r.append(dot,nm);
+ if(n.badge){const b=document.createElement('span');b.className='badge';b.textContent=n.badge;r.append(b)}
+ if(KIND[n.type]){const t=document.createElement('span');t.className='tag';t.textContent=KIND[n.type];r.append(t)}
+ if(!['section','hint'].includes(n.type))r.onclick=()=>select([n.id]);
+ return r;
+}
+function paintSel(){document.querySelectorAll('#tree .row').forEach(r=>r.classList.toggle('sel',sel.includes(r.dataset.id)))}
+function select(ids){sel=ids.length?ids:['global'];paintSel();renderProps();draw()}
+const blocks=()=>NODES.filter(n=>n.type==='block').map(n=>n.id);
+function popup(anchor,items){
+ closeMenus();const m=document.createElement('div');m.className='menu';
+ for(const it of items){
+  if(it==='-'){const s=document.createElement('div');s.className='sep';m.append(s);continue}
+  const b=document.createElement('button');b.textContent=it.t;if(it.check)b.setAttribute('aria-checked',boxMode);
+  b.onclick=()=>{closeMenus();it.fn()};m.append(b);
+ }
+ document.body.append(m);
+ const r=anchor.getBoundingClientRect();m.style.left=r.left+'px';m.style.top=(r.bottom+4)+'px';
+ setTimeout(()=>document.addEventListener('pointerdown',outside,{once:true}));
+ function outside(e){if(!m.contains(e.target)){m.remove()}else{document.addEventListener('pointerdown',outside,{once:true})}}
+}
+function closeMenus(){document.querySelectorAll('.menu').forEach(m=>m.remove())}
+$('#m-select').onclick=e=>popup(e.currentTarget,[
+ {t:'全选权重块',fn:()=>select(blocks())},
+ {t:'清除选择',fn:()=>select(['global'])},
+ {t:'框选模式',check:true,fn:()=>{boxMode=!boxMode;$('#vp').classList.toggle('boxmode',boxMode);toast(boxMode?'框选模式：在视口拖框选块（再次点击退出）':'已退出框选模式')}},
+ {t:'批量选择…',fn:()=>toast('原型演示：按条件批量选择未接线')},
+]);
+$('#m-ops').onclick=e=>popup(e.currentTarget,[
+ {t:'打组',fn:doGroup},{t:'解组',fn:()=>doUngroup(false)},'-',
+ {t:'解组并保留',fn:()=>doUngroup(true)},{t:'删除',fn:doRemove},
+]);
+$('#m-add').onclick=e=>popup(e.currentTarget,[
+ {t:'长方体毛坯',fn:()=>toast('原型演示：添加毛坯未接线')},
+ {t:'圆柱毛坯',fn:()=>toast('原型演示：添加毛坯未接线')},
+]);
+function sessGroup(){return NODES.find(n=>n.type==='group'&&n.sess&&sel.includes(n.id))}
+function doGroup(){
+ const targets=sel.filter(id=>['block','ghost','label','group'].includes(node(id)?.type));
+ if(!targets.length)return toast('先选择块、毛坯或组');
+ const id='group-'+seq,name='组 '+(seq++);
+ NODES.push({id,name,type:'group',depth:2,parent:'groups',sess:true,members:targets.slice()});
+ select([id]);toast('已打组：'+name+'（'+targets.length+' 个成员 · 原型不落盘）');
+}
+function doUngroup(keep){
+ const g=sessGroup();if(!g)return toast('原型演示：只能解组本会话新建的组');
+ NODES.splice(NODES.indexOf(g),1);select(g.members.length?g.members:['global']);
+ toast(keep?'已解组并保留覆盖（演示）':'已解组（演示）');
+}
+function doRemove(){const g=sessGroup();if(!g)return toast('原型演示：源块与毛坯不可删除');doUngroup(false)}
+const cv=$('#cv'),ctx=cv.getContext('2d');
+function draw(){
+ const dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+ if(!w||!h)return;cv.width=w*dpr;cv.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.fillStyle='#07080a';ctx.fillRect(0,0,w,h);
+ const gap=10,top=18,x0=Math.max(24,w*.10),x1=w-(w>.9*x0+340?w*.10:24),xw=Math.max(120,x1-x0);
+ const total=STRIPS.reduce((s,b)=>s+b.h,0),unit=(h-top-gap*STRIPS.length-14)/total;
+ let y=top;
+ ctx.strokeStyle='rgba(122,150,160,.4)';ctx.setLineDash([5,4]);ctx.strokeRect(x0-10,top-8,xw+20,h-top-18);ctx.setLineDash([]);
+ ctx.fillStyle='rgba(122,150,160,.5)';ctx.font='10px system-ui';ctx.fillText('参照毛坯 1 · 内偏移 2.5 mm',x0-8,top-14);
+ for(const s of STRIPS){
+  const sh=s.h*unit;const selHere=!s.fold&&sel.includes(s.id);
+  ctx.strokeStyle=selHere?'#e8b84b':(s.fold?'#232a33':'#3a4450');ctx.lineWidth=selHere?2:1;
+  ctx.strokeRect(x0,y,xw,sh);
+  ctx.fillStyle=s.fold?'#5b6572':selHere?'#e8b84b':'#98a2b3';ctx.font='10px system-ui';
+  ctx.fillText(node(s.id)?.name||'L01–L23 · 已折叠（示意）',x0+4,y+12);
+  if(!s.fold&&sh>18){
+   const g=grays(s.id,4096),cols=Math.max(4,Math.floor(xw/9)),rows=Math.max(2,Math.floor(sh/9));
+   const cw=xw/cols,ch=sh/rows,lo=Math.min(wins.black,wins.white),hi=Math.max(wins.black,wins.white);
+   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+    const raw=g[(j*cols+i)%4096];if(raw>.62)continue;
+    const v=Math.max(0,Math.min(1,(raw-lo)/(hi-lo||1)));
+    if(v<=0.02)continue;const br=(56+v*199)|0;ctx.fillStyle=`rgba(${br},${br},${br+3},${.4+v*.55})`;
+    ctx.beginPath();ctx.arc(x0+(i+.5)*cw,y+(j+.5)*ch,2.4,0,7);ctx.fill();
+   }
+  }
+  y+=sh+gap;
+ }
+}
+cv.addEventListener('pointerdown',e=>{
+ if(!boxMode)return;const r=cv.getBoundingClientRect();
+ const mq=$('#marquee');mq.hidden=false;mq._x0=e.clientX;mq._y0=e.clientY;
+ mq.style.left=e.clientX+'px';mq.style.top=e.clientY+'px';mq.style.width='0';mq.style.height='0';
+ const move=ev=>{mq.style.left=Math.min(ev.clientX,mq._x0)+'px';mq.style.top=Math.min(ev.clientY,mq._y0)+'px';
+  mq.style.width=Math.abs(ev.clientX-mq._x0)+'px';mq.style.height=Math.abs(ev.clientY-mq._y0)+'px'};
+ const up=ev=>{
+  window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);mq.hidden=true;
+  const ry0=Math.min(mq._y0,ev.clientY)-r.top,ry1=Math.max(mq._y0,ev.clientY)-r.top;
+  if(Math.abs(ry1-ry0)<6)return;
+  const gap=10,top=18,total=STRIPS.reduce((s,b)=>s+b.h,0),unit=(cv.clientHeight-top-gap*STRIPS.length-14)/total;
+  let y=top;const hit=[];
+  for(const s of STRIPS){const sh=s.h*unit;if(!s.fold&&y<ry1&&y+sh>ry0)hit.push(s.id);y+=sh+gap}
+  if(hit.length)select(hit);
+ };
+ window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);
+});
+cv.addEventListener('click',e=>{
+ if(boxMode)return;const r=cv.getBoundingClientRect();
+ const gap=10,top=18,total=STRIPS.reduce((s,b)=>s+b.h,0),unit=(r.height-top-gap*STRIPS.length-14)/total;
+ let y=top;for(const s of STRIPS){const sh=s.h*unit;
+  if(!s.fold&&e.clientY-r.top>=y&&e.clientY-r.top<y+sh)return select([s.id]);y+=sh+gap}
+});
+new ResizeObserver(draw).observe($('#vp'));
+const SECTIONS=[
+ {key:'transform',group:'space',views:['all'],title:'变换 · 相对默认位置'},
+ {key:'snowpose',group:'space',views:['all'],title:'cell 中心排布变换'},
+ {key:'layout',group:'space',views:['all'],title:'排布配方'},
+ {key:'slice',group:'statistics',views:['all','slice'],title:'一级切片 · 统计生成'},
+ {key:'gray',group:'gray',views:['all','slice','sub'],title:'输出灰度 · 即时缓存映射'},
+ {key:'filter',group:'gray',views:['all','sub'],title:'独立位置筛选'},
+ {key:'cell',group:'geometry',views:['all'],title:'cell 三边尺寸 · a/b/c（mm）'},
+ {key:'subcell',group:'geometry',views:['all','sub'],title:'二级离散化 · subcell i/j/k'},
+ {key:'structure',group:'geometry',views:['all','sub'],title:'框与包络壳'},
+ {key:'labels',group:'labels',views:['all','sub'],title:'文字与输出'},
+ {key:'compose',group:'output',views:['all','sub'],title:'显示与作品组成'},
+ {key:'machine',group:'output',views:['all'],title:'全局机台与后验参照',globalOnly:true},
+ {key:'calculation',group:'results',views:['all','slice'],title:'后续计算边界'},
+ {key:'results',group:'results',views:['all','slice'],title:'所选真实统计与来源'},
+];
+const FIELDS={
+ transform:[['t','偏移 mm','immediate'],['r','旋转 °','immediate'],['s','缩放倍数','immediate']],
+ snowpose:[['snowScaleX','中心排布局部 X 缩放','immediate'],['snowRotZ','中心排布局部 Z 旋转','immediate']],
+ layout:[['gap','块间隙增减 mm','immediate'],['widthMode','槽位组块宽','immediate']],
+ slice:[['gridX','数据局部 X 格数上限','slice'],['gridY','数据局部 Y 格数上限','slice'],['sourceConvention','权重数值约定','slice'],['extraDiagnostics','额外诊断统计','slice']],
+ gray:[['channel','统计来源','slice'],['windowMode','输入窗口','mapping'],['black','黑端 · 相对输入','mapping','win'],['white','白端 · 相对输入','mapping','win']],
+ filter:[['filter','启用筛选','mapping'],['cutoff','曲线前输入门槛','mapping']],
+ cell:[['cellA','a · cell 局部 X 边长','immediate'],['cellB','b · cell 局部 Y 边长','immediate'],['cellC','c · cell 局部 Z 边长','immediate']],
+ subcell:[['subI','i · cell 内 X 向个数','subcell'],['subJ','j · cell 内 Y 向个数','subcell'],['subK','k · cell 内 Z 向个数','subcell']],
+ structure:[['frameT','框截面 mm','subcell'],['frameGray','框输出灰度','subcell'],['shellT','包络壳厚 mm','subcell'],['shellGray','壳输出灰度','subcell']],
+ labels:[['labelFont','字体族（占位）','subcell'],['labelSize','字号标尺 mm','subcell'],['labelDepth','文字厚度 mm','subcell'],['labelGray','文字灰度','subcell']],
+ compose:[['visible','屏幕可见','immediate'],['include','进入作品','subcell']],
+ machine:[['pitch','机台点距 mm','immediate'],['dotUm','爆点点径 μm','immediate']],
+};
+const NOTES={
+ slice:'改后点「一级切片」。缺匹配统计时才需重切，匹配缓存直接复用。',
+ gray:'窗口与曲线只改缓存映射，不读原权重。黑端/白端已接线：拖动即可看到本原型雪花变化。',
+ subcell:'填充数 round(g×i×j×k)；改数量后需显式二级切片，一级统计不重算。',
+ structure:'厚度 0 = 不生成该结构件；灰度 0 只是不显影，几何仍在。',
+ calculation:'一级切片按所选来源与网格显式执行；不拿其他来源冒充。每格合并量以实际 counts 为准。',
+ results:'只读状态区：切片后列出每个张量的网格、窗口与来源约定（原型占位）。',
+ transform:'相对默认位置的参数化值；gumball 与数字共用状态（原型仅数字）。',
+};
+function inView(effect){return view==='all'||(view==='slice'?effect==='slice':effect!=='immediate')}
+const own={};
+function renderProps(){
+ const el=$('#props');el.textContent='';
+ const single=sel.length===1?node(sel[0]):null;
+ const head=document.createElement('div');head.className='prop-head';
+ const h2=document.createElement('h2');h2.textContent='属性';
+ const kind=document.createElement('div');kind.className='kind';kind.textContent=single?(KIND[single.type]||''):(sel.length?'多选':'');
+ head.append(h2,kind);el.append(head);
+ const scope=document.createElement('div');scope.className='scope';
+ scope.textContent=(sel.length===1&&sel[0]==='global'?'当前作用域：全局默认。':single?'当前作用域：'+single.name+'。':'当前作用域：已选 '+sel.length+' 个对象。')+'修改值才覆盖，其余实时继承；视图只改变查看，不改变修改对象。';
+ el.append(scope);
+ const tv=document.createElement('div');tv.className='tabs';
+ for(const [k,t] of [['all','通用'],['slice','一级切片 Critical'],['sub','二级切片 Critical']]){
+  const b=document.createElement('button');b.textContent=t;b.dataset.view=k;b.setAttribute('aria-pressed',view===k);
+  b.onclick=()=>{view=k;renderProps()};tv.append(b);
+ }
+ el.append(tv);
+ const avail=SECTIONS.filter(s=>(!s.globalOnly||sel.length===1&&sel[0]==='global')&&s.views.includes(view)&&available(s));
+ const groups=[...new Set(avail.map(s=>s.group))];
+ if(!groups.includes(group))group=groups[0]||'space';
+ const ts=document.createElement('div');ts.className='subtabs';
+ const GN={space:'空间与排布',statistics:'一级统计',gray:'灰度与筛选',geometry:'cell 与子格',labels:'文字与输出',output:'显示与参照',results:'结果与边界'};
+ for(const g of groups){const b=document.createElement('button');b.textContent=GN[g]||g;b.dataset.g=g;
+  b.setAttribute('aria-pressed',g===group);b.onclick=()=>{group=g;renderProps()};ts.append(b)}
+ el.append(ts);
+ for(const s of SECTIONS){
+  if(s.group!==group||!s.views.includes(view))continue;
+  if(s.globalOnly&&!(sel.length===1&&sel[0]==='global'))continue;
+  const box=document.createElement('div');box.className='sect';
+  const h4=document.createElement('h4');h4.innerHTML=s.title+' <span>· 写入'+(sel.length===1&&sel[0]==='global'?'全局默认':sel.length>1?'所选 '+sel.length+' 个对象':'所选对象')+'</span>';
+  box.append(h4);
+  for(const [k,label,effect,wired] of (FIELDS[s.key]||[])){
+   if(!inView(effect))continue;
+   const r2=document.createElement('div');r2.className='frow';
+   const lab=document.createElement('label');lab.textContent=label;lab.htmlFor='field-'+k;
+   const ctl=document.createElement('div');ctl.className='ctl';
+   let input;
+   if(['sourceConvention','channel','windowMode','widthMode'].includes(k)){
+    input=document.createElement('select');
+    const opts={sourceConvention:['gguf 原值','hf 约定'],channel:['full 完整幅度','feature 谱','rowcol 行列','residual 残差'],windowMode:['range 每张量跨度','reference 参考标尺'],widthMode:['equal 同组等宽','params 按参数规模']}[k];
+    for(const o of opts)input.append(new Option(o));
+   }else if(['visible','include','filter','extraDiagnostics'].includes(k)){
+    input=document.createElement('input');input.type='checkbox';input.checked=k!=='filter';
+   }else if(wired==='win'){
+    input=document.createElement('input');input.type='range';
+    input.min=-0.5;input.max=1.5;input.step=.01;input.value=wins[k];
+    input.oninput=()=>{wins[k]=+input.value;draw()};
+   }else{
+    input=document.createElement('input');input.type='number';input.step='any';
+    input.value={gridX:16,gridY:16,gridZ:32,subI:4,subJ:4,subK:4,cellA:.012,cellB:.012,cellC:.012,frameT:.04,frameGray:0,shellT:.02,shellGray:0,labelSize:.7,labelDepth:.1,labelGray:.5,gap:0,pitch:.08,dotUm:60}[k]??1;
+   }
+   input.id='field-'+k;input.title='原型演示'+(wired==='win'?' · 已接线':' · 未接线');ctl.append(input);
+   const inh=document.createElement('button');inh.className='inh';
+   const isOwn=!!own[single?.id+':'+k];
+   inh.textContent=isOwn?'继':'锁';inh.title=isOwn?'恢复继承，读取上级当前值':'固定当前有效值为本地覆盖';
+   inh.onclick=()=>{own[single?.id+':'+k]=!isOwn;renderProps()};
+   const src=document.createElement('div');src.className='src'+(isOwn?' local':'');
+   src.textContent=sel.length===1&&sel[0]==='global'?'全局默认':isOwn?'本地覆盖':'继承自：全局';
+   r2.append(lab,inh,ctl,src);box.append(r2);
+  }
+  if(NOTES[s.key]){const p=document.createElement('p');p.className='note'+(s.key==='calculation'?' warn':'');p.textContent=NOTES[s.key];box.append(p)}
+  el.append(box);
+ }
+}
+function available(s){
+ if(s.key==='machine')return sel.length===1&&sel[0]==='global';
+ if(['slice','gray','filter','cell','subcell','structure','compose','results','calculation','snowpose','layout'].includes(s.key))
+  return sel.some(id=>['block','layer','tower','root','group','global'].includes(node(id)?.type));
+ if(s.key==='labels')return sel.some(id=>['block','global','label','labelGroup'].includes(node(id)?.type));
+ if(s.key==='transform')return sel.some(id=>!['global','project','reference'].includes(node(id)?.type));
+ return true;
+}
+/* 右栏页签：属性 / 后验报告，状态互不销毁 */
+let reportOpen=false,propsScroll=0,reportScroll=0;
+$('#t-props').onclick=()=>switchRight(false);
+$('#t-report').onclick=()=>switchRight(true);
+function switchRight(toReport){
+ if(toReport===reportOpen)return;
+ reportOpen=toReport;
+ if(reportOpen)propsScroll=$('#props').scrollTop;
+ $('#props').hidden=toReport;$('#report').hidden=!toReport;
+ $('#t-props').setAttribute('aria-pressed',String(!toReport));
+ $('#t-report').setAttribute('aria-pressed',String(toReport));
+ $('#report').scrollTop=reportScroll;
+}
+new MutationObserver(()=>{if(!reportOpen)reportScroll=$('#props').scrollTop}).observe($('#props'),{childList:true});
+$('#q').oninput=e=>buildTree(e.target.value.trim().toLowerCase());
+$('#docBtn').onclick=()=>$('#doc').hidden=false;
+$('#docX').onclick=()=>$('#doc').hidden=true;
+$('#doc').addEventListener('click',e=>{if(e.target===$('#doc'))$('#doc').hidden=true});
+buildTree();select(['global']);draw();
+</script>
+</body>
+</html>

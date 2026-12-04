@@ -162,7 +162,6 @@
     }
     render(){
       const M=this.model;this.ids=this.ids.filter(id=>M.nodes.has(id));const ids=this.ids;
-      document.getElementById('property-title').textContent=ids.length===1?M.nodes.get(ids[0]).name:ids.length?'已选 '+ids.length+' 个对象':'对象属性';
       document.getElementById('property-kind').textContent=ids.length===1?typeNames[M.nodes.get(ids[0]).type]:'';this.content.textContent='';this.identity.textContent='';this.curveUI=null;this.tabbar.hidden=!ids.length;
       const summary=document.getElementById('property-summary');summary.textContent=ids.length?((ids.length===1&&ids[0]==='global'?'当前作用域：全局默认。':'当前作用域：'+ids.map(id=>M.nodes.get(id).name).join('、')+'。')+'修改值才覆盖，其余实时继承；分类只改变查看，不改变修改对象。'):'在树或视口选择对象；不自动把输入当作修改全局。';
       if(!ids.length){this.syncPresentation();return;}const first=M.nodes.get(ids[0]),global=ids.length===1&&first.type==='global';

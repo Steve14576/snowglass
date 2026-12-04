@@ -48,31 +48,19 @@
 <aside id="sidebar" aria-label="对象与属性">
   <section class="model-card" id="model-card" aria-label="当前模型"></section>
   <section class="tree-panel">
-    <div class="panel-heading"><h2>文件树</h2>
-      <div class="mini-actions"><button id="new-box">＋长方体</button><button id="new-cylinder">＋圆柱</button></div>
-    </div>
-    <div class="tree-tools">
-      <button id="select-all" title="Ctrl+A">全选</button>
-      <button id="select-none">清空</button>
-      <button id="box-select" title="常驻框选；也可直接 Shift 在视口拖动">框选</button>
-    </div>
-    <details class="tree-batch">
-      <summary>批量选择</summary>
-      <div class="batch-row"><label>层号 <input id="layer-number" type="number" min="0" max="31" value="16"></label><button id="select-layer">选该层</button></div>
-      <div class="batch-row"><select id="slot" aria-label="按功能列选择"><option value="mixer">序列混合</option><option value="ffn">FFN</option><option value="norm1">Norm 1</option><option value="norm2">Norm 2</option><option value="vision">视觉塔</option></select><button id="select-column">选该列</button></div>
-    </details>
+    <div class="panel-heading"><h2>文件树</h2></div>
     <input id="tree-search" type="search" placeholder="查找组、文本标签、对象、层号、张量" aria-label="查找文件树">
-    <div id="tree" role="tree" aria-label="工程文件树"></div>
-    <div class="tree-actions">
+    <div class="tree-actions" role="group" aria-label="对象操作">
       <button id="group">打组</button>
       <button id="ungroup">解组</button>
       <button id="ungroup-keep" title="把组实际覆盖项下放为成员本地值">解组·保留</button>
       <button id="remove">删除</button>
     </div>
+    <div id="tree" role="tree" aria-label="工程文件树"></div>
   </section>
   <div id="tree-splitter" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="调整文件树与属性高度"></div>
   <section class="property-panel">
-    <div class="panel-heading"><h2 id="property-title">对象属性</h2><span id="property-kind"></span></div>
+    <div class="panel-heading"><h2 id="property-title">属性</h2><span id="property-kind"></span></div>
     <div id="property-summary"></div>
     <div id="properties"></div>
   </section>

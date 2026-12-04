@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>snowglass · 编辑器布局原型 A/B/C</title>
+<style>
+:root{--bg:#0a0c0f;--panel:#12151a;--panel2:#161a20;--border:#262c36;--border2:#333b47;
+ --ink:#e9ecf2;--muted:#98a2b3;--faint:#6b7484;--accent:#e8b84b;--teal:#7fd1c0;--radius:10px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.65 "Segoe UI",system-ui,sans-serif;
+ padding:48px 24px 80px;max-width:1060px;margin:0 auto}
+h1{font-size:22px;letter-spacing:.01em;margin-bottom:6px}
+.sub{color:var(--muted);margin-bottom:34px}
+h2{font-size:15px;margin:34px 0 12px;color:var(--accent);letter-spacing:.04em}
+p{margin:8px 0;color:#c9cfda}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:18px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;display:block;color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
+.card:hover{border-color:var(--border2);transform:translateY(-2px)}
+.card .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;color:#1a1408;background:var(--accent);border-radius:4px;padding:2px 8px;margin-bottom:10px}
+.card h3{font-size:15px;margin-bottom:6px}
+.card p{font-size:12.5px;color:var(--muted);margin:4px 0}
+.card .verdict{margin-top:10px;font-size:12px;color:var(--teal)}
+pre{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;
+ font:12px/1.55 Consolas,monospace;color:#b8c2d0;overflow:auto;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);color:var(--muted);font-weight:600}
+.note{border-left:3px solid var(--teal);background:rgba(127,209,192,.06);padding:10px 14px;border-radius:0 8px 8px 0;margin:14px 0;font-size:13px}
+</style>
+</head>
+<body>
+<h1>编辑器布局原型 · 三个平行方向</h1>
+<p class="sub">回答一个问题：<b>文件树与属性面板，应该上下共享一条侧栏，还是左右各占一条？</b>三个原型用同一套视觉语言、同一批占位交互、同一种伪随机雪花，比较对象只有布局本身。</p>
+
+<h2>共同基准（三个原型完全一致）</h2>
+<p>为了让差异只来自布局，三个原型共用以下基准，互不依赖现有工程：</p>
+<pre>· 雪花是种子化伪随机点阵（同一个块每次打开长得一样），不读权重、不请求 8128 服务
+· 顶栏只是占位：按钮看得见、不接服务
+· 同一份树数据、同一批块、同一套字段与继承/锁定交互
+· 已按上一轮结论收拢：文件树 = 标题 + 搜索 + 树本体；
+  选择/操作收进菜单；属性面板有固定名称「属性」+ 独立作用域行
+· 每页右上角「说明书」按钮：内含该方案的分析 / 原因 / 赏析</pre>
+
+<h2>三个方向</h2>
+<div class="cards">
+ <a class="card" href="a-left-stack.html">
+  <span class="tag">原型 A</span>
+  <h3>左侧上下分区</h3>
+  <p>树在上、属性在下，共享一条侧栏；中间拖拽条分配高度。</p>
+  <p>现状的最小改良：清掉工具占位、正层级名，但「树与属性争高度」的结构性矛盾仍在。</p>
+  <div class="verdict">低风险基线 · 视口最大化</div>
+ </a>
+ <a class="card" href="b-left-tree-right-props.html">
+  <span class="tag">原型 B</span>
+  <h3>左树 · 右属性</h3>
+  <p>树与属性各占一条全高侧栏，中间完整视口；后验报告降为属性区旁的页签。</p>
+  <p>让「选对象 → 看继承 → 改参数 → 看几何」这条主链路两头都稳定可见。</p>
+  <div class="verdict">主推方向 · 报告页签化</div>
+ </a>
+ <a class="card" href="c-single-side-tabs.html">
+  <span class="tag">原型 C</span>
+  <h3>单侧栏切换</h3>
+  <p>一条侧栏装「文件树 / 属性」两个页签，轮流独占全部高度；选中可自动切换（可关闭）。</p>
+  <p>A 的矛盾解法的极端形态：不争高度，改排队。窄屏与专注模式最舒适。</p>
+  <div class="verdict">窄屏 / 降级形态 · 交互有切换成本</div>
+ </a>
+</div>
+
+<h2>结构对照</h2>
+<table>
+ <tr><th style="width:19%"></th><th>A 左侧上下分区</th><th>B 左树右属性</th><th>C 单侧栏切换</th></tr>
+ <tr><td>树与属性关系</td><td>上下共享高度，拖拽条分配</td><td>左右各占全高</td><td>同栏页签，轮流独占</td></tr>
+ <tr><td>视口宽度</td><td>最大</td><td>减少约一条侧栏宽</td><td>最大</td></tr>
+ <tr><td>选对象→改属性</td><td>视线在上下两块间跳</td><td>两头常驻，最顺</td><td>需切页签（可自动）</td></tr>
+ <tr><td>后验报告</td><td>视口内浮层（现状）</td><td>属性区旁页签，按需打开</td><td>未展开（同 B 思路可加）</td></tr>
+ <tr><td>主要风险</td><td>长树把属性压瘪</td><td>小屏三栏拥挤；视口变窄</td><td>连续多选被切换打断</td></tr>
+ <tr><td>适合场景</td><td>宽屏 · 属性调整零散 · 先清占位</td><td>桌面主布局 · 多层多组编辑</td><td>窄屏 · 分步专注 · B 的降级形态</td></tr>
+</table>
+
+<h2>推荐倾向（待你拍板，不是结论）</h2>
+<div class="note">
+ 桌面主布局倾向 <b>B</b>：你的主链路是「树里挑对象、属性里对照继承并修改、回头看几何」，
+ 两头需要同时稳定在场；报告是阶段性检查，页签化即可，不值得为它把属性挤进左侧。
+ <b>A</b> 是低风险改良，适合作为不想动骨架时的过渡；<b>C</b> 不作为桌面默认，留给窄屏和专注模式。
+ 判断依据不是「像哪个软件」，而是：编辑时是否需要树与属性长期并排——从这两张截图的操作方式看，需要。
+</div>
+
+<h2>阅读建议</h2>
+<p>三个原型都请做同一组动作，再回来看说明书里的赏析是否印证：</p>
+<pre>1. 树里选一个权重块 → 看属性作用域行与视口高亮
+2. 切到「灰度与筛选」子页签 → 拖黑端/白端滑块 → 看该块雪花变化
+3. A：拖中间分隔条，把树压到最矮，看属性还剩多少可用高度
+   B：切右栏「后验报告」页签再切回属性，看两边状态是否都保留
+   C：关掉「选中后自动切换」，在树里连续多选，感受是否被打断
+4. 树头部「选择 ▾」「操作 ⋯」菜单：全选 / 框选 / 打组，确认功能没因收拢而丢失</pre>
+</body>
+</html>

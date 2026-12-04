@@ -95,7 +95,7 @@ kbd{font:10px/1 ui-monospace,Consolas,monospace;border:1px solid hsl(var(--borde
 #sidebar-resizer:hover,#sidebar-resizer:focus-visible{background:hsl(var(--accent))}
 
 /* 对象树 */
-.tree-panel{display:grid;grid-template-rows:auto auto auto auto minmax(0,1fr) auto;min-height:0}
+.tree-panel{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);min-height:0}
 .tree-row.tree-section{font-weight:550}
 .tree-empty{font-size:9px;color:hsl(var(--muted))}
 .tree-empty{padding:4px 6px}
@@ -104,17 +104,6 @@ kbd{font:10px/1 ui-monospace,Consolas,monospace;border:1px solid hsl(var(--borde
   padding:6px 10px;border-bottom:1px solid hsl(var(--border));
 }
 h2{font-size:11px;font-weight:550;letter-spacing:-.01em;margin:0}
-.mini-actions{display:flex;gap:3px}
-.mini-actions button{font-size:9px;padding:2px 5px}
-.tree-tools{display:flex;gap:3px;padding:5px 8px 0}
-.tree-tools button{flex:1;font-size:10px;padding:3px 0}
-.tree-batch{margin:4px 8px 0;font-size:10px}
-.tree-batch>summary{cursor:pointer;color:hsl(var(--muted));padding:2px 0}
-.batch-row{display:flex;align-items:center;gap:4px;margin:4px 0}
-.batch-row label{display:flex;align-items:center;gap:4px;font-size:10px;color:hsl(var(--muted));flex:1}
-.batch-row input[type=number]{width:48px;padding:2px 3px;font-size:10px}
-.batch-row select{flex:1;font-size:10px;padding:2px 3px;min-width:0}
-.batch-row button{font-size:10px;padding:2px 6px}
 #tree-search{margin:5px 8px;padding:3px 6px;min-width:0;background:hsl(var(--surface));color:hsl(var(--ink));border:1px solid hsl(var(--border));border-radius:4px}
 #tree{overflow:auto;padding:0 4px;scrollbar-width:thin;min-height:0}
 .tree-row{
@@ -130,14 +119,14 @@ h2{font-size:11px;font-weight:550;letter-spacing:-.01em;margin:0}
 .tree-badge{font-size:9px;color:hsl(var(--accent));padding-right:4px}
 .tree-state{width:5px;height:5px;border-radius:50%;background:hsl(var(--muted));flex-shrink:0}
 .tree-state.real{background:hsl(var(--accent))}
-.tree-actions{display:flex;flex-wrap:wrap;gap:3px;border-top:1px solid hsl(var(--border));padding:4px 7px}
+.tree-actions{display:flex;flex-wrap:wrap;gap:3px;margin:0 8px 5px;padding:0}
 .tree-actions button{font-size:9px;padding:2px 5px}
 
 /* 属性区：位置固定，独立滚动 */
 .property-panel{overflow:auto;min-height:0;scrollbar-width:thin}
 #property-summary{font-size:9px;color:hsl(var(--muted));padding:4px 9px;overflow-wrap:anywhere;letter-spacing:-.01em}
 #properties{padding:0 9px 10px}
-.property-tabs{display:flex;gap:2px;flex-wrap:wrap;position:sticky;top:0;z-index:2;background:hsl(var(--panel));border-bottom:1px solid hsl(var(--border));padding:3px 0 4px}
+.property-tabs{display:flex;gap:2px;flex-wrap:wrap;position:sticky;top:0;z-index:2;background:hsl(var(--panel));padding:3px 0 4px}
 .property-tabs button{font-size:10px;padding:4px 7px;min-height:28px;border:1px solid transparent;border-radius:4px;color:hsl(var(--muted));background:transparent}
 .property-tabs button:hover{background:hsl(var(--hover))}
 .property-tabs button[aria-pressed="true"]{color:hsl(var(--ink));border-color:hsl(var(--border));background:hsl(var(--hover))}

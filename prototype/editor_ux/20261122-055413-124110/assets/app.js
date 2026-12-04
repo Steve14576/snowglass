@@ -306,14 +306,14 @@
       safe(()=>model.ungroup(id,keep));select(children);message(keep?'已解组，明确保留了相关局部覆盖':'已解组，未覆盖项继续继承');}
     $('group').onclick=group;$('ungroup').onclick=()=>ungroup(false);$('ungroup-keep').onclick=()=>ungroup(true);
     $('remove').onclick=async()=>{const ids=model.roots(selected);if(!ids.length)return;if(await confirmAction('从当前工程删除所选及其内容',ids.map(id=>model.nodes.get(id).name).join('\n')+'\n可撤销；不删除权重或缓存。删除源块会解除相关标注跟随，并保留最后位置。'))safe(()=>{model.removeMany(ids);select([]);});};
-    $('new-box').onclick=()=>safe(()=>select([model.newGhost('box')]));$('new-cylinder').onclick=()=>safe(()=>select([model.newGhost('cylinder')]));
     $('undo').onclick=()=>safe(()=>model.undo());$('redo').onclick=()=>safe(()=>model.redo());
-    $('select-all').onclick=()=>select([...model.nodes.values()].filter(n=>n.type==='block').map(n=>n.id));$('select-none').onclick=()=>select([]);
-    $('select-layer').onclick=()=>select(topo.blocks.filter(b=>b.layer===+$('layer-number').value&&!b.id.startsWith('V')&&model.nodes.has(b.id)).map(b=>b.id));
-    $('select-column').onclick=()=>select(topo.blocks.filter(b=>model.nodes.has(b.id)&&($('slot').value==='vision'?b.id.startsWith('V'):!b.id.startsWith('V')&&b.slot===$('slot').value)).map(b=>b.id));
+    // 第一批只撤左栏入口；选择算法与毛坯创建仍保留，后续工具命令直接复用。
+    function selectAll(){select([...model.nodes.values()].filter(n=>n.type==='block').map(n=>n.id));}
+    function clearSelection(){select([]);}
+    function selectLayer(layer){select(topo.blocks.filter(b=>b.layer===layer&&!b.id.startsWith('V')&&model.nodes.has(b.id)).map(b=>b.id));}
+    function selectColumn(slot){select(topo.blocks.filter(b=>model.nodes.has(b.id)&&(slot==='vision'?b.id.startsWith('V'):!b.id.startsWith('V')&&b.slot===slot)).map(b=>b.id));}
     const mode=value=>{scene.setMode(value);document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===value));};document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>mode(b.dataset.mode));
-    const boxButton=$('box-select'),syncBox=()=>{boxButton.classList.toggle('active',scene.boxMode);boxButton.setAttribute('aria-pressed',String(scene.boxMode));};
-    boxButton.onclick=()=>{scene.boxMode=!scene.boxMode;syncBox();};
+    function toggleBoxSelect(){scene.boxMode=!scene.boxMode;}
     $('view-prepare').onclick=()=>setView('prepare');
     $('view-preview').onclick=()=>setView('preview');
     $('view-secondary').onclick=()=>setView('preview2');
@@ -484,10 +484,10 @@
       if(e.ctrlKey&&key==='g'){e.preventDefault();group();return;}
       if(key==='escape'){closePop();return;}
       if(typing)return;
-      if(e.ctrlKey&&key==='a'){e.preventDefault();select([...model.nodes.values()].filter(n=>n.type==='block').map(n=>n.id));return;}
+      if(e.ctrlKey&&key==='a'){e.preventDefault();selectAll();return;}
       if(!e.ctrlKey&&!e.altKey){
         if({w:'translate',e:'rotate',r:'scale',q:'off'}[key])mode({w:'translate',e:'rotate',r:'scale',q:'off'}[key]);
-        if(key==='b')boxButton.click();
+        if(key==='b')toggleBoxSelect();
         if(key==='f')$('focus-toggle').click();
         if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();$('remove').click();}
       }

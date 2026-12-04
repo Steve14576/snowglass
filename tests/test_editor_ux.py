@@ -531,9 +531,11 @@ def main():
                     if(!keys.textContent.includes('跳选'))throw Error('键位表内容缺失');
                     document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
                     if(!keys.hidden)throw Error('Esc 没关闭弹层');
-                    const treeTools=document.querySelectorAll('.tree-tools button').length;
-                    if(treeTools<3)throw Error('选择操作没有移到树面板');
-                    return {top_buttons:top.length,tree_tools:treeTools};
+                    if(document.querySelector('#new-box,#new-cylinder,.tree-tools,.tree-batch'))throw Error('第一批已撤的左栏入口仍存在');
+                    const search=document.getElementById('tree-search').getBoundingClientRect(),actions=document.querySelector('.tree-actions').getBoundingClientRect(),tree=document.getElementById('tree').getBoundingClientRect();
+                    if(search.bottom>actions.top||actions.bottom>tree.top)throw Error('对象操作不在搜索框与树本体之间');
+                    if(document.getElementById('property-title').textContent!=='属性')throw Error('属性面板标题不固定');
+                    return {top_buttons:top.length,object_actions:document.querySelectorAll('.tree-actions button').length};
                 }''')
                 page.evaluate('() => document.getElementById("view-preview").click()')
                 page.wait_for_function('document.getElementById("view-preview").getAttribute("aria-selected")==="true" && uxEditor.previewStatus.settled && uxEditor.results.length===65',timeout=180000)

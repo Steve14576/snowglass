@@ -135,6 +135,12 @@ class FrontendTests(unittest.TestCase):
               H.assert(t.bottom<=p.top&&p.bottom<=s.bottom+1,'文件树挤出属性区');
               H.assert(tree.clientHeight>0&&getComputedStyle(tree).overflowY==='auto','文件树没有统一滚动区');
               H.assert(!document.querySelector('.group-tree-panel'),'仍保留独立组树面板');
+              H.assert(!document.querySelector('#new-box,#new-cylinder,.tree-tools,.tree-batch'),'第一批已撤的左栏入口仍存在');
+              const panel=document.querySelector('.tree-panel'),search=document.getElementById('tree-search'),actions=document.querySelector('.tree-actions');
+              H.assert(search.getBoundingClientRect().bottom<=actions.getBoundingClientRect().top&&actions.getBoundingClientRect().bottom<=tree.getBoundingClientRect().top,'对象操作不在搜索框与树本体之间');
+              H.assert([...actions.querySelectorAll('button')].map(b=>b.id).join('|')==='group|ungroup|ungroup-keep|remove','对象按钮被合并或顺序改变');
+              H.assert(document.getElementById('property-title').textContent==='属性','属性面板没有固定标题');
+              H.assert(panel.querySelector('.panel-heading h2').textContent==='文件树','文件树标题改变');
             }""")
         self.page.set_viewport_size({"width": 1600, "height": 1050})
 
@@ -254,6 +260,17 @@ class FrontendTests(unittest.TestCase):
         try:
             page.goto("http://snowglass.test:8128/", wait_until="domcontentloaded")
             page.wait_for_function("window.uxEditor && uxEditor.slicing.online")
+            page.keyboard.press("Control+a")
+            expected = page.evaluate("[...uxEditor.model.nodes.values()].filter(n=>n.type==='block').length")
+            self.assertGreater(expected, 0)
+            self.assertEqual(page.evaluate("uxEditor.selected.length"), expected)
+            page.keyboard.press("b")
+            self.assertTrue(page.evaluate("uxEditor.scene.boxMode"))
+            page.keyboard.press("b")
+            self.assertFalse(page.evaluate("uxEditor.scene.boxMode"))
+            page.evaluate("uxEditor.select(['global'])")
+            self.assertEqual(page.locator("#property-title").inner_text(), "属性")
+            self.assertIn("当前作用域：全局默认", page.locator("#property-summary").inner_text())
             page.evaluate("""async () => {
               const u=uxEditor,m=u.model;
               m.setLocalTRS('embed',{t:[2,1,-1],r:[.1,.2,0],s:[1.2,.9,1]});

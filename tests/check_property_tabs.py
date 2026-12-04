@@ -17,6 +17,53 @@ with sync_playwright() as pw:
         page.goto('http://127.0.0.1:8128', wait_until='domcontentloaded')
         page.wait_for_function('window.uxEditor && uxEditor.slicing.online')
         page.wait_for_timeout(1200)
+        layout = page.evaluate("""() => {
+          const search=document.getElementById('tree-search').getBoundingClientRect(),actions=document.querySelector('.tree-actions').getBoundingClientRect(),tree=document.getElementById('tree').getBoundingClientRect();
+          return {removed:!document.querySelector('#new-box,#new-cylinder,.tree-tools,.tree-batch'),ordered:search.bottom<=actions.top&&actions.bottom<=tree.top,buttons:[...document.querySelectorAll('.tree-actions button')].map(b=>b.id),title:document.getElementById('property-title').textContent,extraLines:[getComputedStyle(document.querySelector('.tree-actions')).borderBottomWidth,getComputedStyle(document.querySelector('.property-tabs')).borderBottomWidth],mainLine:getComputedStyle(document.querySelector('.panel-heading')).borderBottomWidth};
+        }""")
+        assert layout['removed'] and layout['ordered'] and layout['title'] == '属性', layout
+        assert layout['buttons'] == ['group', 'ungroup', 'ungroup-keep', 'remove'], layout
+        assert layout['extraLines'] == ['0px', '0px'] and layout['mainLine'] == '1px', layout
+        page.keyboard.press('Control+a')
+        assert page.evaluate("uxEditor.selected.length === [...uxEditor.model.nodes.values()].filter(n=>n.type==='block').length")
+        page.keyboard.press('b')
+        assert page.evaluate('uxEditor.scene.boxMode')
+        page.keyboard.press('b')
+        assert not page.evaluate('uxEditor.scene.boxMode')
+        print('左栏第一批布局与 Ctrl+A / B:', layout)
+        members = page.evaluate("""() => {
+          const m=uxEditor.model,counts=new Map();
+          for(const n of m.nodes.values())if(n.type==='block')counts.set(n.parent,(counts.get(n.parent)||0)+1);
+          const parent=[...counts].find(([,count])=>count>=2)[0];
+          return m.children(parent).filter(n=>n.type==='block').slice(0,2).map(n=>n.id);
+        }""")
+        page.evaluate("ids=>uxEditor.select(ids)", members)
+        page.locator('#group').click()
+        if page.locator('#confirm-dialog').evaluate('d=>d.open'):
+            page.locator('#confirm-ok').click()
+        page.wait_for_function("uxEditor.selected.length===1&&uxEditor.model.nodes.get(uxEditor.selected[0]).type==='group'")
+        group_id = page.evaluate('uxEditor.selected[0]')
+        page.locator('#ungroup-keep').click()
+        if page.locator('#confirm-dialog').evaluate('d=>d.open'):
+            page.locator('#confirm-ok').click()
+        page.wait_for_function("id=>!uxEditor.model.nodes.has(id)", arg=group_id)
+        assert page.evaluate('(ids)=>ids.every(id=>uxEditor.selected.includes(id))', members)
+        page.evaluate("ids=>uxEditor.select(ids)", members)
+        page.locator('#group').click()
+        if page.locator('#confirm-dialog').evaluate('d=>d.open'):
+            page.locator('#confirm-ok').click()
+        page.wait_for_function("uxEditor.selected.length===1&&uxEditor.model.nodes.get(uxEditor.selected[0]).type==='group'")
+        group_id = page.evaluate('uxEditor.selected[0]')
+        page.locator('#ungroup').click()
+        if page.locator('#confirm-dialog').evaluate('d=>d.open'):
+            page.locator('#confirm-ok').click()
+        page.wait_for_function("id=>!uxEditor.model.nodes.has(id)", arg=group_id)
+        page.locator('#remove').click()
+        page.locator('#confirm-ok').click()
+        page.wait_for_function('(ids)=>ids.every(id=>!uxEditor.model.nodes.has(id))', arg=members)
+        page.locator('#undo').click()
+        page.wait_for_function('(ids)=>ids.every(id=>uxEditor.model.nodes.has(id))', arg=members)
+        print('打组 / 解组·保留 / 解组 / 删除 / 撤销实际按钮: OK')
         def visible():
             return page.evaluate("[...uxEditor.inspector.content.querySelectorAll('.prop-section')].filter(d=>!d.hidden).map(d=>d.dataset.section)")
         def visible_groups():
