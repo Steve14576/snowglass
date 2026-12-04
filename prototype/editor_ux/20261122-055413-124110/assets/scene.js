@@ -2,8 +2,8 @@
 (() => {
   'use strict';
   class Scene {
-    constructor(element,model,onSelect,onHover,onGesture){
-      const T=THREE;this.model=model;this.element=element;this.onSelect=onSelect;this.onHover=onHover;this.onGesture=onGesture;this.selected=[];this.selectionCenter='group';this.exposure=1;this.scopeAll=false;this.snowMeshes=new Map();this.isolate=false;this.observation=[];
+    constructor(element,model,onSelect,onHover,onGesture,onContext){
+      const T=THREE;this.model=model;this.element=element;this.onSelect=onSelect;this.onHover=onHover;this.onGesture=onGesture;this.onContext=onContext||(()=>{});this.selected=[];this.selectionCenter='group';this.exposure=1;this.scopeAll=false;this.snowMeshes=new Map();this.isolate=false;this.observation=[];
       this.renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));this.renderer.setClearColor(0x000000);element.append(this.renderer.domElement);
       this.initWorldAxes();
       this.scene=new T.Scene();this.camera=new T.PerspectiveCamera(42,1,.001,2000);this.camera.up.set(0,0,1);this.orbit=new T.OrbitControls(this.camera,this.renderer.domElement);this.orbit.addEventListener('change',()=>this.render());
@@ -28,8 +28,9 @@
         if(Math.abs(d.determinant())<1e-12)return;model.updateGesture(()=>{for(const [id,local] of this.startLocals)model.nodes.get(id).local=local.slice();model.delta(this.selected,d,this.mode,this.startSelectionCenter);});this.onGesture(true);});
       this.ray=new T.Raycaster();this.mouse=new T.Vector2();this.blockIds=[];this.boxMode=false;this.down=null;
       const canvas=this.renderer.domElement;
-      // 右键留给平移视角：捕获阶段先关手柄，避免右键落在手柄上时误移对象；左键才参与选择与框选。
-      canvas.addEventListener('pointerdown',e=>{if(e.button===2)this.gumball.enabled=false;},{capture:true});
+      // 右键拖动始终平移；只有原地松开且落点属于当前选区时才请求对象菜单，绝不右键改选。
+      canvas.addEventListener('pointerdown',e=>{if(e.button===2){this.gumball.enabled=false;this.rightDown={x:e.clientX,y:e.clientY,id:this.pick(e)};}},{capture:true});
+      canvas.addEventListener('contextmenu',e=>e.preventDefault());
       const restoreGizmo=()=>{this.gumball.enabled=true;};
       window.addEventListener('pointerup',restoreGizmo);window.addEventListener('pointercancel',restoreGizmo);
       canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;this.down={x:e.clientX,y:e.clientY,shift:e.shiftKey,ctrl:e.ctrlKey||e.metaKey};
@@ -38,6 +39,10 @@
       canvas.addEventListener('pointermove',e=>{if(this.boxStart){const r=element.getBoundingClientRect(),box=document.getElementById('marquee');box.hidden=false;box.style.left=Math.min(e.clientX,this.boxStart.x)-r.left+'px';box.style.top=Math.min(e.clientY,this.boxStart.y)-r.top+'px';box.style.width=Math.abs(e.clientX-this.boxStart.x)+'px';box.style.height=Math.abs(e.clientY-this.boxStart.y)+'px';return;}
         if(!this.gumball.dragging)this.onHover(this.pick(e),e);});
       canvas.addEventListener('pointerup',e=>{
+        if(e.button===2){const down=this.rightDown;this.rightDown=null;
+          if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<4&&down.id&&(this.selected.includes(down.id)||this.model.leaves(this.selected).includes(down.id))&&this.pick(e)===down.id)this.onContext(e,down.id);
+          return;
+        }
         if(this.boxStart){const a=this.boxStart,b={x:e.clientX,y:e.clientY},ids=[...this.blockIds,...this.annotationView.hits.map(m=>m.userData.id)].filter(id=>{const p=this.screen(id);return p.x>=Math.min(a.x,b.x)&&p.x<=Math.max(a.x,b.x)&&p.y>=Math.min(a.y,b.y)&&p.y<=Math.max(a.y,b.y);});
           this.boxStart=null;document.getElementById('marquee').hidden=true;this.orbit.enabled=true;this.onSelect(ids,'replace');return;}
         if(this.down&&Math.hypot(e.clientX-this.down.x,e.clientY-this.down.y)<4&&!this.gumball.axis&&!this.gumball.dragging){

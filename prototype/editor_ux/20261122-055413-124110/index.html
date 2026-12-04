@@ -124,6 +124,17 @@
 </section>
 </main>
 <footer class="statusbar"><span id="status" role="status">正在加载三维依赖与独立缓存……</span><span id="coverage"></span></footer>
+<div id="object-context-menu" class="context-menu" role="menu" aria-label="所选对象操作" hidden>
+  <button id="context-visibility" role="menuitem">隐藏所选</button>
+  <div class="context-separator" role="separator"></div>
+  <button id="context-group" role="menuitem"><span>打组</span><kbd>Ctrl+G</kbd></button>
+  <button id="context-ungroup" role="menuitem">解组</button>
+  <button id="context-ungroup-keep" role="menuitem">解组·保留当前参数</button>
+  <div class="context-separator" role="separator"></div>
+  <button id="context-focus" role="menuitem">聚焦所选</button>
+  <div class="context-separator" role="separator"></div>
+  <button id="context-remove" class="danger" role="menuitem"><span>删除</span><kbd>Delete</kbd></button>
+</div>
 <dialog id="confirm-dialog"><form method="dialog"><h2 id="confirm-title"></h2><pre id="confirm-body"></pre><div class="dialog-actions"><button value="cancel">取消</button><button id="confirm-ok" value="ok">确认</button></div></form></dialog>
 <dialog id="export-dialog"><h2>导出当前范围</h2><label class="dialog-row">格式<select id="export-format"><option value="3mf">3MF · 一级连续灰度</option><option value="obj">OBJ · 二级独立实体</option><option value="stl">STL · 二级独立实体</option><option value="step">STEP · 二级封闭分面实体</option></select></label><p id="export-note" class="dialog-note"></p><div class="dialog-actions"><button id="export-close" type="button">关闭</button><button id="export-start" type="button">核验输入与预估</button></div></dialog>
 <dialog id="new-dialog"><form id="new-form">

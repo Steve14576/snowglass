@@ -112,6 +112,7 @@ h2{font-size:11px;font-weight:550;letter-spacing:-.01em;margin:0}
 }
 .tree-row:hover{background:hsl(var(--surface))}
 .tree-row.selected{background:hsl(var(--accent)/.16);color:hsl(var(--accent));box-shadow:inset 2px 0 0 hsl(var(--accent))}
+.tree-row.is-hidden .tree-name,.tree-row.is-hidden .tree-state,.tree-row.is-hidden .tree-kind,.tree-row.is-hidden .tree-badge{opacity:.45}
 .tree-row.dragover{outline:1px solid hsl(var(--accent))}
 .tree-row .disclose{border:0;background:none;padding:0;width:14px;color:hsl(var(--muted));font-size:9px}
 .tree-name{overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
@@ -121,6 +122,12 @@ h2{font-size:11px;font-weight:550;letter-spacing:-.01em;margin:0}
 .tree-state.real{background:hsl(var(--accent))}
 .tree-actions{display:flex;flex-wrap:wrap;gap:3px;margin:0 8px 5px;padding:0}
 .tree-actions button{font-size:9px;padding:2px 5px}
+.context-menu{position:fixed;z-index:30;min-width:210px;padding:4px;background:hsl(var(--panel));border:1px solid hsl(var(--line));border-radius:6px;box-shadow:0 10px 28px hsl(var(--bg)/.7)}
+.context-menu button{display:flex;align-items:center;justify-content:space-between;gap:18px;width:100%;padding:7px 9px;border:0;border-radius:3px;background:transparent;color:hsl(var(--ink));text-align:left}
+.context-menu button:hover,.context-menu button:focus-visible{background:hsl(var(--surface));outline:none}
+.context-menu button.danger{color:hsl(var(--danger))}
+.context-menu kbd{font-size:9px}
+.context-separator{height:1px;margin:3px 5px;background:hsl(var(--border))}
 
 /* 属性区：位置固定，独立滚动 */
 .property-panel{overflow:auto;min-height:0;scrollbar-width:thin}

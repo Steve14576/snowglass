@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   class Tree {
-    constructor(model,data,select,reparent,options={}){this.model=model;this.data=data;this.select=select;this.reparent=reparent;this.onChange=options.onChange||(()=>{});this.open=new Set(['project']);this.groupOpen=new Set();this.sections=new Set();this.selected=[];this.flat=[];this.anchor=null;this.anchorKey=null;this.activeKey=null;this.reveal=false;
+    constructor(model,data,select,reparent,options={}){this.model=model;this.data=data;this.select=select;this.reparent=reparent;this.onChange=options.onChange||(()=>{});this.onContext=options.onContext||(()=>{});this.open=new Set(['project']);this.groupOpen=new Set();this.sections=new Set();this.selected=[];this.flat=[];this.anchor=null;this.anchorKey=null;this.activeKey=null;this.reveal=false;
       this.element=document.getElementById(options.element||'tree');this.search=document.getElementById(options.search||'tree-search');this.search.oninput=()=>this.render();this.rebuild();}
     // 并列子树只引用节点 id；操作父级仍由 Model 管理，不能为显示而复制或迁移节点。
     rebuild(){
@@ -62,15 +62,17 @@
       const append=(key,depth)=>{
         if(query&&!shown.has(key))return;const entry=this.entries.get(key),{id,n,view,virtual}=entry,children=this.entryChildren.get(key)||[],row=document.createElement('div');
         if(!virtual)this.flat.push(id);this.rowKeys.push(key);
-        row.className='tree-row'+(entry.section?' tree-section':'')+(this.selected.includes(id)?' selected':'');if(!virtual)row.dataset.id=id;row.dataset.key=key;row.dataset.view=view;if(entry.section)row.dataset.section=view;row.setAttribute('role','treeitem');if(!virtual)row.setAttribute('aria-selected',String(this.selected.includes(id)));row.setAttribute('aria-level',String(depth+1));row.tabIndex=this.selected.includes(id)||id==='project'?0:-1;row.style.paddingLeft=depth*13+'px';
+        row.className='tree-row'+(entry.section?' tree-section':'')+(this.selected.includes(id)?' selected':'')+(!virtual&&!M.active(id)?' is-hidden':'');if(!virtual)row.dataset.id=id;row.dataset.key=key;row.dataset.view=view;if(entry.section)row.dataset.section=view;row.setAttribute('role','treeitem');if(!virtual)row.setAttribute('aria-selected',String(this.selected.includes(id)));row.setAttribute('aria-level',String(depth+1));row.tabIndex=this.selected.includes(id)||id==='project'?0:-1;row.style.paddingLeft=depth*13+'px';
         const expanded=query||this.openState(entry).has(this.openId(entry));if(children.length||entry.section)row.setAttribute('aria-expanded',String(!!expanded));
         const disclose=document.createElement('button');disclose.className='disclose';disclose.textContent=children.length||entry.section?(expanded?'▾':'▸'):'';disclose.tabIndex=-1;disclose.setAttribute('aria-label','展开／折叠 '+n.name);
         disclose.onclick=e=>{e.stopPropagation();this.toggle(key);};row.append(disclose);
         const state=document.createElement('span');state.className='tree-state'+(n.type==='block'&&this.data.groups.has(n.sourceId)?' real':'');state.title=n.type==='block'?(this.data.groups.has(n.sourceId)?'已有真实统计缓存':'未计算／权重未收录'):n.type;row.append(state);
         const name=document.createElement('span');name.className='tree-name';name.textContent=n.name;name.title=n.id;row.append(name);
         if(['global','group','ghost','annotationRoot','labelGroup','label'].includes(n.type)){const tag=document.createElement('span');tag.className='tree-kind';tag.textContent={global:'全局',group:'组',ghost:'毛坯',annotationRoot:'标注',labelGroup:'标签组',label:'字'}[n.type];row.append(tag);}
+        if(!virtual&&!M.active(id)){const tag=document.createElement('span');tag.className='tree-kind';tag.textContent='隐';tag.title='已隐藏：不显示、不切片、不导出';row.append(tag);}
         const count=Object.keys(n.overrides).length;if(count||M.primaryGhost===id){const tag=document.createElement('span');tag.className='tree-badge';tag.textContent=M.primaryGhost===id?'主参照':count+'项覆盖';row.append(tag);}
         const choose=e=>{e.stopPropagation();if(virtual){this.toggle(key);return;}this.activeKey=key;this.reveal=true;const mode=e.ctrlKey||e.metaKey?'toggle':e.shiftKey?'range':'replace';this.select(mode==='range'?[id]:this.selectionTargets([id],view),mode,this);};row.onclick=choose;row.ondblclick=()=>{if(!virtual)this.toggle(key);};
+        row.oncontextmenu=e=>{e.preventDefault();if(!virtual&&this.selected.includes(id))this.onContext(e,id);};
         row.draggable=!virtual&&!['project','global','work','text','vision','refs','annotations'].includes(id);
         row.ondragstart=e=>{e.dataTransfer.setData('text/plain',JSON.stringify(M.roots(this.selectionTargets(this.selected.includes(id)?this.selected:[id],view))));e.dataTransfer.effectAllowed='move';};
         row.ondragover=e=>{if(['root','tower','layer','group','reference','annotationRoot','labelGroup'].includes(n.type)){e.preventDefault();row.classList.add('dragover');}};

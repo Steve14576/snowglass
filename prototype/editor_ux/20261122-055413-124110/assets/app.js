@@ -290,9 +290,9 @@
     }
     function hover(id,event){const card=$('hover-card');if(!id){card.hidden=true;return;}const n=model.nodes.get(id),source=topo.blocks.find(b=>b.id===n.sourceId);card.textContent=n.name+' · '+n.id+'\n'+(source?.tensors||[]).map(t=>t.gguf+' '+t.shape.join('×')).join('\n');
       const r=$('view').getBoundingClientRect();card.style.left=Math.max(8,Math.min(event.clientX-r.left+15,r.width-370))+'px';card.style.top=Math.max(8,Math.min(event.clientY-r.top+15,r.height-100))+'px';card.hidden=false;}
-    tree=new UXTree(model,data,select,reparent,{onChange:saveView});
+    tree=new UXTree(model,data,select,reparent,{onChange:saveView,onContext:openObjectMenu});
     inspector=new UXInspector(model,message,{select:ids=>{tree.reveal=true;select(ids);},transformCenter:value=>{scene.selectionCenter=value;inspector.render();},selectionCenter:()=>scene?.selectionCenter||'group',confirm:confirmAction,message,saveAnnotations});
-    scene=new UXScene($('view'),model,(ids,mode)=>{tree.reveal=true;select(ids,mode);},hover,()=>inspector.updateTransform());
+    scene=new UXScene($('view'),model,(ids,mode)=>{tree.reveal=true;select(ids,mode);},hover,()=>inspector.updateTransform(),openObjectMenu);
     scene.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));scene.pixelLayers=new UXPixelLayers(scene);scene.progressive=new UXProgressiveSnow(scene,()=>renderViewState());primary=scene.progressive;secondary=new UXSecondary.Preview(scene,()=>renderViewState());scene.resize();
     $('preview-detail').onchange=()=>{scene.progressive.setMode($('preview-detail').value);renderViewState();};
     window.addEventListener('pagehide',()=>{scene.pixelLayers.dispose();data.reader?.close();},{once:true});model.listeners.push(refresh);
@@ -304,6 +304,27 @@
       const children=model.children(id).map(n=>n.id),keys=Object.keys(g.overrides);
       if(keys.length&&!await confirmAction(keep?'解组并保留组局部设置':'解组后继续继承',keep?'仅将组实际覆盖的适用项下放为成员本地值，不盖过成员已有覆盖：\n'+keys.join('、'):'组的这些局部覆盖随组撤销，成员未覆盖项改为继承上级：\n'+keys.join('、')))return;
       safe(()=>model.ungroup(id,keep));select(children);message(keep?'已解组，明确保留了相关局部覆盖':'已解组，未覆盖项继续继承');}
+    function closeObjectMenu(){$('object-context-menu').hidden=true;}
+    function openObjectMenu(event){
+      event.preventDefault();closePop();const ids=selected.filter(id=>model.nodes.has(id));if(!ids.length)return;
+      const hideable=ids.filter(id=>model.canHide(id)),annotations=ids.every(id=>UXAnnotationState.is(model.nodes.get(id))),plain=ids.every(id=>!UXAnnotationState.is(model.nodes.get(id)));
+      const system=new Set(['project','global','work','text','vision','refs','annotations']),single=ids.length===1?model.nodes.get(ids[0]):null;
+      const available={
+        'context-visibility':hideable.length>0,
+        'context-group':ids.length>0&&(annotations||plain)&&ids.every(id=>!system.has(id)),
+        'context-ungroup':!!single&&['group','labelGroup'].includes(single.type),
+        'context-ungroup-keep':!!single&&['group','labelGroup'].includes(single.type),
+        'context-focus':model.leaves(ids).length>0,
+        'context-remove':ids.length>0&&ids.every(id=>!system.has(id))
+      };if(!Object.values(available).some(Boolean))return;
+      for(const [id,on] of Object.entries(available))$(id).hidden=!on;
+      const show=hideable.length&&hideable.every(id=>!model.active(id)),visibility=$('context-visibility');visibility.textContent=show?'显示所选':'隐藏所选';visibility.dataset.value=show?'show':'hide';
+      const menu=$('object-context-menu');menu.hidden=false;const w=menu.offsetWidth,h=menu.offsetHeight;
+      menu.style.left=Math.max(4,Math.min(event.clientX,innerWidth-w-4))+'px';menu.style.top=Math.max(4,Math.min(event.clientY,innerHeight-h-4))+'px';
+    }
+    $('context-visibility').onclick=()=>{const hide=$('context-visibility').dataset.value==='hide';closePop();safe(()=>{model.setHidden(selected,hide);message(hide?'已隐藏所选：不显示、不切片、不导出；对象与缓存保留':'已恢复所选显示；成员自己的隐藏状态保留');});};
+    $('context-group').onclick=()=>{closePop();group();};$('context-ungroup').onclick=()=>{closePop();ungroup(false);};$('context-ungroup-keep').onclick=()=>{closePop();ungroup(true);};
+    $('context-focus').onclick=()=>{closePop();isolation(false);scene.fit(selected);};$('context-remove').onclick=()=>{closePop();$('remove').click();};
     $('group').onclick=group;$('ungroup').onclick=()=>ungroup(false);$('ungroup-keep').onclick=()=>ungroup(true);
     $('remove').onclick=async()=>{const ids=model.roots(selected);if(!ids.length)return;if(await confirmAction('从当前工程删除所选及其内容',ids.map(id=>model.nodes.get(id).name).join('\n')+'\n可撤销；不删除权重或缓存。删除源块会解除相关标注跟随，并保留最后位置。'))safe(()=>{model.removeMany(ids);select([]);});};
     $('undo').onclick=()=>safe(()=>model.undo());$('redo').onclick=()=>safe(()=>model.redo());
@@ -319,12 +340,12 @@
     $('view-secondary').onclick=()=>setView('preview2');
     // 视图菜单与两个弹层：同一时间只开一个，点外部或 Esc 关闭。
     const pops=['view-menu-list','observe-pop','keys-pop'],popButtons=['view-menu-button','observe-button','keys-button'];
-    const closePop=()=>{pops.forEach(id=>{const el=$(id);if(el)el.hidden=true;});popButtons.forEach(id=>$(id).setAttribute('aria-expanded','false'));};
+    const closePop=()=>{pops.forEach(id=>{const el=$(id);if(el)el.hidden=true;});popButtons.forEach(id=>$(id).setAttribute('aria-expanded','false'));closeObjectMenu();};
     const togglePop=(button,pop)=>{const open=!$(pop).hidden;closePop();if(!open){$(pop).hidden=false;$(button).setAttribute('aria-expanded','true');}};
     $('view-menu-button').onclick=e=>{e.stopPropagation();togglePop('view-menu-button','view-menu-list');};
     $('observe-button').onclick=e=>{e.stopPropagation();togglePop('observe-button','observe-pop');};
     $('keys-button').onclick=e=>{e.stopPropagation();togglePop('keys-button','keys-pop');};
-    document.addEventListener('pointerdown',e=>{if(!e.target.closest('.view-tools'))closePop();});
+    document.addEventListener('pointerdown',e=>{if(!(e.target instanceof Element))return;if(!e.target.closest('.view-tools'))closePop();if(!e.target.closest('#object-context-menu'))closeObjectMenu();});
     const isolation=value=>{scene.isolate=value;const b=$('isolate-view');b.classList.toggle('active',value);b.setAttribute('aria-checked',String(value));scene.structure();scene.render();if(viewMode!=='preview2')refreshData();};
     $('isolate-view').onclick=()=>{isolation(!scene.isolate);closePop();};
     // 定位包络：只控制“看不看得到块在哪”，不参与到切片、不改任何结果数据。
