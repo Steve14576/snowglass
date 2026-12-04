@@ -213,10 +213,10 @@ def sample_structure(source, tick=lambda *a:None):
         yield part, np.where(keep,source['gray'],0), indices
 
 
-def occupied_meshes(source, header, path, tick=lambda *a:None):
-    """读取已有bit流；不从灰度重算占用。每个1生成一个独立封闭长方体。"""
+def occupied_points(source, header, path, tick=lambda *a:None):
+    """读取已有bit流并还原占用中心；不重算灰度，不创建实体或三角面。"""
     ijk=header.get('ijk',header.get('sub'));n=math.prod(ijk);stride=(n+7)//8
-    centers,orient,size=current_geometry(source);subsize=size/ijk
+    centers,orient,size=current_geometry(source)
     with Path(path).open('rb') as stream:
         for part_index,p in enumerate(header['pieces']):
             current=source['parts'][part_index] if source['kind']=='weight' else p
@@ -232,5 +232,12 @@ def occupied_meshes(source, header, path, tick=lambda *a:None):
                 positions+=offsets@orient.T
                 tick('读取占用',first,cells)
                 for row,bit,pos in zip(rows,indices,positions):
-                    mesh,faces=box_mesh(pos,subsize,orient)
-                    yield f'{source["id"]}:{part_index}:{int(first+row)}:{int(bit)}',mesh,faces,1.0
+                    yield f'{source["id"]}:{part_index}:{int(first+row)}:{int(bit)}',pos
+
+
+def occupied_meshes(source, header, path, tick=lambda *a:None):
+    """旧几何出口：在共享中心点上包独立封闭长方体，不改变占用。"""
+    _,orient,size=current_geometry(source);subsize=size/np.asarray(header.get('ijk',header.get('sub')))
+    for ident,pos in occupied_points(source,header,path,tick):
+        mesh,faces=box_mesh(pos,subsize,orient)
+        yield ident,mesh,faces,1.0

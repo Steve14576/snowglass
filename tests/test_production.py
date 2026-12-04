@@ -2,7 +2,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["numpy>=2,<3", "gguf==0.19.0", "threadpoolctl>=3,<4", "psutil>=6,<8", "lib3mf==2.5.0", "cadquery-ocp-novtk==8.0.1.1.0", "playwright>=1.50,<2"]
 # ///
-"""完整生产链路的小数据验收：二级版本缓存、独立实体和四格式的独立解析。
+"""完整生产链路的小数据验收：二级版本缓存、独立实体、纯点 PLY 与真实页面解析。
 
 仅使用临时工程与合成灰度，不读取真实权重、不覆盖已有用户缓存。
 """
@@ -153,6 +153,28 @@ class ProductionTests(unittest.TestCase):
         np.testing.assert_allclose(triangles.reshape(-1,3).min(axis=0),vertices.min(axis=0),atol=1e-7)
         np.testing.assert_allclose(triangles.reshape(-1,3).max(axis=0),vertices.max(axis=0),atol=1e-7)
 
+    def test_ply_is_pure_xyz_and_matches_occupancy_without_cache_mutation(self):
+        cache.write_source(self.root,self.source);header,path=cache.resolve(self.root,self.source)
+        before=path.read_bytes();target=self.root/'model.ply'
+        points=lambda:g.occupied_points(self.source,header,path)
+        self.assertEqual(formats.write_ply(target,points(),lambda n:None),13)
+        lines=target.read_text(encoding='ascii').splitlines();end=lines.index('end_header')
+        header_text=lines[:end]
+        self.assertIn('comment units mm',header_text)
+        self.assertIn('comment axis right-handed Z-up',header_text)
+        self.assertEqual(next(x for x in header_text if x.startswith('element vertex ')).split()[-1].strip(),'13')
+        self.assertFalse(any(x.startswith('element face ') for x in header_text))
+        actual=np.array([[float(v) for v in line.split()] for line in lines[end+1:]])
+        # 第一个占用来自灰度非零的第一个 cell 的径向序列首格，坐标可独立手算。
+        np.testing.assert_allclose(actual[0],[-.255,-.01,.235],rtol=0,atol=1e-12)
+        meshes=list(g.occupied_meshes(self.source,header,path))
+        np.testing.assert_allclose(actual,np.array([v.mean(axis=0) for _,v,_,_ in meshes]),rtol=0,atol=1e-12)
+        self.assertEqual(path.read_bytes(),before)
+        with self.assertRaises(ValueError):
+            zero=copy.deepcopy(self.source);zero['parts'][0]['gray64']=base64.b64encode(np.zeros(4,'<f8').tobytes()).decode()
+            cache.write_source(self.root,zero);h,p=cache.resolve(self.root,zero)
+            formats.write_ply(self.root/'empty.ply',g.occupied_points(zero,h,p),lambda n:None)
+
     def test_step_reader_recognizes_independent_closed_solids(self):
         meshes,count=self.occupied();target=self.root/'model.step';formats.write_step(target,meshes(),lambda n:None)
         from OCP.STEPControl import STEPControl_Reader
@@ -258,6 +280,7 @@ class ProductionTests(unittest.TestCase):
             self.assertEqual(final['state'],'complete',final)
             self.assertTrue(request(base,final['result']['download_url']).startswith(b'PK'))
             self.assertEqual(call('/api/production/capabilities')['latest_export']['download_url'],final['result']['download_url'])
+            self.assertEqual(call('/api/production/capabilities')['formats']['ply'],2)
         finally:server.shutdown();server.server_close();thread.join(3)
 
     def test_main_editor_three_views_and_export_pipeline(self):
@@ -306,11 +329,32 @@ class ProductionTests(unittest.TestCase):
                 kinds=page.evaluate('() => [...new Set([...uxEditor.secondary.sources.values()].map(s=>s.source.kind))]')
                 self.assertEqual(set(kinds),{'weight','box','glyph'})
                 preview=page.evaluate('() => uxEditor.secondary.status().occupied');self.assertGreater(preview,0)
+                point_state=page.evaluate('''() => {const rows=[...uxEditor.secondary.records.values()],chunks=rows.flatMap(r=>r.chunks);
+                  return {chunks:chunks.length,allPoints:chunks.every(p=>p.isPoints&&!p.isInstancedMesh),
+                    attenuated:chunks.every(p=>p.material.sizeAttenuation&&p.material.depthTest&&p.material.depthWrite),
+                    glyphs:rows.filter(r=>r.source.kind==='glyph').reduce((n,r)=>n+r.count,0),
+                    rendered:uxEditor.scene.renderedSnow,allocated:uxEditor.secondary.status().allocated};}''')
+                self.assertGreater(point_state['chunks'],0);self.assertTrue(point_state['allPoints']);self.assertTrue(point_state['attenuated'])
+                self.assertGreater(point_state['glyphs'],0);self.assertGreater(point_state['rendered'],0)
+                self.assertEqual(point_state['allocated'],point_state['rendered'])
+                page.screenshot(path=str(ROOT/'.tmp_shots'/'secondary_points.png'))
+                page.evaluate('() => uxEditor.secondary.pause(true)')
+                self.assertEqual(page.evaluate('() => uxEditor.scene.renderedSnow'),0)
+                page.evaluate('() => uxEditor.secondary.pause(false)')
+                page.wait_for_function('uxEditor.scene.renderedSnow>0')
                 page.locator('#preview-detail').select_option('overview');self.assertEqual(page.evaluate('() => uxEditor.scene.renderedSnow'),0)
                 click('#save-project');page.wait_for_function("document.getElementById('status').textContent.startsWith('已保存')")
                 page.reload(wait_until='domcontentloaded');page.wait_for_function("window.uxEditor?.viewMode==='preview2' && !uxEditor.previewStatus.load.loading && uxEditor.secondary.status().occupied>0")
                 self.assertEqual(page.evaluate('() => uxEditor.secondary.status().occupied'),preview)
                 self.assertEqual(page.locator('#preview-detail').input_value(),'overview')
+                page.locator('#slice-scope').select_option('selected')
+                package=zipfile.ZipFile(__import__('io').BytesIO(export('ply')))
+                manifest=json.loads(package.read('manifest.json'))
+                self.assertEqual(manifest['geometry_policy'],'point-centers-no-faces')
+                self.assertGreater(manifest['points'],0);self.assertEqual(manifest['solids'],manifest['points'])
+                ply=package.read(manifest['file']).decode('ascii').splitlines()
+                self.assertFalse(any(line.startswith('element face ') for line in ply))
+                page.locator('#slice-scope').select_option('work')
                 for format_ in ('obj','stl','step'):self.assertTrue(export(format_).startswith(b'PK'))
                 self.assertFalse(any('/api/slice1/start' in u for u in writes));self.assertEqual(errors,[])
                 browser.close()

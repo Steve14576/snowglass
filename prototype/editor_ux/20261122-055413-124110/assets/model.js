@@ -92,10 +92,11 @@
     }
     setHidden(ids,value){
       if(typeof value!=='boolean')throw Error('隐藏状态无效');ids=this.roots(ids).filter(id=>this.canHide(id));if(!ids.length)throw Error('所选对象不能隐藏');
-      this.commit(()=>{for(const id of ids){const n=this.nodes.get(id);
-        if(UXAnnotationState.is(n))this.put(id,'labelEnabled',!value);
-        else if(n.type!=='ghost')this.put(id,'visible',!value);
-        else n.hidden=value;
+      this.commit(()=>{for(const id of ids){const n=this.nodes.get(id);n.hidden=value;
+        // 正常隐藏／显示不制造参数覆盖。仅旧工程明确存了 false 时，在“显示”命令中释放该旧停用值。
+        if(value)continue;
+        if(UXAnnotationState.is(n)){if(n.overrides.labelEnabled===false)delete n.overrides.labelEnabled;}
+        else for(const key of ['visible','include'])if(n.overrides[key]===false)delete n.overrides[key];
       }});
     }
     children(id){return [...this.nodes.values()].filter(n=>n.parent===id);}
@@ -140,7 +141,7 @@
       // 旧脚本仍写 visible/include 时同步成同一状态；不再允许两个入口制造分裂语义。
       if(['visible','include'].includes(key)&&n.type!=='global'){
         if(!LOCAL.includes(key)||['reference','ghost','project'].includes(n.type)||UXAnnotationState.is(n))throw Error('此对象不能覆盖该参数');
-        n.hidden=!v;n.overrides.visible=!v;n.overrides.include=!v;return;
+        n.hidden=!v;n.overrides.visible=v;n.overrides.include=v;return;
       }
       if(UXAnnotationState.is(n)&&!UXAnnotationState.STYLE.includes(key))throw Error('标注只接受字体、字号、厚度、灰度和启用状态；文字是自己的内容');
       if(key==='labelEnabled'&&n.type!=='global'&&!UXAnnotationState.is(n))throw Error('标签启用状态只属于独立标注，不属于源模型');

@@ -18,7 +18,7 @@
       input.onchange=()=>ins.safe(()=>M.setLabelAlignment(single.id,input.value));row.append(label,input);body.append(row);
       ins.note(body,'整组文字贴齐共同左边、右边或中线，只移动位置；不拉伸字宽、不改字间距。按组的局部X方向判定左右，单个手动变换仍可调。');
     }
-    ins.field(body,'labelEnabled','启用标签（显示并输出）');ins.textField(body,'labelFont','字体族');ins.field(body,'labelSize','统一字号标尺 mm');
+    ins.activeField(body);ins.textField(body,'labelFont','字体族');ins.field(body,'labelSize','统一字号标尺 mm');
     ins.field(body,'labelDepth','文字厚度 mm');ins.field(body,'labelGray','文字灰度');
     ins.note(body,'新组的成员默认继承同一字号，同一字体共用统一标尺，不再逐条文字按墨迹高度缩放。不同字符实际墨迹高度可以不同；单标签字号覆盖和手动缩放仍保留。');
     ins.note(body,'厚度是沿字面法向的挤出深度，灰度是文字进入输出的灰度；两者可逐级继承或锁定；点距不跟随文字，由全局灰度到加工参数统一决定。');
@@ -26,7 +26,7 @@
     const f=single&&UXAnnotationState.effective(M,single.id);
     if(f)ins.note(body,f.lostSource?'源块已删除：'+f.lostSource+'；保留最后位置，跟随已解除。':'跟随源块：'+f.sourceId+'；跟随平移／旋转，不继承源缩放。');
     if(single?.data?.recipe){const r=single.data.recipe;ins.note(body,r.sourceId+' · '+UXAnnotationMath.MODES[r.axis][r.mode].name+' · 初始放置'+r.side+' · 初始朝向'+r.face+'；包含'+M.leaves([single.id]).length+'个标签。');}
-    ins.note(body,'启用就显示并进入输出；停用后不进入切片内容，但对象留在工程里。未覆盖成员跟随组的启用状态，已锁定成员保留自己的值。镜头外或背面不等于停用。');
+    ins.note(body,'显示时进入切片与输出；隐藏后对象和缓存仍留在工程里。隐藏标签组会停用整组，恢复组不会清除成员自己的隐藏状态。镜头外或背面不等于隐藏。');
     const save=document.createElement('button');save.textContent='保存标注定义';save.onclick=()=>ins.actions.saveAnnotations?.(ids.slice());body.append(save);
     return true;
   }

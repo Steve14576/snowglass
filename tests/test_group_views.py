@@ -34,7 +34,7 @@ class FrontendTests(unittest.TestCase):
         cls.page.add_style_tag(content=(BUNDLE / "assets/editor.css").read_text(encoding="utf-8"))
         cls.page.add_script_tag(url="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js")
         for name in ("curve_math", "coordinates", "layout", "model", "annotation_math",
-                     "annotation_state", "annotation_ui", "tree", "curve_ui", "inspector", "data", "scene", "progressive_snow", "slicing"):
+                     "annotation_state", "annotation_ui", "tree", "curve_ui", "inspector", "data", "scene", "progressive_snow", "slicing", "production"):
             cls.page.add_script_tag(path=str(BUNDLE / "assets" / (name + ".js")))
         topology = json.loads((ROOT / "prototype/data/qwen35_9b.topo.json").read_text(encoding="utf-8"))
         cls.page.evaluate("topo => window.testTopo = topo", topology)
@@ -385,12 +385,35 @@ class FrontendTests(unittest.TestCase):
           ins.selectView('subcell');ins.selectGroup('gray');H.assert(ins.content.querySelector('#field-channel')&&ins.content.querySelector('#field-windowMode'),'二级没有同一灰度来源或映射字段');
           ins.selectGroup('geometry');H.assert(ins.content.querySelector('#field-subI')&&ins.content.querySelector('#field-gridZ').closest('.prop-section').hidden,'二级实体字段筛选或上游归类错误');
           ins.selectView('all');H.assert(ins.ids.length===1&&ins.ids[0]===group,'切换选项卡改变了对象');
+          H.assert(ins.content.querySelector('#field-active')&&!ins.content.querySelector('#field-visible')&&!ins.content.querySelector('#field-include'),'显示与输出仍是两个开关');
+          const active=ins.content.querySelector('#field-active');active.checked=false;active.dispatchEvent(new Event('change'));H.assert(!m.active(group),'统一属性开关未隐藏对象');m.setHidden([group],false);
           const labelGroup=m.createLabels(m.planLabels('embed')),label=m.children(labelGroup)[0].id;
           ins.selection([label]);H.assert(ins.view==='all'&&!ins.content.querySelector('#field-gridX'),'文字仍显示权重参数');
           ins.selectGroup('labels');H.assert(ins.content.querySelector('#field-labelDepth'),'标签专属属性缺失');
           ins.selection([labelGroup]);ins.selectGroup('space');H.assert(ins.content.querySelector('#label-transform-center'),'标签组双中心控件丢失');
           ins.content.querySelector('#label-transform-center').value='individual';ins.content.querySelector('#label-transform-center').dispatchEvent(new Event('change'));
           H.assert(m.nodes.get(labelGroup).data.transformCenter==='individual','标签组双中心写回断裂');
+        }""")
+
+    def test_unified_visibility_group_restore_and_production_scope(self):
+        self.js("""() => {
+          const H=testHelpers,{m,ids,group}=H.fixture();
+          H.assert(ids.every(id=>m.active(id)),'默认对象未进入作品');
+          m.set('embed','include',false);H.assert(!m.active('embed')&&!m.resolve('embed','visible').value,'旧include入口仍可只切一半状态 '+JSON.stringify({active:m.active('embed'),visible:m.resolve('embed','visible'),include:m.resolve('embed','include'),node:m.nodes.get('embed')}));
+          m.set('embed','visible',true);H.assert(m.active('embed')&&m.resolve('embed','include').value,'旧visible入口没有同步恢复');
+          const overrides=JSON.stringify(m.nodes.get(group).overrides);m.setHidden(['lm_head'],true);m.setHidden([group],true);H.assert(ids.every(id=>!m.active(id)),'父组隐藏没有停用全部成员');
+          m.setHidden([group],false);H.assert(m.active('embed')&&!m.active('lm_head'),'恢复父组抹掉了成员自己的隐藏状态');H.assert(JSON.stringify(m.nodes.get(group).overrides)===overrides,'隐藏操作制造了参数覆盖');
+          m.set('embed','visible',true);m.nodes.get(group).hidden=true;H.assert(!m.active('embed'),'子块覆盖绕过了父组停用');m.nodes.get(group).hidden=false;
+          const saved=m.snapshot(),restored=H.fresh();restored.load(saved);H.assert(!restored.active('lm_head'),'隐藏状态没有随工程恢复');
+          const legacy=m.snapshot();for(const n of legacy.nodes)delete n.hidden;legacy.nodes.find(n=>n.id==='embed').overrides={visible:false,include:true};
+          const old=H.fresh();old.load(legacy);H.assert(!old.active('embed'),'旧工程分离字段没有按停用兼容');old.setHidden(['embed'],false);H.assert(old.active('embed'),'旧对象不能重新显示');
+          const scope=H.fresh();scope.setHidden(['embed'],true);const blocks=UXSlicing.prototype.blocks.call({model:scope,callbacks:{selected:()=>[]}},'work');
+          H.assert(!blocks.includes('embed')&&!UXProduction.catalog(scope,['work']).some(s=>s.id==='embed'),'隐藏块仍进入一级或生产范围');
+          const labels=H.fresh(),labelGroup=labels.createLabels(labels.planLabels('embed')),children=labels.children(labelGroup).map(n=>n.id);
+          labels.setHidden(['embed'],true);H.assert(children.every(id=>labels.active(id)),'隐藏源块连带停用了独立标签');
+          labels.setHidden([children[0]],true);labels.setHidden([labelGroup],true);H.assert(children.every(id=>!labels.active(id)),'标签组隐藏未停用成员');
+          labels.setHidden([labelGroup],false);H.assert(!labels.active(children[0])&&children.slice(1).every(id=>labels.active(id)),'标签组恢复覆盖子标签隐藏');
+          H.assert(!UXProduction.catalog(labels,['work']).some(s=>s.id===children[0]),'隐藏标签仍进入生产目录');
         }""")
 
     def test_cell_property_labels_and_density_capacity(self):
@@ -418,6 +441,37 @@ class FrontendTests(unittest.TestCase):
           m.set('embed','subI',2);
           m.set('embed','cellA',.03);
           const mapping=await d.mapping(['embed'],m);H.close(mapping.results[0].cell_geometry.size_abc_mm,[.03,.04,.08],'保存灰度映射没有最新几何');
+          document.getElementById('slice-scope').value='work';
+        }""")
+
+    def test_level1_attention_follows_freshness_not_gray_mapping(self):
+        self.js("""() => {
+          const H=testHelpers,m=H.fresh(),d=H.syntheticData(),button=document.getElementById('slice-1');
+          d.fresh=(id,model)=>model.resolve(id,'gridX').value===16;document.getElementById('slice-scope').value='selected';
+          const s=new UXSlicing(m,d,{selected:()=>['embed'],view:()=> 'prepare',message:()=>{},confirm:async()=>true,progress:()=>{},hideProgress:()=>{}});s.online=true;s.render();
+          const neutral=getComputedStyle(button).color;
+          H.assert(!button.classList.contains('needs-attention')&&!button.textContent.includes('*'),'匹配状态仍显示一级待更新');
+          H.assert(neutral===getComputedStyle(document.getElementById('slice-2')).color,'一级按钮仍有常态特殊色');
+          m.set('embed','gridX',8);H.assert(button.classList.contains('needs-attention')&&button.textContent.includes('*'),'一级Critical变化没有点亮星号');
+          H.assert(getComputedStyle(button).color!==neutral&&s.active===null,'星号不是警示色或参数修改自动切片');
+          m.set('embed','gridX',16);H.assert(!button.classList.contains('needs-attention'),'恢复匹配后星号未清除');
+          m.set('embed','black',.2);H.assert(!button.classList.contains('needs-attention')&&!button.textContent.includes('*'),'灰度映射误点亮一级按钮');
+          document.getElementById('slice-scope').value='work';
+        }""")
+
+    def test_level2_attention_tracks_level1_and_own_signature_roundtrip(self):
+        self.js("""() => {
+          const H=testHelpers,m=H.fresh(),d=H.syntheticData(),b1=document.getElementById('slice-1'),b2=document.getElementById('slice-2');
+          d.sources=(ref,id,model)=>{const channel=model.resolve(id,'channel').value;return {matched:model.resolve(id,'gridX').value===16,providers:{full:{data_sha256:'full'},[channel]:{data_sha256:channel},signed:{data_sha256:'signed'}}};};
+          d.fresh=(id,model)=>model.resolve(id,'gridX').value===16;document.getElementById('slice-scope').value='selected';
+          const s=new UXSlicing(m,d,{selected:()=>['embed'],view:()=> 'prepare',message:()=>{},confirm:async()=>true,progress:()=>{},hideProgress:()=>{}});s.online=true;s.recordL2(['embed']);s.render();
+          H.assert(!b2.classList.contains('needs-attention')&&!b2.textContent.includes('*'),'二级匹配时仍有星号');
+          m.set('embed','gridX',8);H.assert(b1.classList.contains('needs-attention')&&b2.classList.contains('needs-attention'),'一级变化没有同时提示二级');
+          m.set('embed','gridX',16);H.assert(!b1.classList.contains('needs-attention')&&!b2.classList.contains('needs-attention'),'调回一级参数后星号未同步消退');
+          m.set('embed','subI',5);H.assert(!b1.classList.contains('needs-attention')&&b2.classList.contains('needs-attention'),'二级Critical没有只点亮二级');
+          m.set('embed','subI',4);H.assert(!b2.classList.contains('needs-attention'),'调回二级参数后星号未消退');
+          m.set('embed','black',.2);H.assert(b2.classList.contains('needs-attention')&&!b1.classList.contains('needs-attention'),'灰度变化没有只提示二级');
+          m.set('embed','black',0);H.assert(!b2.classList.contains('needs-attention')&&s.active===null,'调回灰度未消退或自动启动任务');
           document.getElementById('slice-scope').value='work';
         }""")
 

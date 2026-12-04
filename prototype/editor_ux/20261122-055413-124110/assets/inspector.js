@@ -17,7 +17,7 @@
     ['snowScaleX','general','immediate','中心排布'],['snowScaleY','general','immediate','中心排布'],['snowScaleZ','general','immediate','中心排布'],
     ['snowRotX','general','immediate','中心排布'],['snowRotY','general','immediate','中心排布'],['snowRotZ','general','immediate','中心排布'],
     ['gap','general','immediate','排布配方'],['widthMode','general','immediate','排布配方'],
-    ['labelEnabled','general','subcell','文字与输出','label'],['labelFont','general','subcell','文字与输出','label'],['labelSize','general','subcell','文字与输出','label'],['labelDepth','general','subcell','文字与输出','label'],['labelGray','general','subcell','文字与输出','label'],
+    ['labelFont','general','subcell','文字与输出','label'],['labelSize','general','subcell','文字与输出','label'],['labelDepth','general','subcell','文字与输出','label'],['labelGray','general','subcell','文字与输出','label'],
     ['squash','general','immediate','全局排布','global'],['depth','general','immediate','全局排布','global'],['pitch','general','immediate','机台参照','global'],['dotUm','general','immediate','机台参照','global'],['speed','general','immediate','机台参照','global']
   ].map(([key,tab,effect,capability,scope])=>[key,{tab,effect,capability,scope:scope||'snow'}]));
   const SECTION_GROUPS={transform:'space',snowpose:'space',layout:'space',slice:'statistics',gray:'gray',filter:'gray',cell:'geometry',subcell:'geometry',structure:'geometry',labels:'labels',compose:'output',machine:'output',calculation:'results',results:'results',ghost:'ghost'};

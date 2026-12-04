@@ -198,10 +198,11 @@
         // 过期角标：签名比对显示旧结果仍在，但不冒充当前参数的输出。
         if(slicing&&previewResults.some(r=>!slicing.fresh(r.id))){stale.hidden=false;stale.textContent='一级结果已过期：参数已变化；点「一级切片」重算';}}
       else if(viewMode==='preview2'){const items=UXProduction.catalog(model,['work']),weights=items.filter(i=>i.kind==='weight').length,owners=[...new Set(items.map(i=>i.owner))],l2=slicing?.l2State(owners)||{recorded:0,stale:0},done2=slicing?Math.min(slicing.ready2.size,weights):0;
-        if(!secondary.sources.size&&!previewLoad.loading){badge.hidden=false;badge.textContent='二级预览：尚无占用缓存；点「二级切片」开始';}
-        else{badge.hidden=false;badge.textContent=`二级切片${weights?(done2===weights?'完成':'未完成 '+done2+'/'+weights+' 源'):'未切片'} · ${secondary.status().occupied} 个占用subcell`;
-          if(l2.recorded===0){stale.hidden=false;stale.textContent='工程内无二级签名记录';}
-          else if(l2.stale){stale.hidden=false;stale.textContent=`二级结果已过期：${l2.stale}/${l2.recorded} 个源参数已变化；点「二级切片」重算`;}}}
+        if(!secondary.sources.size&&!previewLoad.loading){badge.hidden=false;badge.textContent='二级预览：当前参数暂无匹配占用缓存；点「二级切片」开始';}
+        else{badge.hidden=false;badge.textContent=`二级切片${weights?(done2===weights?'完成':'未完成 '+done2+'/'+weights+' 源'):'未切片'} · ${secondary.status().occupied} 个占用subcell`;}
+        // 过期说明与剩余可显示源数量无关；全部源失配时也必须常驻，不能只剩闪现。
+        if(l2.recorded===0){stale.hidden=false;stale.textContent='工程内无二级签名记录';}
+        else if(l2.stale){stale.hidden=false;stale.textContent=`二级结果已过期：${l2.stale}/${l2.recorded} 个源参数已变化；点「二级切片」重算`;}}
       else if(viewMode==='preview'&&!previewResults.length&&!previewLoad.loading){badge.hidden=false;badge.textContent='一级预览：尚无统计；点「一级切片」开始';}
       else badge.hidden=true;
       badge.title=badge.textContent;stale.title=stale.textContent;
@@ -345,7 +346,7 @@
     $('view-menu-button').onclick=e=>{e.stopPropagation();togglePop('view-menu-button','view-menu-list');};
     $('observe-button').onclick=e=>{e.stopPropagation();togglePop('observe-button','observe-pop');};
     $('keys-button').onclick=e=>{e.stopPropagation();togglePop('keys-button','keys-pop');};
-    document.addEventListener('pointerdown',e=>{if(!(e.target instanceof Element))return;if(!e.target.closest('.view-tools'))closePop();if(!e.target.closest('#object-context-menu'))closeObjectMenu();});
+    document.addEventListener('pointerdown',e=>{if(!(e.target instanceof Element)||e.target.closest('#object-context-menu'))return;closeObjectMenu();if(!e.target.closest('.view-tools'))closePop();});
     const isolation=value=>{scene.isolate=value;const b=$('isolate-view');b.classList.toggle('active',value);b.setAttribute('aria-checked',String(value));scene.structure();scene.render();if(viewMode!=='preview2')refreshData();};
     $('isolate-view').onclick=()=>{isolation(!scene.isolate);closePop();};
     // 定位包络：只控制“看不看得到块在哪”，不参与到切片、不改任何结果数据。

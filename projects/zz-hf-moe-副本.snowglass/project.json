@@ -2,7 +2,7 @@
  "kind": "snowglass.project.v1",
  "name": "zz-hf-moe-副本",
  "created_at": "2026-12-02T06:45:31",
- "modified_at": "2026-12-02T06:49:47",
+ "modified_at": "2026-12-05T04:44:32",
  "models": [
   {
    "id": "m1",
@@ -1038,6 +1038,18 @@
    "result": {
     "sources": 32,
     "reused": 21,
+    "failures": [],
+    "cache": "blocks/l2"
+   }
+  },
+  {
+   "id": "task-20261205-044432-2244076f",
+   "created_at": "2026-12-05T04:44:32.712498",
+   "format": null,
+   "scope": "work",
+   "result": {
+    "sources": 21,
+    "reused": 0,
     "failures": [],
     "cache": "blocks/l2"
    }

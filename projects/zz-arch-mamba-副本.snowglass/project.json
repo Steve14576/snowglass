@@ -2,7 +2,7 @@
  "kind": "snowglass.project.v1",
  "name": "zz-arch-mamba-副本",
  "created_at": "2026-12-02T06:01:27",
- "modified_at": "2026-12-04T18:25:53",
+ "modified_at": "2026-12-05T05:55:50",
  "models": [
   {
    "id": "m1",
@@ -3812,6 +3812,30 @@
    "result": {
     "sources": 98,
     "reused": 97,
+    "failures": [],
+    "cache": "blocks/l2"
+   }
+  },
+  {
+   "id": "task-20261204-233637-79a30d94",
+   "created_at": "2026-12-04T23:36:37.055753",
+   "format": null,
+   "scope": "work",
+   "result": {
+    "sources": 98,
+    "reused": 0,
+    "failures": [],
+    "cache": "blocks/l2"
+   }
+  },
+  {
+   "id": "task-20261205-055549-69eb95d9",
+   "created_at": "2026-12-05T05:55:49.364830",
+   "format": null,
+   "scope": "work",
+   "result": {
+    "sources": 98,
+    "reused": 98,
     "failures": [],
     "cache": "blocks/l2"
    }

@@ -167,11 +167,12 @@ class ProductionJobs:
             if missing:raise ValueError('\n'.join(missing[:8]))
             if j['action']=='export' and not count:raise ValueError('没有可导出的实体')
             if j['format']=='stl' and count*12>0xffffffff:raise ValueError('全量超过单个STL格式上限，请缩小范围')
-            # OBJ/STEP/3MF文本估算是量级，STL每个独立长方体固定600字节。
-            per={'stl':600,'obj':1400,'step':2600,'3mf':2000}.get(j['format'],0)
+            # OBJ/STEP/3MF/PLY文本估算是量级；PLY只含中心点，不按封闭实体估价。
+            per={'stl':600,'obj':1400,'step':2600,'3mf':2000,'ply':80}.get(j['format'],0)
+            policy='point-centers-no-faces' if j['format']=='ply' else 'independent-solids-no-fusion'
             estimate={'sources':len(j['source_ids']),'solids':count,'bytes':84+count*per,
-                      'exact_bytes':j['format']=='stl','geometry':'independent-solids-no-fusion',
-                      'note':'3MF未压缩/OBJ/STEP为量级估算；内存有界，不保证下游CAM一实体一爆点'}
+                      'exact_bytes':j['format']=='stl','geometry':policy,
+                      'note':'PLY为纯点文本量级估算；其他文本格式同为量级估算。不保证下游CAM接受或一实体一爆点'}
             if j['action']=='export':
                 estimate['free_bytes']=shutil.disk_usage(project).free
                 if j['format']=='stl' and estimate['bytes']>estimate['free_bytes']:
@@ -228,6 +229,12 @@ class ProductionJobs:
                         if format_=='3mf':
                             items=geom.level1_meshes(s)
                             detail={'gray_encoding':geom.GRAY_ENCODING,'parts':[{k:p.get(k) for k in ('tensor','name','grid','region','data_sha256','channel')} for p in s.get('parts',[])]}
+                        elif format_=='ply':
+                            h,b=cache.resolve(project,s);items=geom.occupied_points(s,h,b,tick)
+                            member=f'occupancy/{len(spans):06d}.bin';packed_files.append((b,member))
+                            detail={'occupancy_signature':geom.content_identity(s),'bits':member,'bin_sha256':h['bin_sha256'],
+                                    'bit_order':'xyz-lexicographic-z-fast-msb-first',
+                                    'piece_layout':[{**p,'region':s['parts'][i]['region']} for i,p in enumerate(h['pieces'])] if s['kind']=='weight' else h['pieces']}
                         else:
                             h,b=cache.resolve(project,s);items=geom.occupied_meshes(s,h,b,tick)
                             member=f'occupancy/{len(spans):06d}.bin';packed_files.append((b,member))
@@ -235,7 +242,7 @@ class ProductionJobs:
                                     'bit_order':'xyz-lexicographic-z-fast-msb-first',
                                                                         'piece_layout':[{**p,'region':s['parts'][i]['region']} for i,p in enumerate(h['pieces'])] if s['kind']=='weight' else h['pieces']}
                         for item in items:
-                            if serial%512==0:tick('写入独立实体')
+                            if serial%512==0:tick('写入点云' if format_=='ply' else '写入独立实体')
                             serial+=1;yield item
                         spans.append({'id':s['id'],'kind':s['kind'],'first':first,'count':serial-first,
                                       'geometry':s['geometry'],'matrix':s.get('matrix'),'ijk':s['ijk'],
@@ -246,11 +253,13 @@ class ProductionJobs:
                 if not count or count!=j['estimate']['solids']:
                     raise ValueError('导出实体数与预估不一致；不发布不完整文件')
                 work.replace(path)
+                point_cloud=format_=='ply'
                 manifest={'kind':'snowglass.export.v1','format':format_,'level':1 if format_=='3mf' else 2,'unit':'mm',
-                    'solids':count,'geometry_policy':'independent-solids-no-fusion','source_spans':spans,
+                    'coordinate_system':'right-handed Z-up','solids':count,'points':count if point_cloud else 0,
+                    'geometry_policy':'point-centers-no-faces' if point_cloud else 'independent-solids-no-fusion','source_spans':spans,
                     'topology_sha256':j['topology_sha256'],'scope':j['scope'],'created_at':j['created_at'],
                     'file':path.name,'bytes':path.stat().st_size,'sha256':cache.sha(path),
-                    'disclaimer':'3MF需支持Volumetric/Implicit及sg:gray；STL仅float32表面且无对象语义；不保证CAM一实体一爆点。',
+                    'disclaimer':'PLY为未验收的纯XYZ小样，无面、无实体；3MF需支持Volumetric/Implicit及sg:gray；不保证下游CAM接受或一实体一爆点。',
                     'structural_sampling':'cell-grid-center-inside; boundary voxel approximation' if format_!='3mf' else None,
                     'cam_estimate':None,
                     'estimate':j['estimate'],'warnings_at_export':j.get('warnings',{})}
@@ -267,7 +276,8 @@ class ProductionJobs:
                 tick('发布导出');partial.replace(package)
                 cache.atomic(target/'complete.json',{'kind':'snowglass.export-complete.v1','manifest_sha256':cache.sha(target/'manifest.json')})
                 j['result']={'directory':'export/'+j['id'],'download_url':'/p/export/'+j['id']+'/delivery.zip',
-                             'file_url':'/p/export/'+j['id']+'/'+path.name,'solids':count,'bytes':path.stat().st_size}
+                             'file_url':'/p/export/'+j['id']+'/'+path.name,'solids':count,
+                             'points':count if point_cloud else 0,'bytes':path.stat().st_size}
             # 终态对齐一级：有失败源就是 partial；导出不会带失败清单，必为 complete。
             partial_state = isinstance(j.get('result'),dict) and bool(j['result'].get('failures'))
             j['state']='partial' if partial_state else 'complete'

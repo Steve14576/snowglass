@@ -1,7 +1,7 @@
-"""四种公开格式的流式导出器。显化内聚到格式，几何算法共用 production_geometry。
+"""公开格式的流式导出器。显化内聚到格式，几何算法共用 production_geometry。
 
 3MF：一级几何＋连续体积灰度。OBJ/STL/STEP：已有二级占用的独立封闭实体。
-没有跨subcell融合、减点、改尺寸或隐式重新切片。STEP 使用封闭分面 BREP。
+PLY：同一二级占用的纯 XYZ 中心点，无面、无实体；全部格式都不隐式重切。
 """
 from __future__ import annotations
 import struct
@@ -98,6 +98,20 @@ def write_step(path,meshes,tick):
     return count
 
 
+def write_ply(path,points,tick):
+    """ASCII 纯点 PLY；固定宽度点数栏在流式写完后回填，不暂存整份点云。"""
+    count=0
+    with Path(path).open('x',encoding='ascii',newline='\n') as f:
+        f.write('ply\nformat ascii 1.0\ncomment units mm\ncomment axis right-handed Z-up\n')
+        offset=f.tell();f.write('element vertex '+' '*20+'\nproperty float x\nproperty float y\nproperty float z\nend_header\n')
+        for ident,point in points:
+            if count%4096==0:tick(count)
+            f.write(numbers(point)+'\n');count+=1
+        if not count:raise ValueError('没有占用点，不生成空PLY')
+        f.seek(offset);f.write('element vertex '+str(count).ljust(20))
+    return count
+
+
 def write_3mf(path,meshes,tick):
     """OPC包，Volumetric＋Implicit常量函数保存每实体完整双精度灰度。"""
     count=0
@@ -123,4 +137,4 @@ def write_3mf(path,meshes,tick):
     return count
 
 
-WRITERS={'3mf':write_3mf,'obj':write_obj,'stl':write_stl,'step':write_step}
+WRITERS={'3mf':write_3mf,'ply':write_ply,'obj':write_obj,'stl':write_stl,'step':write_step}

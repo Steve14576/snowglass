@@ -151,7 +151,7 @@ def main():
                     assert page.locator('#field-'+key).count()==0
                 page.evaluate('(id)=>uxEditor.select([id])',single_suite['group'])
                 assert page.locator('#field-visible').count()==0 and page.locator('#field-labelOutput').count()==0
-                toggle=page.locator('#field-labelEnabled');assert toggle.is_checked()
+                toggle=page.locator('#field-active');assert toggle.is_checked()
                 state=page.evaluate('''async(g)=>{const a=uxEditor,doc=await a.mapping([g]);if(a.scene.labels||a.scene.annotationView.covered)throw Error('旧标签渲染链仍存在');
                     if(doc.annotations.length!==31||doc.annotations.some(t=>!t.enabled||!t.output))throw Error('旧显示与输出未正确合并');
                     const member=a.model.children(g)[0];if(member.data.text!=='保留的新标签'||a.model.nodes.get(g).data.transformCenter!=='individual')throw Error('新版内容或变换模式丢失');
@@ -163,7 +163,7 @@ def main():
                 with page.expect_download(timeout=10000) as download:
                     page.get_by_text('保存标注定义',exact=True).click()
                 assert download.value.suggested_filename.startswith('annotations_')
-                page.locator('#field-labelEnabled').check()
+                page.locator('#field-active').check()
                 page.wait_for_function('uxEditor.scene.annotationView.hits.length===31')
                 camera=page.evaluate('''async(g)=>{const a=uxEditor,old=JSON.stringify((await a.mapping([g])).annotations);a.scene.camera.position.x+=15;a.scene.orbit.update();a.scene.render();
                     const current=JSON.stringify((await a.mapping([g])).annotations);if(old!==current)throw Error('镜头改变标签输出');return true;}''',single_suite['group'])

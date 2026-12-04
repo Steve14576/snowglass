@@ -533,7 +533,7 @@ class Handler(SimpleHTTPRequestHandler):
                 if project is not None:
                     self.state.production.recover(project)
                 self.send_json({'kind': 'snowglass.production.v1', 'open': project is not None,
-                                'formats': {'3mf': 1, 'obj': 2, 'stl': 2, 'step': 2},
+                                'formats': {'3mf': 1, 'ply': 2, 'obj': 2, 'stl': 2, 'step': 2},
                                 'active': self.state.production.active(project) if project else None,
                                 'latest_export': self.state.production.latest_export(project) if project else None})
             elif path == '/api/production/sources':

@@ -54,20 +54,23 @@
     render(){
       const busy=!!this.active||!!this.production?.busy;
       const button=$('slice-1'),scope=$('slice-scope').value,ids=this.blocks(scope);
-      // 契约：切片按钮只要服务在线就不灭；任务互斥与「是否过期」都走提示与确认框，不靠禁用。
+      // 契约：切片按钮只要服务在线就不灭；签名不匹配另用星号强调，不靠禁用阻止保险重切。
+      const attention=ids.some(id=>!this.fresh(id));
       button.disabled=!this.online;
-      button.textContent=this.active?'切片中…':'一级切片';
-      button.title=!this.online?'请用本机计算服务启动；静态预览不能执行 Python':this.active?'一级任务正在运行；可取消，视图仍可自由查看':this.production?.busy?'生产任务进行中':'随时可执行一次保险重切；点击后确认，匹配的完成块自动复用';
-      const b2=$('slice-2');
+      button.textContent=this.active?'切片中…':attention?'一级切片 *':'一级切片';
+      button.classList.toggle('needs-attention',attention&&!this.active);
+      button.title=!this.online?'请用本机计算服务启动；静态预览不能执行 Python':this.active?'一级任务正在运行；可取消，视图仍可自由查看':this.production?.busy?'生产任务进行中':attention?'当前范围有一级统计不匹配；点击后确认重切，匹配项仍复用':'随时可执行一次保险重切；点击后确认，匹配的完成块自动复用';
+      const b2=$('slice-2'),l2=this.l2State(ids),attention2=l2.recorded>0&&l2.stale>0;
       const anyL1=[...this.data.groups.keys()].some(id=>this.model.nodes.get(id)?.type==='block'&&this.data.fresh(id,this.model));
       b2.disabled=!this.online||!anyL1;
-      b2.textContent=this.production?.busy&&this.production.label==='完整作品二级切片'?'二级切片中…':'二级切片';
-      b2.title=!this.online?'请用本机计算服务启动；静态预览不能执行 Python':!anyL1?'工程内还没有任何有效一级结果；先跑一级切片':this.active?'一级任务正在运行':this.production?.busy?'生产任务进行中':'随时可执行一次保险二级重切；点击后确认，内容相同的缓存自动复用';
+      b2.textContent=this.production?.busy&&this.production.label==='完整作品二级切片'?'二级切片中…':attention2?'二级切片 *':'二级切片';
+      b2.classList.toggle('needs-attention',attention2&&!this.production?.busy);
+      b2.title=!this.online?'请用本机计算服务启动；静态预览不能执行 Python':!anyL1?'工程内还没有任何有效一级结果；先跑一级切片':this.active?'一级任务正在运行':this.production?.busy?'生产任务进行中':attention2?`二级结果有 ${l2.stale}/${l2.recorded} 个已记录源与当前输入不匹配；点击后确认，匹配缓存仍复用`:'随时可执行一次保险二级重切；点击后确认，内容相同的缓存自动复用';
       const exp=$('export');
       exp.disabled=!(this.ready2.size&&!busy);
       exp.title=this.production?.busy?'生产任务进行中':this.ready2.size?'选择格式导出；导出不重切':'先跑二级切片，工程里还没有 subcell 块云';
       $('slice-scope').disabled=busy;
-      const s=this.summary(),badge=$('slice-state'),l2=this.l2State(ids);
+      const s=this.summary(),badge=$('slice-state');
       // 0/0 不是"没有数据"，而是"当前范围里没有可切片的功能块"（例如选中为空）。
       // 全局状态看左侧模型卡的"雪花"行，不要用这个徽标去推断整个模型。
       const scopeName=scope==='selected'?'选中范围':'全模型';
@@ -76,7 +79,7 @@
       badge.textContent=this.active?'计算任务进行中':(s.total===0?`${scopeName}没有可切片的功能块`:
         `${s.ready}/${s.total} 块统计匹配${l1Word}${l2Word}`+(this.ready2.size?` · l2 缓存 ${this.ready2.size} 块`:''));
       badge.title=badge.textContent;
-      badge.classList.toggle('warning',s.total===0||s.ready<s.total);this.production?.render();
+      badge.classList.toggle('warning',s.total===0||s.ready<s.total||l2.stale>0);this.production?.render();
       // 落点状态直接挂在视图入口上：不进视图也能看到两级切片落到哪一步。
       $('view-preview').title='一级预览：'+(s.total?(s.ready===s.total?'一级切片完成（'+s.ready+'/'+s.total+' 块）':'一级切片未完成 '+s.ready+'/'+s.total+' 块'):'尚无统计；点「一级切片」开始');
       $('view-secondary').title='二级预览：'+(this.ready2.size?'二级切片缓存 '+this.ready2.size+' 块':'尚无二级缓存；点「二级切片」开始');

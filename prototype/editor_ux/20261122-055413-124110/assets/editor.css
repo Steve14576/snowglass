@@ -48,7 +48,7 @@ kbd{font:10px/1 ui-monospace,Consolas,monospace;border:1px solid hsl(var(--borde
 .slice-actions{padding:0 8px;border-left:1px solid hsl(var(--border));border-right:1px solid hsl(var(--border))}
 .slice-button{min-width:66px;padding:2px 7px}
 #slice-scope{font-size:9px;padding:2px 3px;max-width:85px}
-#slice-1:not(:disabled){color:hsl(var(--info));border-color:hsl(var(--info)/.6)}
+.slice-button.needs-attention{color:hsl(var(--warning));border-color:hsl(var(--warning)/.65)}
 #slice-cancel{margin-top:8px;color:hsl(var(--warning))}
 .view-switch{display:flex;gap:0;margin-left:4px}
 .view-switch button{

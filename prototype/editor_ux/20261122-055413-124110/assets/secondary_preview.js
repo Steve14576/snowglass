@@ -25,7 +25,7 @@
     }
   }
   class Preview {
-    constructor(scene,changed=()=>{}){this.scene=scene;this.changed=changed;this.records=new Map();this.sources=new Map();this.enabled=false;this.loading=false;this.mode='settle';this.interacting=false;this.paused=false;this.frame=null;this.displayFrame=null;this.allocated=0;this.points=0;this.budget=false;this.samples=128;this.motion=new Set();this.timer=null;
+    constructor(scene,changed=()=>{}){this.scene=scene;this.changed=changed;this.records=new Map();this.sources=new Map();this.enabled=false;this.loading=false;this.mode='settle';this.interacting=false;this.paused=false;this.frame=null;this.displayFrame=null;this.allocated=0;this.points=0;this.budget=false;this.samples=128;this.motion=new Set();this.timer=null;this.order=new Map();
       this.overview=new THREE.Group();scene.snow.add(this.overview);
       scene.orbit.addEventListener('start',()=>this.motionStart('orbit'));scene.orbit.addEventListener('end',()=>this.motionEnd('orbit'));
       scene.gumball.addEventListener('dragging-changed',e=>e.value?this.motionStart('gumball'):this.motionEnd('gumball'));
@@ -39,7 +39,7 @@
     motionStart(kind){this.motion.add(kind);clearTimeout(this.timer);this.interacting=true;if(this.frame!==null){cancelAnimationFrame(this.frame);this.frame=null;}if(this.enabled){this.scene.render();this.notify();}}
     motionEnd(kind){this.motion.delete(kind);clearTimeout(this.timer);this.timer=setTimeout(()=>{if(this.motion.size)return;this.interacting=false;if(this.enabled){this.schedule();this.scene.render();this.notify();}},120);}
     pause(value){this.paused=!!value;this.schedule();this.scene.render();this.notify();}
-    begin(ids){this.enabled=true;this.loading=true;this.budget=false;this.samples=Math.max(1,Math.min(128,Math.floor(LIMITS.overviewPoints/Math.max(1,ids.length*3))));this.notify();}
+    begin(ids){this.enabled=true;this.loading=true;this.budget=false;this.order=new Map(ids.map((id,i)=>[id,i]));this.samples=Math.max(1,Math.min(128,Math.floor(LIMITS.overviewPoints/Math.max(1,ids.length*3))));this.notify();}
     finish(){this.loading=false;this.schedule();this.drawSoon();this.notify();}
     drawSoon(){if(this.displayFrame===null)this.displayFrame=requestAnimationFrame(()=>{this.displayFrame=null;if(this.enabled)this.scene.render();});}
     has(r,index){const n=r.ijk[0]*r.ijk[1]*r.ijk[2],cell=Math.floor(index/n),sub=index%n;return !!(r.bits[cell*r.stride+(sub>>3)]&(1<<(7-sub%8)));}
@@ -69,20 +69,27 @@
           const n=M.nodes.get(r.id),inside=!scope?.size||scope.has(r.id)||(n?.type==='label'&&n.data.members.some(id=>scope.has(id)));
           visible.set(r.id,!!n&&inside&&M.active(r.id));
         }
-        const on=visible.get(r.id),detail=on&&r.ready&&!this.interacting&&!this.paused&&this.mode==='settle';
+        const on=visible.get(r.id),detail=on&&(r.chunks.length>0||r.ready)&&!this.interacting&&!this.paused&&this.mode==='settle';
         r.light.visible=on&&!detail;r.chunks.forEach(m=>m.visible=detail);if(detail)count+=r.count;
       }s.renderedSnow=count;
     }
     schedule(){if(!this.enabled||this.mode==='overview'||this.interacting||this.paused||this.budget||this.frame!==null||![...this.records.values()].some(r=>!r.ready))return;this.frame=requestAnimationFrame(()=>{this.frame=null;this.step();});}
     step(){if(!this.enabled||this.mode==='overview'||this.interacting||this.paused)return;const start=performance.now();let batches=0;
-      detail:for(const r of this.records.values())while(!r.ready&&batches<4&&performance.now()-start<LIMITS.batchMs){
-        const indices=[];let scanned=0;while(r.offset<r.n&&indices.length<LIMITS.batchCells&&scanned<8192){const index=r.offset++;scanned++;if(this.has(r,index))indices.push(index);}r.ready=r.offset>=r.n;batches++;
-        if(this.allocated+indices.length>LIMITS.detailCells){this.budget=true;r.ready=false;break detail;}
-        if(indices.length){const shape=r.shape,mesh=new THREE.InstancedMesh(this.scene.unit,new THREE.MeshBasicMaterial({color:0xffffff}),indices.length),matrix=new THREE.Matrix4(),size=new THREE.Vector3(...shape.size.map((v,a)=>v/r.ijk[a]));
-          indices.forEach((index,i)=>{matrix.compose(new THREE.Vector3(...this.position(r,index,shape)),shape.rotation,size);mesh.setMatrixAt(i,matrix);});mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;mesh.userData={sourceId:r.id,secondary:true};mesh.visible=false;r.chunks.push(mesh);this.scene.snow.add(mesh);this.allocated+=indices.length;r.count+=indices.length;}
+      // 文字、框壳先获得最小可用细节；同组内轮转，权重不再独占全部预算。
+      const rank={glyph:0,box:1,weight:2},pending=[...this.records.values()].filter(r=>!r.ready).sort((a,b)=>rank[a.source.kind]-rank[b.source.kind]||(this.order.get(a.id)||0)-(this.order.get(b.id)||0));
+      detail:while(batches<4&&performance.now()-start<LIMITS.batchMs){let progressed=false;
+        for(const r of pending){if(r.ready||batches>=4||performance.now()-start>=LIMITS.batchMs)continue;
+          const indices=[];let scanned=0;while(r.offset<r.n&&indices.length<LIMITS.batchCells&&scanned<8192){const index=r.offset++;scanned++;if(this.has(r,index))indices.push(index);}r.ready=r.offset>=r.n;batches++;progressed=true;
+          if(this.allocated+indices.length>LIMITS.detailCells){this.budget=true;r.ready=false;break detail;}
+          if(indices.length){const shape=r.shape,positions=[];indices.forEach(index=>positions.push(...this.position(r,index,shape)));
+            const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+            const size=Math.min(...shape.size.map((v,a)=>v/r.ijk[a])),points=new THREE.Points(geometry,new THREE.PointsMaterial({color:0xffffff,size,sizeAttenuation:true,depthTest:true,depthWrite:true}));
+            points.frustumCulled=false;points.userData={sourceId:r.id,secondary:true};points.visible=false;r.chunks.push(points);this.scene.snow.add(points);this.allocated+=indices.length;r.count+=indices.length;}
+        }
+        if(!progressed)break;
       }
       this.scene.render();this.notify();this.schedule();}
-    remove(r){for(const mesh of r.chunks){this.scene.snow.remove(mesh);mesh.material.dispose();mesh.dispose?.();this.allocated-=mesh.instanceMatrix.count;}this.overview.remove(r.light);this.points-=r.light.geometry.attributes.position.count;r.light.geometry.dispose();r.light.material.dispose();}
+    remove(r){for(const points of r.chunks){this.scene.snow.remove(points);points.geometry.dispose();points.material.dispose();this.allocated-=points.geometry.attributes.position.count;}this.overview.remove(r.light);this.points-=r.light.geometry.attributes.position.count;r.light.geometry.dispose();r.light.material.dispose();}
     clear(){this.enabled=false;this.loading=false;this.budget=false;if(this.frame!==null)cancelAnimationFrame(this.frame);this.frame=null;if(this.displayFrame!==null)cancelAnimationFrame(this.displayFrame);this.displayFrame=null;for(const r of this.records.values())this.remove(r);this.records.clear();this.sources.clear();this.notify();}
   }
   window.UXSecondary={Reader,Preview,LIMITS};

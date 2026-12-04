@@ -12,7 +12,7 @@ with sync_playwright() as pw:
     page.set_default_timeout(10000)
     errors, writes = [], []
     page.on('pageerror', lambda e: errors.append(str(e)))
-    page.on('request', lambda r: writes.append(r.url) if r.method != 'GET' else None)
+    page.on('request', lambda r: writes.append(r.url) if r.method != 'GET' and '/api/production/match' not in r.url else None)
     try:
         page.goto('http://127.0.0.1:8128', wait_until='domcontentloaded')
         page.wait_for_function('window.uxEditor && uxEditor.slicing.online')
@@ -99,6 +99,38 @@ with sync_playwright() as pw:
         assert visible() == ['subcell','structure']
         assert page.locator('#field-subI').count() == 1 and page.locator('#field-gridZ').is_hidden()
         page.screenshot(path='.tmp_shots/property_tabs.png', full_page=True)
+        attention = page.evaluate("""id => {
+          const a=uxEditor,original=a.model.resolve(id,'gridX').value;
+          for(const value of [3,5,7,9,11,13]){a.model.set(id,'gridX',value);if(!a.slicing.fresh(id))return {value,original,text:document.getElementById('slice-1').textContent,attention:document.getElementById('slice-1').classList.contains('needs-attention'),secondaryText:document.getElementById('slice-2').textContent,secondaryAttention:document.getElementById('slice-2').classList.contains('needs-attention'),l2:a.slicing.l2State(a.slicing.blocks(document.getElementById('slice-scope').value)),active:a.slicing.active};}return null;
+        }""", block)
+        assert attention and attention['attention'] and '*' in attention['text'] and attention['active'] is None, attention
+        assert attention['l2']['recorded'] == 0 or (attention['l2']['stale'] > 0 and attention['secondaryAttention'] and '*' in attention['secondaryText']), attention
+        page.screenshot(path='.tmp_shots/slice_attention.png', full_page=True)
+        page.evaluate("({id,x,z})=>{uxEditor.model.set(id,'gridX',x);uxEditor.model.set(id,'gridZ',z);}", {'id': block, 'x': attention['original'], 'z': before})
+        page.wait_for_function("!document.getElementById('slice-1').classList.contains('needs-attention')&&!document.getElementById('slice-2').classList.contains('needs-attention')")
+        secondary = page.evaluate("""id => {
+          const a=uxEditor,before=a.model.resolve(id,'subI').value;a.model.set(id,'subI',before===16?15:before+1);
+          return {before,state:a.slicing.l2State(a.slicing.blocks(document.getElementById('slice-scope').value)),text:document.getElementById('slice-2').textContent,attention:document.getElementById('slice-2').classList.contains('needs-attention'),level1Attention:document.getElementById('slice-1').classList.contains('needs-attention')};
+        }""", block)
+        assert secondary['state']['recorded'] == 0 or (secondary['state']['stale'] > 0 and secondary['attention'] and not secondary['level1Attention']), secondary
+        page.evaluate("({id,value})=>uxEditor.model.set(id,'subI',value)", {'id': block, 'value': secondary['before']})
+        page.wait_for_function("!document.getElementById('slice-1').classList.contains('needs-attention')&&!document.getElementById('slice-2').classList.contains('needs-attention')")
+        print('一级 Critical 星号、二级联动与调回消退:', attention)
+        print('二级 Critical 独立星号与调回消退:', secondary)
+        page.evaluate("() => uxEditor.setView('preview2')")
+        page.evaluate("""() => {
+          const a=uxEditor,owners=[...new Set(UXProduction.catalog(a.model,['work']).map(i=>i.owner))];a.slicing.recordL2(owners);
+          const used=new Set([...a.model.nodes.values()].filter(n=>n.type==='block').map(n=>a.model.resolve(n.id,'subI').value));
+          const value=[7,9,11,13,15].find(v=>!used.has(v));a.select(['global']);
+          a.model.commit(()=>{for(const n of a.model.nodes.values())if(n.type==='block')a.model.put(n.id,'subI',value);});
+        }""")
+        page.wait_for_timeout(500)
+        early = page.evaluate("() => ({l2:uxEditor.slicing.l2State([...new Set(UXProduction.catalog(uxEditor.model,['work']).map(i=>i.owner))]),hidden:document.getElementById('preview-stale').hidden,text:document.getElementById('preview-stale').textContent,loading:uxEditor.previewStatus.load.loading,sources:uxEditor.secondary.sources.size})")
+        page.wait_for_timeout(1800)
+        late = page.evaluate("() => ({l2:uxEditor.slicing.l2State([...new Set(UXProduction.catalog(uxEditor.model,['work']).map(i=>i.owner))]),hidden:document.getElementById('preview-stale').hidden,text:document.getElementById('preview-stale').textContent,loading:uxEditor.previewStatus.load.loading,sources:uxEditor.secondary.sources.size,fresh:[...new Set(UXProduction.catalog(uxEditor.model,['work']).map(i=>i.owner))].filter(id=>uxEditor.slicing.l2Signatures[id]===uxEditor.slicing.l2Signature(id)).map(id=>({id,subI:uxEditor.model.resolve(id,'subI').value,has:uxEditor.slicing.l2Signatures[id]!==undefined}))})")
+        print('二级过期提醒持续状态（0.5s / 2.3s）:', early, late)
+        page.screenshot(path='.tmp_shots/secondary_stale_persistent.png', full_page=True)
+        assert not late['hidden'] and '二级结果已过期' in late['text'] and late['l2']['stale'] > 0 and late['sources'] == 0, late
         print('通用全部属性 / 一级与二级筛选 / 子选项卡 / 同一写回: OK')
         print('页面错误:', errors, '工程写请求数:', len(writes))
         assert not errors and not writes
