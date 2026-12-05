@@ -25,7 +25,10 @@
     }
   }
   class Preview {
-    constructor(scene,changed=()=>{}){this.scene=scene;this.changed=changed;this.records=new Map();this.sources=new Map();this.enabled=false;this.loading=false;this.mode='settle';this.interacting=false;this.paused=false;this.frame=null;this.displayFrame=null;this.allocated=0;this.points=0;this.budget=false;this.samples=128;this.motion=new Set();this.timer=null;this.order=new Map();
+    constructor(scene,changed=()=>{},onLimit=async()=>false){this.scene=scene;this.changed=changed;this.onLimit=onLimit;this.records=new Map();this.sources=new Map();this.enabled=false;this.loading=false;this.mode='settle';this.interacting=false;this.paused=false;this.frame=null;this.displayFrame=null;this.allocated=0;this.points=0;this.budget=false;this.samples=128;this.motion=new Set();this.timer=null;this.order=new Map();this.limitDialog=false;this.approvedLimit=0;this.failure=null;
+      const saved=Number(localStorage.getItem('snowglass.secondary.detailLimit'));if(Number.isSafeInteger(saved)&&saved>0)LIMITS.detailCells=saved;
+      scene.renderer.domElement.addEventListener('webglcontextlost',e=>{if(!this.enabled)return;e.preventDefault();this.failure='WebGL 渲染中断；缓存与导出保留，可退回概览或等待恢复';this.budget=true;if(this.frame!==null)cancelAnimationFrame(this.frame);this.frame=null;this.notify();});
+      scene.renderer.domElement.addEventListener('webglcontextrestored',()=>{if(!this.enabled)return;this.failure=null;this.budget=false;this.schedule();this.notify();});
       this.overview=new THREE.Group();scene.snow.add(this.overview);
       scene.orbit.addEventListener('start',()=>this.motionStart('orbit'));scene.orbit.addEventListener('end',()=>this.motionEnd('orbit'));
       scene.gumball.addEventListener('dragging-changed',e=>e.value?this.motionStart('gumball'):this.motionEnd('gumball'));
@@ -33,13 +36,16 @@
       const end=()=>this.motionEnd('pointer');window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
       window.addEventListener('blur',()=>{this.motion.clear();this.motionEnd('pointer');});
     }
-    status(){const rows=[...this.records.values()];return {enabled:this.enabled,mode:this.mode,paused:this.paused,interacting:this.interacting,loading:this.loading,budget:this.budget,pieces:rows.length,ready:rows.filter(r=>r.ready).length,built:rows.reduce((n,r)=>n+r.count,0),allocated:this.allocated,overviewPoints:this.points,occupied:[...this.sources.values()].reduce((n,s)=>n+s.entry.on,0),settled:!this.loading&&(this.budget||this.mode==='overview'||rows.every(r=>r.ready)),limits:LIMITS};}
+    status(){const rows=[...this.records.values()];return {enabled:this.enabled,mode:this.mode,paused:this.paused,interacting:this.interacting,loading:this.loading,budget:this.budget,failure:this.failure,limitDialog:this.limitDialog,detailLimit:LIMITS.detailCells,pieces:rows.length,ready:rows.filter(r=>r.ready).length,built:rows.reduce((n,r)=>n+r.count,0),allocated:this.allocated,overviewPoints:this.points,occupied:[...this.sources.values()].reduce((n,s)=>n+s.entry.on,0),settled:!this.loading&&(this.budget||this.mode==='overview'||rows.every(r=>r.ready)),limits:LIMITS};}
+    setDetailLimit(value){const n=Number(value);if(!Number.isSafeInteger(n)||n<1)throw Error('点数上限须为正整数');LIMITS.detailCells=n;localStorage.setItem('snowglass.secondary.detailLimit',String(n));this.approvedLimit=0;this.budget=false;this.schedule();this.scene.render();this.notify();return n;}
+    async askLimit(){if(this.limitDialog)return;this.limitDialog=true;this.notify();let approved=false;try{approved=await this.onLimit({...this.status()});}finally{this.limitDialog=false;}
+      if(approved&&this.enabled){this.approvedLimit=LIMITS.detailCells;this.budget=false;this.schedule();}this.scene.render();this.notify();}
     notify(){this.changed(this.status());}
-    setMode(mode){if(!['overview','settle'].includes(mode))throw Error('二级预览不允许始终完整');this.mode=mode;if(mode==='overview'&&this.frame!==null){cancelAnimationFrame(this.frame);this.frame=null;}this.schedule();this.scene.render();this.notify();}
-    motionStart(kind){this.motion.add(kind);clearTimeout(this.timer);this.interacting=true;if(this.frame!==null){cancelAnimationFrame(this.frame);this.frame=null;}if(this.enabled){this.scene.render();this.notify();}}
+    setMode(mode){if(!['overview','settle','always'].includes(mode))throw Error('未知二级显示精度');this.mode=mode;if(mode==='overview'&&this.frame!==null){cancelAnimationFrame(this.frame);this.frame=null;}this.schedule();this.scene.render();this.notify();return this.mode;}
+    motionStart(kind){this.motion.add(kind);clearTimeout(this.timer);this.interacting=true;if(this.frame!==null){cancelAnimationFrame(this.frame);this.frame=null;}if(this.enabled){this.scene.render();this.notify();if(this.mode==='always')this.schedule();}}
     motionEnd(kind){this.motion.delete(kind);clearTimeout(this.timer);this.timer=setTimeout(()=>{if(this.motion.size)return;this.interacting=false;if(this.enabled){this.schedule();this.scene.render();this.notify();}},120);}
     pause(value){this.paused=!!value;this.schedule();this.scene.render();this.notify();}
-    begin(ids){this.enabled=true;this.loading=true;this.budget=false;this.order=new Map(ids.map((id,i)=>[id,i]));this.samples=Math.max(1,Math.min(128,Math.floor(LIMITS.overviewPoints/Math.max(1,ids.length*3))));this.notify();}
+    begin(ids){this.enabled=true;this.loading=true;this.budget=false;this.approvedLimit=0;this.order=new Map(ids.map((id,i)=>[id,i]));this.samples=Math.max(1,Math.min(128,Math.floor(LIMITS.overviewPoints/Math.max(1,ids.length*3))));this.notify();}
     finish(){this.loading=false;this.schedule();this.drawSoon();this.notify();}
     drawSoon(){if(this.displayFrame===null)this.displayFrame=requestAnimationFrame(()=>{this.displayFrame=null;if(this.enabled)this.scene.render();});}
     has(r,index){const n=r.ijk[0]*r.ijk[1]*r.ijk[2],cell=Math.floor(index/n),sub=index%n;return !!(r.bits[cell*r.stride+(sub>>3)]&(1<<(7-sub%8)));}
@@ -69,18 +75,18 @@
           const n=M.nodes.get(r.id),inside=!scope?.size||scope.has(r.id)||(n?.type==='label'&&n.data.members.some(id=>scope.has(id)));
           visible.set(r.id,!!n&&inside&&M.active(r.id));
         }
-        const on=visible.get(r.id),detail=on&&(r.chunks.length>0||r.ready)&&!this.interacting&&!this.paused&&this.mode==='settle';
+        const on=visible.get(r.id),moving=this.interacting&&this.mode!=='always',detail=on&&(r.chunks.length>0||r.ready)&&!moving&&!this.paused&&this.mode!=='overview';
         r.light.visible=on&&!detail;r.chunks.forEach(m=>m.visible=detail);if(detail)count+=r.count;
       }s.renderedSnow=count;
     }
-    schedule(){if(!this.enabled||this.mode==='overview'||this.interacting||this.paused||this.budget||this.frame!==null||![...this.records.values()].some(r=>!r.ready))return;this.frame=requestAnimationFrame(()=>{this.frame=null;this.step();});}
-    step(){if(!this.enabled||this.mode==='overview'||this.interacting||this.paused)return;const start=performance.now();let batches=0;
+    schedule(){if(!this.enabled||this.mode==='overview'||(this.interacting&&this.mode!=='always')||this.paused||this.budget||this.frame!==null||![...this.records.values()].some(r=>!r.ready))return;this.frame=requestAnimationFrame(()=>{this.frame=null;this.step();});}
+    step(){if(!this.enabled||this.mode==='overview'||(this.interacting&&this.mode!=='always')||this.paused)return;const start=performance.now();let batches=0;
       // 文字、框壳先获得最小可用细节；同组内轮转，权重不再独占全部预算。
       const rank={glyph:0,box:1,weight:2},pending=[...this.records.values()].filter(r=>!r.ready).sort((a,b)=>rank[a.source.kind]-rank[b.source.kind]||(this.order.get(a.id)||0)-(this.order.get(b.id)||0));
       detail:while(batches<4&&performance.now()-start<LIMITS.batchMs){let progressed=false;
         for(const r of pending){if(r.ready||batches>=4||performance.now()-start>=LIMITS.batchMs)continue;
-          const indices=[];let scanned=0;while(r.offset<r.n&&indices.length<LIMITS.batchCells&&scanned<8192){const index=r.offset++;scanned++;if(this.has(r,index))indices.push(index);}r.ready=r.offset>=r.n;batches++;progressed=true;
-          if(this.allocated+indices.length>LIMITS.detailCells){this.budget=true;r.ready=false;break detail;}
+          const from=r.offset,indices=[];let scanned=0;while(r.offset<r.n&&indices.length<LIMITS.batchCells&&scanned<8192){const index=r.offset++;scanned++;if(this.has(r,index))indices.push(index);}r.ready=r.offset>=r.n;batches++;progressed=true;
+          if(this.allocated+indices.length>LIMITS.detailCells&&this.approvedLimit<LIMITS.detailCells){this.budget=true;r.offset=from;r.ready=false;this.askLimit();break detail;}
           if(indices.length){const shape=r.shape,positions=[];indices.forEach(index=>positions.push(...this.position(r,index,shape)));
             const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
             const size=Math.min(...shape.size.map((v,a)=>v/r.ijk[a])),points=new THREE.Points(geometry,new THREE.PointsMaterial({color:0xffffff,size,sizeAttenuation:true,depthTest:true,depthWrite:true}));

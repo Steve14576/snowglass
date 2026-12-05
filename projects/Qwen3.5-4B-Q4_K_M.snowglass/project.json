@@ -1,0 +1,97 @@
+{
+ "kind": "snowglass.project.v1",
+ "name": "Qwen3.5-4B-Q4_K_M",
+ "created_at": "2026-12-05T06:41:44",
+ "modified_at": "2026-12-05T07:02:11",
+ "models": [
+  {
+   "id": "m1",
+   "name": "Qwen3.5-4B-Q4_K_M",
+   "sources": {
+    "text": {
+     "path": "../../data/gguf/Qwen3.5-4B-Q4_K_M.gguf",
+     "path_kind": "project_relative",
+     "kind": "file",
+     "size": 2740937888,
+     "mtime_ns": 1796166434420054500
+    }
+   },
+   "tray": "tray-1"
+  }
+ ],
+ "trays": [
+  {
+   "id": "tray-1",
+   "name": "盘 1",
+   "stock_mm": [
+    25,
+    25,
+    80
+   ],
+   "carvable_mm": [
+    20,
+    20,
+    75
+   ],
+   "safe_margin_mm": 2.5,
+   "models": [
+    "m1"
+   ],
+   "slice": {
+    "level1": "ready",
+    "level2": "none"
+   }
+  }
+ ],
+ "search_roots": [
+  "data/gguf"
+ ],
+ "display_unit": "mm",
+ "document": {
+  "kind": "snowglass.ux-document.v1",
+  "nodes": [],
+  "view": {}
+ },
+ "secondary_runs": [
+  {
+   "id": "task-20261205-064947-bbecf8c7",
+   "created_at": "2026-12-05T06:49:47.235593",
+   "format": null,
+   "scope": "work",
+   "result": {
+    "sources": 258,
+    "reused": 0,
+    "failures": [],
+    "cache": "blocks/l2"
+   }
+  },
+  {
+   "id": "task-20261205-065801-92d22fc4",
+   "created_at": "2026-12-05T06:58:01.210062",
+   "format": null,
+   "scope": "work",
+   "result": {
+    "sources": 258,
+    "reused": 256,
+    "failures": [],
+    "cache": "blocks/l2"
+   }
+  }
+ ],
+ "exports": [
+  {
+   "id": "task-20261205-065841-c1f10c3b",
+   "created_at": "2026-12-05T06:58:41.984183",
+   "format": "ply",
+   "scope": "work",
+   "result": {
+    "directory": "export/task-20261205-065841-c1f10c3b",
+    "download_url": "/p/export/task-20261205-065841-c1f10c3b/delivery.zip",
+    "file_url": "/p/export/task-20261205-065841-c1f10c3b/snowglass_20261205-065841-c1f10c3b.ply",
+    "solids": 61479992,
+    "points": 61479992,
+    "bytes": 3596672675
+   }
+  }
+ ]
+}

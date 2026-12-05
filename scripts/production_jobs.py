@@ -259,7 +259,7 @@ class ProductionJobs:
                     'geometry_policy':'point-centers-no-faces' if point_cloud else 'independent-solids-no-fusion','source_spans':spans,
                     'topology_sha256':j['topology_sha256'],'scope':j['scope'],'created_at':j['created_at'],
                     'file':path.name,'bytes':path.stat().st_size,'sha256':cache.sha(path),
-                    'disclaimer':'PLY为未验收的纯XYZ小样，无面、无实体；3MF需支持Volumetric/Implicit及sg:gray；不保证下游CAM接受或一实体一爆点。',
+                    'disclaimer':'PLY为未验收的纯XYZ点云，无面、无实体；3MF需支持Volumetric/Implicit及sg:gray；不保证下游CAM接受或一实体一爆点。',
                     'structural_sampling':'cell-grid-center-inside; boundary voxel approximation' if format_!='3mf' else None,
                     'cam_estimate':None,
                     'estimate':j['estimate'],'warnings_at_export':j.get('warnings',{})}

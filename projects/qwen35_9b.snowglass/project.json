@@ -2,7 +2,7 @@
  "kind": "snowglass.project.v1",
  "name": "qwen35_9b",
  "created_at": "2026-11-29T19:40:20",
- "modified_at": "2026-12-02T03:37:30",
+ "modified_at": "2026-12-05T06:31:34",
  "models": [
   {
    "id": "m1",
@@ -11922,6 +11922,18 @@
    "result": {
     "sources": 369,
     "reused": 369,
+    "failures": [],
+    "cache": "blocks/l2"
+   }
+  },
+  {
+   "id": "task-20261205-063130-fadf3869",
+   "created_at": "2026-12-05T06:31:30.141690",
+   "format": null,
+   "scope": "work",
+   "result": {
+    "sources": 369,
+    "reused": 0,
     "failures": [],
     "cache": "blocks/l2"
    }

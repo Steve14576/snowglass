@@ -38,9 +38,9 @@
     }
     async api(path,body){const r=await fetch('/api/production/'+path,{cache:'no-store',method:body?'POST':'GET',headers:body?{'Content-Type':'application/json','X-Snowglass-Token':this.slicing.token}:{},...(body?{body:JSON.stringify(body)}:{})});const v=await r.json();if(!r.ok)throw Error(v.error||'生产服务 HTTP '+r.status);return v;}
     async initialize(){try{const c=await this.api('capabilities');this.online=c.kind==='snowglass.production.v1'&&c.open!==false;if(c.active){this.job=c.active;this.busy=true;this.poll();}else if(c.latest_export?.download_url)this.showDownload(c.latest_export);}catch(e){this.callbacks.message('导出/二级恢复接口尚未更新：'+e.message);}this.render();}
-    render(){const busy=this.busy||!!this.slicing.active;const e=document.getElementById('export');e.disabled=!this.online||busy;e.title='一级3MF；二级PLY纯点小样或OBJ/STL/STEP几何；不自动重切';document.getElementById('production-panel').hidden=true;document.getElementById('export-start').disabled=busy;}
+    render(){const busy=this.busy||!!this.slicing.active;const e=document.getElementById('export');e.disabled=!this.online||busy;e.title='一级3MF；二级PLY纯点或OBJ/STL/STEP几何；不自动重切';document.getElementById('production-panel').hidden=true;document.getElementById('export-start').disabled=busy;}
     showDownload(result){const a=document.getElementById('production-download');a.href=result.download_url;a.hidden=false;a.textContent='下载最近导出与清单';}
-    openExport(){if(this.busy)return;document.getElementById('export-note').textContent='PLY小样只写二级占用中心，无面、无实体，限所选对象；3MF保留一级体积灰度；OBJ/STL/STEP保留独立实体作检查。下游兼容均需验证。';document.getElementById('export-dialog').showModal();}
+    openExport(){if(this.busy)return;document.getElementById('export-note').textContent='PLY只写二级占用中心，无面、无实体，支持作品范围或所选对象；3MF保留一级体积灰度；OBJ/STL/STEP保留独立实体作检查。下游兼容均需验证。';document.getElementById('export-dialog').showModal();}
     async prepare(action,format){
       if(this.busy||this.slicing.active){this.callbacks.message('已有切片／生产任务进行中；等它结束或先取消，再发起新任务。');return;}
       let job=null;this.job=null;this.cancelRequested=false;this.busy=true;this.lastOwners=null;this.rejectedIds=null;
@@ -50,7 +50,6 @@
       try{
         const frozen=new UXModel.Model(this.model.topo,this.model.provenance);frozen.restore(this.model.snapshot());
         const scope=document.getElementById('slice-scope').value;
-        if(action==='export'&&format==='ply'&&scope!=='selected')throw Error('PLY 当前是小样验证出口：请先选择对象，再把上方范围切到「所选对象」。');
         const ids=scope==='selected'?this.callbacks.selected():['work'],items=catalog(frozen,ids,action==='export'&&format==='3mf'?1:2);
         if(!items.length)throw Error('当前范围没有生产内容');
         const owners=[...new Set(items.map(i=>i.owner))];this.lastOwners=owners;
@@ -63,7 +62,7 @@
             '结果另存工程目录，旧完成版本不覆盖；可取消，已完成源保留。\n'+
             '只将已有灰度离散为0/1；框壳文字使用格中心判内的体素化近似，边界不能当作厂家加工仿真。'
           :`${items.length} 个内容源；先核验输入并预估${format==='ply'?'点数':'实体数'}与体量，预估后弹最终确认。\n`+
-            (format==='ply'?'只读二级占用中心写纯点 PLY，不重切、不实体化、不融合；这是未验收的小样。':'只读相应层结果，不重切；不融合subcell。');
+            (format==='ply'?'只读二级占用中心写纯点 PLY，不重切、不实体化、不融合；完整作品也流式写出，下游尚未验收。':'只读相应层结果，不重切；不融合subcell。');
         if(!await this.callbacks.confirm(action==='slice2'?'执行完整作品二级切片':'执行 '+format.toUpperCase()+' 导出',firstText)){
           this.busy=false;this.slicing.render();this.render();return;}
         document.getElementById('progress-note').textContent=this.noteText;

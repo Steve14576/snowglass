@@ -1,0 +1,20 @@
+{
+ "project": "Qwen3.5-4B-Q4_K_M",
+ "source_run": null,
+ "topology_sha256": "3c4ff5dd215a83f35ddb338a955da374fb1c7cbbffa68a875ac234a3b5d51e44",
+ "manifest_sha256": "4ab5811da0b56f1300a395aab93c9e19a0bf5f11ab8dbf9b2ec43035e14e4c69",
+ "sources": {
+  "text": {
+   "path": "data/gguf/Qwen3.5-4B-Q4_K_M.gguf",
+   "path_kind": "project_relative",
+   "size": 2740937888,
+   "mtime_ns": 1796166434420054500
+  }
+ },
+ "generated_by": "serve_editor.prepare_project",
+ "created_at": "2026-12-05T06:41:55",
+ "degrade": "命中已知配方：Qwen3.5 的 3:1 线性/全注意力八块切分",
+ "notes": [
+  "text（32 层）"
+ ]
+}

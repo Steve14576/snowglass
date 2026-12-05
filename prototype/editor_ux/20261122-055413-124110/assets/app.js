@@ -189,7 +189,7 @@
       $('view-prepare').setAttribute('aria-selected',String(viewMode==='prepare'));
       $('view-preview').setAttribute('aria-selected',String(viewMode==='preview'));
       $('view-secondary').setAttribute('aria-selected',String(viewMode==='preview2'));
-      const always=$('preview-detail').querySelector('[value="always"]');if(viewMode==='preview2'){always?.remove();}else if(!always)$('preview-detail').add(new Option('始终完整','always'));
+      const always=$('preview-detail').querySelector('[value="always"]');if(!always)$('preview-detail').add(new Option('始终完整','always'));
       const badge=$('preview-state'),stale=$('preview-stale');
       stale.hidden=true;
       if(viewMode==='preview'&&previewResults.length){const st=slicing?slicing.summary():{total:0,ready:0};
@@ -208,12 +208,13 @@
       badge.title=badge.textContent;stale.title=stale.textContent;
       const state=scene?.progressive?.status();$('preview-render').hidden=viewMode==='prepare';
       if(state&&viewMode!=='prepare'){
-        const phase=state.mode==='overview'?'始终轻量':previewLoad.budget||state.budget?'显示资源上限'
+        const phase=state.failure?'渲染中断':state.mode==='overview'?'始终轻量':previewLoad.budget||state.budget?'显示资源上限'
           :state.interacting?(state.mode==='always'?'转动中仍画完整':'拖动概览'):state.settled?'细节已完成':'正在分批细化';
         $('preview-render-text').textContent=phase+' · '+(viewMode==='preview2'?'二级来源 ':'一级统计 ')+previewLoad.done+'/'+previewLoad.total+' · 细节 '+state.ready+'/'+state.pieces+' 分区';
-        $('preview-render').title=previewLoad.budget?'当前显示工作集达到上限；其余统计仍保存在磁盘。选择焦点后重新进入预览可优先载入。':'概览来自真实格子，粒度只影响显示；统计结果和加工输出不变。';
-        $('preview-detail').value=state.mode;
-        $('preview-detail').title=viewMode==='preview2'?'二级只允许始终轻量／停下后细化；直接读bit，不全量展开。':'一级显示粒度不改变灰度或输出。';
+        $('preview-render').title=state.failure||(previewLoad.budget||state.budget?'当前显示工作集达到上限；其余统计仍保存在磁盘。选择焦点后重新进入预览可优先载入。':'概览来自真实格子，粒度只影响显示；统计结果和加工输出不变。');
+        $('preview-detail').value=state.mode;$('preview-detail-limit-label').hidden=viewMode!=='preview2';
+        if(viewMode==='preview2'&&document.activeElement!==$('preview-detail-limit'))$('preview-detail-limit').value=state.detailLimit;
+        $('preview-detail').title=viewMode==='preview2'?'二级三档均只读bit缓存；始终完整在拖动时也显示已建立点精灵并继续补细节。':'一级显示粒度不改变灰度或输出。';
       }
       slicing?.render();production?.render();
     }
@@ -294,8 +295,10 @@
     tree=new UXTree(model,data,select,reparent,{onChange:saveView,onContext:openObjectMenu});
     inspector=new UXInspector(model,message,{select:ids=>{tree.reveal=true;select(ids);},transformCenter:value=>{scene.selectionCenter=value;inspector.render();},selectionCenter:()=>scene?.selectionCenter||'group',confirm:confirmAction,message,saveAnnotations});
     scene=new UXScene($('view'),model,(ids,mode)=>{tree.reveal=true;select(ids,mode);},hover,()=>inspector.updateTransform(),openObjectMenu);
-    scene.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));scene.pixelLayers=new UXPixelLayers(scene);scene.progressive=new UXProgressiveSnow(scene,()=>renderViewState());primary=scene.progressive;secondary=new UXSecondary.Preview(scene,()=>renderViewState());scene.resize();
+    scene.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));scene.pixelLayers=new UXPixelLayers(scene);scene.progressive=new UXProgressiveSnow(scene,()=>renderViewState());primary=scene.progressive;secondary=new UXSecondary.Preview(scene,()=>renderViewState(),state=>confirmAction('二级显示达到资源上限',
+      `当前已建立 ${state.allocated} 点，软上限为 ${state.detailLimit}。\n继续增加细节可能导致严重掉帧、WebGL 中断或浏览器标签页退出。\n\n取消：停止继续细化，保留当前画面、完整缓存和导出。\n确认：本次越过软上限继续；可手调上限，或稍后调回。`));scene.resize();
     $('preview-detail').onchange=()=>{scene.progressive.setMode($('preview-detail').value);renderViewState();};
+    $('preview-detail-limit').onchange=e=>{try{secondary.setDetailLimit(e.target.value);}catch(error){message(error.message);}renderViewState();};
     window.addEventListener('pagehide',()=>{scene.pixelLayers.dispose();data.reader?.close();},{once:true});model.listeners.push(refresh);
     async function group(){try{const ids=model.roots(selected),parents=ids.map(id=>model.ancestors(id));if(!ids.length)throw Error('先多选或框选对象');
       const parent=parents[0].find(p=>parents.every(a=>a.includes(p))),changes=ids.flatMap(id=>model.changes(id,parent));

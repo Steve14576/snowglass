@@ -186,7 +186,7 @@ tray-1.l1.bin    cells × 1 字节（灰度量化到 0–255，行优先，格�
 
 **导出包**：一级 3MF 用 Volumetric／Implicit 扩展记录原连续灰度 `sg:gray`，不消费二级。二级 OBJ、STL、STEP 均从占用位重建独立封闭实体，不融合、不重切。工程 `export/<任务号>/` 只发布齐全结果；`delivery.zip` 包含时间戳几何、`manifest.json`、`layout.json`，二级另外包含所用 bit 流。清单记录 `source_spans` 的实体起点与数量、二级格序、分区、ijk、矩阵、尺寸、bit 成员名和哈希，因而可追溯 STL 的连续三角面对应位置，即使 STL 自身不保留对象身份。厂家 CAM 是否把一个实体打一处爆点尚未验证。用 `tests/test_production.py` 可复现缓存、文件与浏览器小样验收。
 
-**缓存与点云交付的边界（decisions.md D18，2026-12-05 拍板并落地小样）**：上述 v3 占用缓存不因交付格式变化而改写。已新增限“所选对象”的 ASCII 纯点 PLY——每占用 subcell 中心取一个 XYZ 顶点，无面、无闭合实体；DXF `POINT` 与 XYZ 文本是备选。现有 OBJ／STL／STEP 降为几何检查与对照，不再作为默认生产主路。PLY 与旧几何共用同一占用中心迭代器，导出不重切、不改缓存；manifest 记录`points`、坐标约定与原有 bit 追溯信息。融合外表面未实施。一级`sg:gray`的可读性仍按目标软件核实，PLY 也尚未经过真实内雕软件验收。
+**缓存与点云交付的边界（decisions.md D18，2026-12-05 拍板并落地小样）**：上述 v3 占用缓存不因交付格式变化而改写。已新增支持“作品范围／所选对象”的 ASCII 纯点 PLY（D21）——每占用 subcell 中心取一个 XYZ 顶点，无面、无闭合实体；DXF `POINT` 与 XYZ 文本是备选。现有 OBJ／STL／STEP 降为几何检查与对照，不再作为默认生产主路。PLY 与旧几何共用同一占用中心迭代器，导出不重切、不改缓存；manifest 记录`points`、坐标约定与原有 bit 追溯信息。融合外表面未实施。一级`sg:gray`的可读性仍按目标软件核实，PLY 也尚未经过真实内雕软件验收。
 
 ---
 

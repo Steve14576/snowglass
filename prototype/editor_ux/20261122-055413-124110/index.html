@@ -35,7 +35,7 @@
     <select id="slice-scope" aria-label="一级切片范围"><option value="work">作品范围</option><option value="selected">所选对象</option></select>
     <button id="slice-1" class="slice-button" disabled title="正在连接本机计算服务">一级切片</button>
     <button id="slice-2" class="slice-button" disabled title="把输出灰度展开成 subcell 块云写入工程；需本机计算服务">二级切片</button>
-    <button id="export" class="slice-button" disabled title="一级3MF；二级PLY点云小样或OBJ/STL/STEP几何；不自动重切">导出</button>
+    <button id="export" class="slice-button" disabled title="一级3MF；二级PLY点云或OBJ/STL/STEP几何；不自动重切">导出</button>
   </div>
   <div class="header-actions" role="group" aria-label="编辑与查看">
     <button id="undo" title="Ctrl+Z">撤销</button>
@@ -108,7 +108,7 @@
   </div>
   <div id="preview-render" hidden role="status" aria-live="polite"><span id="preview-render-text">正在载入真实统计…</span><span id="preview-stale" hidden></span><label id="preview-detail-label">显示精度<select id="preview-detail" title="始终轻量：拖动和停下都只看概览，最流畅；停下后细化：拖动看概览、松手补细节；始终完整：转动时也画全部雪花，最吃显卡。都不影响切片、灰度和输出。">
     <option value="overview">始终轻量</option><option value="settle" selected>停下后细化</option><option value="always">始终完整</option>
-  </select></label></div>
+  </select></label><label id="preview-detail-limit-label" hidden>点上限<input id="preview-detail-limit" type="number" min="1" step="10000" value="1000000" title="仅影响二级显示。到达软上限时询问是否继续；不改缓存与导出。"></label></div>
   <div id="production-panel" hidden role="status"><span id="production-text"></span><button id="production-cancel">取消任务</button></div>
   <a id="production-download" hidden download>下载导出文件与清单</a>
   <div id="marquee" hidden></div><div id="hover-card" hidden></div>
@@ -136,7 +136,7 @@
   <button id="context-remove" class="danger" role="menuitem"><span>删除</span><kbd>Delete</kbd></button>
 </div>
 <dialog id="confirm-dialog"><form method="dialog"><h2 id="confirm-title"></h2><pre id="confirm-body"></pre><div class="dialog-actions"><button value="cancel">取消</button><button id="confirm-ok" value="ok">确认</button></div></form></dialog>
-<dialog id="export-dialog"><h2>导出当前范围</h2><label class="dialog-row">格式<select id="export-format"><option value="3mf">3MF · 一级连续灰度</option><option value="ply">PLY · 二级纯点（小样验证）</option><option value="obj">OBJ · 二级独立实体</option><option value="stl">STL · 二级独立实体</option><option value="step">STEP · 二级封闭分面实体</option></select></label><p id="export-note" class="dialog-note"></p><div class="dialog-actions"><button id="export-close" type="button">关闭</button><button id="export-start" type="button">核验输入与预估</button></div></dialog>
+<dialog id="export-dialog"><h2>导出当前范围</h2><label class="dialog-row">格式<select id="export-format"><option value="3mf">3MF · 一级连续灰度</option><option value="ply">PLY · 二级纯点（未做下游验收）</option><option value="obj">OBJ · 二级独立实体</option><option value="stl">STL · 二级独立实体</option><option value="step">STEP · 二级封闭分面实体</option></select></label><p id="export-note" class="dialog-note"></p><div class="dialog-actions"><button id="export-close" type="button">关闭</button><button id="export-start" type="button">核验输入与预估</button></div></dialog>
 <dialog id="new-dialog"><form id="new-form">
   <h2>新建工程</h2>
   <label class="dialog-row">工程名 <input id="new-name" type="text" placeholder="hello" autocomplete="off"></label>

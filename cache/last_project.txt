@@ -1,1 +1,1 @@
-zz-arch-mamba-副本
+Qwen3.5-4B-Q4_K_M
