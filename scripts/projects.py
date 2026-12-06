@@ -23,6 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PROJECTS = ROOT / "projects"
 MODELS = ROOT / "data" / "gguf"
+EXPORTS = ROOT / "out" / "exports"
 KIND = "snowglass.project.v1"
 SUFFIX = ".snowglass"
 
@@ -167,6 +168,14 @@ class Project:
         return missing
 
 
+def export_dir(project: Project, ident: str, root: Path | None = None) -> Path:
+    """交付物在工程外的独立输出区；任务号与工程名都不能成为路径注入。"""
+    if not re.fullmatch(r"task-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}", ident):
+        raise ValueError("导出任务号无效")
+    name = project.name.removesuffix(SUFFIX)
+    return (Path(root) if root is not None else EXPORTS) / safe_name(name) / ident
+
+
 # ---- 工程的三种入口 ----
 
 def empty_document(name: str) -> dict:
@@ -181,7 +190,6 @@ def create(name: str, ggufs: list[Path], mmproj: Path | None = None) -> Project:
     project = Project(directory)
     project.dir.mkdir(parents=True, exist_ok=False)
     (project.dir / "tensors").mkdir()
-    (project.dir / "export").mkdir()
     models, trays = [], []
     for index, gguf in enumerate(ggufs, start=1):
         model_id = f"m{index}"

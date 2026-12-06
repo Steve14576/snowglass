@@ -2,7 +2,7 @@
  "kind": "snowglass.project.v1",
  "name": "Qwen3.5-4B-Q4_K_M",
  "created_at": "2026-12-05T06:41:44",
- "modified_at": "2026-12-05T07:02:11",
+ "modified_at": "2026-12-05T20:11:13",
  "models": [
   {
    "id": "m1",
@@ -85,7 +85,7 @@
    "format": "ply",
    "scope": "work",
    "result": {
-    "directory": "export/task-20261205-065841-c1f10c3b",
+    "directory": "E:\\E_Vault\\CC_Formed_Projs2\\snowglass\\out\\exports\\Qwen3.5-4B-Q4_K_M\\task-20261205-065841-c1f10c3b",
     "download_url": "/p/export/task-20261205-065841-c1f10c3b/delivery.zip",
     "file_url": "/p/export/task-20261205-065841-c1f10c3b/snowglass_20261205-065841-c1f10c3b.ply",
     "solids": 61479992,

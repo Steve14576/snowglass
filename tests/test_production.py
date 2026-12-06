@@ -36,7 +36,7 @@ import serve_editor as web
 
 
 def run_server(project):
-    state=web.ProjectState();state.project=project
+    state=web.ProjectState();state.project=project;state.production.export_root=project.dir/'exports'
     jobs=web.Jobs(project.dir/'job-store');downloads=web.Downloads(project.dir)
     def handler(*args,**kwargs):
         return web.Handler(*args,bundle=web.BUNDLE,jobs=jobs,port=server.server_port,state=state,downloads=downloads,**kwargs)
@@ -189,13 +189,13 @@ class ProductionTests(unittest.TestCase):
         self.assertEqual(solids,count)
 
     def prepared(self,action='slice2',format_=None):
-        jobs=ProductionJobs();ident=jobs.prepare(self.project,{'action':action,'format':format_,'topology_sha256':self.sha,'source_ids':['A'],'document':{},'scope':'selected'})['id']
+        jobs=ProductionJobs(export_root=self.root/'exports');ident=jobs.prepare(self.project,{'action':action,'format':format_,'topology_sha256':self.sha,'source_ids':['A'],'document':{},'scope':'selected'})['id']
         jobs.upload(ident,self.source);return jobs,ident
 
     def test_prepare_freezes_all_sources_in_single_request(self):
         # 对齐一级：一次请求冻结全部内容源；非法源跳过并报告（不劫持批量），全坏才拒绝。
         box=fixture_box(self.sha)
-        jobs=ProductionJobs()
+        jobs=ProductionJobs(export_root=self.root/'exports')
         ident=jobs.prepare(self.project,{'action':'slice2','format':None,'topology_sha256':self.sha,
             'source_ids':['A','A:frame:0'],'document':{},'scope':'selected','sources':[self.source,box]})['id']
         status=jobs.status(ident)
@@ -204,7 +204,7 @@ class ProductionTests(unittest.TestCase):
         self.assertEqual(estimate['sources'],2)
         self.assertEqual(estimate['missing_count'],0)
         # 非法源被跳过并逐源报告；合法源照常冻结成任务。
-        jobs2=ProductionJobs()
+        jobs2=ProductionJobs(export_root=self.root/'exports')
         bad=dict(box);bad['id']='B';bad['ijk']='不是列表'
         ident2=jobs2.prepare(self.project,{'action':'slice2','format':None,'topology_sha256':self.sha,
             'source_ids':['A','A:frame:0','B'],'document':{},'scope':'selected','sources':[self.source,box,bad]})['id']
@@ -228,7 +228,7 @@ class ProductionTests(unittest.TestCase):
             jobs.run(jobs.jobs[id_])
         status=jobs.status(id_);self.assertEqual(status['state'],'complete',status)
         after={str(p):cache.sha(p) for p in (self.root/'blocks').rglob('*') if p.is_file()};self.assertEqual(before,after)
-        target=self.root/status['result']['directory'];self.assertTrue((target/'complete.json').exists())
+        target=Path(status['result']['directory']);self.assertTrue((target/'complete.json').exists())
         with zipfile.ZipFile(target/'delivery.zip') as package:
             manifest=json.loads(package.read('manifest.json'));bit=manifest['source_spans'][0]['bits']
             self.assertEqual(set(package.namelist()),{manifest['file'],'manifest.json','layout.json',bit})
@@ -237,7 +237,7 @@ class ProductionTests(unittest.TestCase):
     def test_cancel_and_recovery_do_not_autorun(self):
         jobs,id_=self.prepared();jobs.plan(id_);jobs.cancel(id_)
         self.assertEqual(jobs.status(id_)['state'],'cancelled')
-        recovered=ProductionJobs();recovered.recover(self.project);self.assertEqual(recovered.status(id_)['state'],'cancelled')
+        recovered=ProductionJobs(export_root=self.root/'exports');recovered.recover(self.project);self.assertEqual(recovered.status(id_)['state'],'cancelled')
         self.assertFalse((self.root/'blocks').exists())
 
     def test_pre_v3_files_are_ignored_entirely(self):

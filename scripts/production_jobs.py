@@ -17,6 +17,7 @@ import production_geometry as geom
 import secondary_cache as cache
 import export_formats
 import gray_eval
+import projects as project_store
 
 
 class Cancelled(Exception):
@@ -24,8 +25,9 @@ class Cancelled(Exception):
 
 
 class ProductionJobs:
-    def __init__(self, record=lambda *a:None):
+    def __init__(self, record=lambda *a:None, export_root=None):
         self.jobs={};self.lock=threading.RLock();self.record=record
+        self.export_root=Path(export_root) if export_root is not None else project_store.EXPORTS
 
     def active(self,project=None):
         with self.lock:
@@ -36,7 +38,7 @@ class ProductionJobs:
             for row in reversed(project.doc.get('exports',[])):
                 ident=row.get('id','')
                 if isinstance(ident,str) and re.fullmatch(r'task-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}',ident):
-                    root=project.dir/'export'/ident
+                    root=project_store.export_dir(project,ident,self.export_root)
                     if (root/'complete.json').is_file() and (root/'delivery.zip').is_file():
                         return {'download_url':f'/p/export/{ident}/delivery.zip'}
         return None
@@ -174,7 +176,7 @@ class ProductionJobs:
                       'exact_bytes':j['format']=='stl','geometry':policy,
                       'note':'PLY为纯点文本量级估算；其他文本格式同为量级估算。不保证下游CAM接受或一实体一爆点'}
             if j['action']=='export':
-                estimate['free_bytes']=shutil.disk_usage(project).free
+                estimate['free_bytes']=shutil.disk_usage(Path(self.export_root.anchor)).free
                 if j['format']=='stl' and estimate['bytes']>estimate['free_bytes']:
                     raise ValueError('可用磁盘空间不足以写入 STL 原文件；请选择更小范围或释放空间')
             j['estimate']=estimate;self.publish(j);return estimate
@@ -218,7 +220,7 @@ class ProductionJobs:
                     raise ValueError('全部源失败，首个：'+failures[0]['id']+'：'+failures[0]['error'])
                 j['result']={'sources':j['completed']-len(failures),'reused':reused,'failures':failures,'cache':'blocks/l2'}
             else:
-                target=project/'export'/j['id'];target.mkdir(parents=True,exist_ok=False)
+                target=project_store.export_dir(project,j['id'],self.export_root);target.mkdir(parents=True,exist_ok=False)
                 format_=j['format'];stem='snowglass_'+j['id'].removeprefix('task-')
                 path=target/(stem+'.'+format_);work=path.with_suffix('.'+format_+'.part')
                 spans=[];packed_files=[];serial=0
@@ -275,7 +277,7 @@ class ProductionJobs:
                                 tick('打包：'+member);output.write(chunk)
                 tick('发布导出');partial.replace(package)
                 cache.atomic(target/'complete.json',{'kind':'snowglass.export-complete.v1','manifest_sha256':cache.sha(target/'manifest.json')})
-                j['result']={'directory':'export/'+j['id'],'download_url':'/p/export/'+j['id']+'/delivery.zip',
+                j['result']={'directory':str(target),'download_url':'/p/export/'+j['id']+'/delivery.zip',
                              'file_url':'/p/export/'+j['id']+'/'+path.name,'solids':count,
                              'points':count if point_cloud else 0,'bytes':path.stat().st_size}
             # 终态对齐一级：有失败源就是 partial；导出不会带失败清单，必为 complete。

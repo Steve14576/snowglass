@@ -1,1 +1,1 @@
-Qwen3.5-4B-Q4_K_M
+rwkv7-0.1B-g1-iq3-no1

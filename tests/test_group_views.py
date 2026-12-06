@@ -376,13 +376,15 @@ class FrontendTests(unittest.TestCase):
           const H=testHelpers,{m,group}=H.fixture(),ins=new UXInspector(m,text=>{throw Error(text);});
           const visible=()=>[...ins.content.querySelectorAll('.prop-section')].filter(d=>!d.hidden).map(d=>d.dataset.section);
           ins.selection(['global']);H.assert(visible().some(key=>ins.content.querySelector('[data-section="'+key+'"]').dataset.group==='space')&&ins.content.querySelector('#field-gridZ')&&ins.content.querySelector('#field-subI'),'通用不是全部适用属性');
-          ins.selectView('slice');H.assert(visible().every(key=>['slice','gray','calculation','results'].includes(key))&&ins.content.querySelector('#field-gridZ'),'一级 Critical 缺字段或串分类');
-          H.assert(ins.content.querySelector('#field-channel')&&!ins.content.querySelector('#field-windowMode'),'一级把统计来源与灰度混绑');
+          H.assert(ins.content.querySelector('#field-channel').closest('.prop-section').dataset.section==='slice'&&ins.content.querySelector('#field-windowMode').closest('.prop-section').dataset.section==='gray','通用仍把统计来源与灰度映射混放');
+          ins.selectView('slice');H.assert(visible().every(key=>['slice','calculation','results'].includes(key))&&ins.content.querySelector('#field-gridZ'),'一级 Critical 缺字段或串分类');
+          H.assert(ins.content.querySelector('#field-channel')&&!ins.content.querySelector('#field-windowMode'),'一级统计来源未归位或混入灰度映射');
           ins.selection([group]);const input=ins.content.querySelector('#field-gridZ');input.value='30';input.dispatchEvent(new Event('change'));
           H.assert(m.resolve(group,'gridZ').value===30&&m.resolve(group,'gridZ').own,'分组一级覆盖未写入原对象');ins.render();
           ins.content.querySelector('label[for="field-gridZ"]').parentElement.querySelector('button').click();
           H.assert(!m.resolve(group,'gridZ').own,'恢复继承写回了错误对象');
-          ins.selectView('subcell');ins.selectGroup('gray');H.assert(ins.content.querySelector('#field-channel')&&ins.content.querySelector('#field-windowMode'),'二级没有同一灰度来源或映射字段');
+          ins.selectView('subcell');ins.selectGroup('gray');H.assert(ins.content.querySelector('#field-windowMode')&&ins.content.querySelector('#field-channel').closest('.prop-section').hidden,'二级灰度映射仍混入一级统计来源');
+          ins.selectGroup('filter');H.assert(ins.content.querySelector('#field-filter')&&ins.content.querySelector('#field-cutoff'),'位置筛选未独立分组');
           ins.selectGroup('geometry');H.assert(ins.content.querySelector('#field-subI')&&ins.content.querySelector('#field-gridZ').closest('.prop-section').hidden,'二级实体字段筛选或上游归类错误');
           ins.selectView('all');H.assert(ins.ids.length===1&&ins.ids[0]===group,'切换选项卡改变了对象');
           H.assert(ins.content.querySelector('#field-active')&&!ins.content.querySelector('#field-visible')&&!ins.content.querySelector('#field-include'),'显示与输出仍是两个开关');

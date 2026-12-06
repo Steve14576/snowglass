@@ -441,23 +441,27 @@ class Handler(SimpleHTTPRequestHandler):
             target = project.dir / name
         elif name.startswith('tensors/'):
             target = project.dir / 'tensors' / Path(name).name
-        elif name.startswith(('export/', 'blocks/')):
+        elif name.startswith('export/'):
+            parts=name.split('/')
+            if len(parts)!=3:raise ValueError('导出资源路径无效')
+            root=pj.export_dir(project,parts[1],self.state.production.export_root).resolve()
+            target=(root/parts[2]).resolve()
+            if target.parent!=root or target.suffix in ('.part','.tmp') or not (root/'complete.json').is_file():
+                raise FileNotFoundError('导出不存在或尚未完成')
+        elif name.startswith('blocks/'):
             target = (project.dir / name).resolve()
-            root = (project.dir / name.split('/')[0]).resolve()
+            root = (project.dir / 'blocks').resolve()
             if not root.is_relative_to(project.dir) or not target.is_relative_to(root) or target.suffix in ('.part', '.tmp') or target.name == 'index.json':
                 raise ValueError('工程资源路径无效')
-            if name.startswith('blocks/'):
-                header = target if target.suffix == '.json' else (target.with_suffix('.json') if target.parent == root else target.parent / 'result.l2.json')
-                entry = l2cache.entry_at(project.dir, header)
-                if not entry or name not in (entry['header_url'][3:], entry['bin_url'][3:]):
-                    raise FileNotFoundError('二级文件不存在或尚未完成')
-            elif len(target.relative_to(root).parts) != 2 or not re.fullmatch(r'task-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}',target.parent.name) or not (target.parent / 'complete.json').is_file():
-                raise FileNotFoundError('导出不存在或尚未完成')
+            header = target if target.suffix == '.json' else (target.with_suffix('.json') if target.parent == root else target.parent / 'result.l2.json')
+            entry = l2cache.entry_at(project.dir, header)
+            if not entry or name not in (entry['header_url'][3:], entry['bin_url'][3:]):
+                raise FileNotFoundError('二级文件不存在或尚未完成')
         else:
             raise FileNotFoundError('未知工程资源')
         if not target.is_file():
             raise FileNotFoundError('工程里没有 ' + name)
-        types = {'.json': 'application/json; charset=utf-8', '.bin': 'application/octet-stream', '.zip': 'application/zip', '.3mf': 'model/3mf', '.obj': 'text/plain; charset=utf-8', '.stl': 'model/stl', '.step': 'application/step'}
+        types = {'.json': 'application/json; charset=utf-8', '.bin': 'application/octet-stream', '.zip': 'application/zip', '.3mf': 'model/3mf', '.ply': 'text/plain; charset=utf-8', '.obj': 'text/plain; charset=utf-8', '.stl': 'model/stl', '.step': 'application/step'}
         self.send_response(200)
         self.send_header('Content-Type', types.get(target.suffix, 'application/octet-stream'))
         self.send_header('Content-Length', str(target.stat().st_size))

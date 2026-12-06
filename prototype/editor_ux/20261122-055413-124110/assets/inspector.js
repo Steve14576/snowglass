@@ -3,7 +3,7 @@
   'use strict';
   const typeNames={global:'全局配置',root:'模型根',tower:'塔',layer:'层',group:'操作组',block:'权重功能块',ghost:'幽灵毛坯',reference:'参照集合',project:'工程',annotationRoot:'标注',labelGroup:'标签组',label:'独立标签'};
   const VIEWS=[['all','通用'],['slice','一级切片 Critical'],['subcell','二级切片 Critical']];
-  const GROUPS=[['space','空间与排布'],['statistics','一级统计'],['gray','灰度与筛选'],['geometry','cell 与子格'],['labels','文字与输出'],['output','显示与参照'],['results','结果与边界'],['ghost','毛坯']];
+  const GROUPS=[['space','空间与排布'],['statistics','一级统计'],['gray','灰度映射'],['filter','位置筛选'],['geometry','cell 与子格'],['labels','文字与输出'],['output','显示与参照'],['results','结果与边界'],['ghost','毛坯']];
   const EFFECTS={immediate:'即时生效 · 不重切',slice:'缺匹配统计时需一级切片 · 下游随动',mapping:'灰度即时映射 · 影响二级来源',subcell:'需二级切片 · 不重算一级统计'};
   // 对象×属性单一声明：字段入口都经过这里；显示分类不等于签名或写入权限。
   const CAPABILITIES=Object.fromEntries([
@@ -20,8 +20,8 @@
     ['labelFont','general','subcell','文字与输出','label'],['labelSize','general','subcell','文字与输出','label'],['labelDepth','general','subcell','文字与输出','label'],['labelGray','general','subcell','文字与输出','label'],
     ['squash','general','immediate','全局排布','global'],['depth','general','immediate','全局排布','global'],['pitch','general','immediate','机台参照','global'],['dotUm','general','immediate','机台参照','global'],['speed','general','immediate','机台参照','global']
   ].map(([key,tab,effect,capability,scope])=>[key,{tab,effect,capability,scope:scope||'snow'}]));
-  const SECTION_GROUPS={transform:'space',snowpose:'space',layout:'space',slice:'statistics',gray:'gray',filter:'gray',cell:'geometry',subcell:'geometry',structure:'geometry',labels:'labels',compose:'output',machine:'output',calculation:'results',results:'results',ghost:'ghost'};
-  const VIEW_SECTIONS={all:Object.keys(SECTION_GROUPS),slice:['slice','gray','calculation','results'],subcell:['gray','filter','subcell','structure','compose','labels']};
+  const SECTION_GROUPS={transform:'space',snowpose:'space',layout:'space',slice:'statistics',gray:'gray',filter:'filter',cell:'geometry',subcell:'geometry',structure:'geometry',labels:'labels',compose:'output',machine:'output',calculation:'results',results:'results',ghost:'ghost'};
+  const VIEW_SECTIONS={all:Object.keys(SECTION_GROUPS),slice:['slice','calculation','results'],subcell:['gray','filter','subcell','structure','compose','labels']};
   const RANGES={
     gridX:[1,64,1],gridY:[1,64,1],gridZ:[1,64,1],subI:[1,16,1],subJ:[1,16,1],subK:[1,16,1],
     frameT:[0,.5,.001],shellT:[0,.5,.001],frameGray:[0,1,.005],shellGray:[0,1,.002],
@@ -186,16 +186,18 @@
       const slice=this.section('slice','一级切片 · 统计生成');
       this.field(slice,'gridX','数据局部 X 格数上限');this.field(slice,'gridY','数据局部 Y 格数上限');this.field(slice,'gridZ','数据局部 Z 格数上限');
       this.note(slice,'网格改后点击右上一级切片。所有权重参与均值合并；网格XYZ是折叠数据的局部轴，不是世界轴，坐标迁移不改变这些格数。每格具体合并多少以 counts 为准。默认16×16×32沿用原探路配方；每分区最多65536格是当前资源限制。');
+      const channelOptions=[['full','完整权重幅度'],['feature','谱／直接特征'],['rowcol','行列强度'],['residual','谱残差幅度']];
+      this.field(slice,'channel','统计来源',channelOptions);
       this.field(slice,'sourceConvention','权重数值约定',[['gguf','GGUF文件原值'],['hf','HF约定对齐（可选）']]);
       this.field(slice,'extraDiagnostics','额外诊断统计（可选）');
       this.note(slice,'新工程默认GGUF原值、不启用额外诊断；旧工程保留当时的HF约定，需显式切换。对齐只修正数值／排列约定，不恢复量化前精度。');
       this.note(slice,'额外诊断包括带符号均值、原矩阵极值／零比例／RMS。未启用诊断且选完整幅度时不计算这些；谱来源仍须计算RMS作为阈值，这是算法依赖。');
-      const gray=this.section('gray','输出灰度 · 即时缓存映射');this.field(gray,'channel','统计来源',[['full','完整权重幅度'],['feature','谱／直接特征'],['rowcol','行列强度'],['residual','谱残差幅度']]);
+      const gray=this.section('gray','输出灰度 · 即时缓存映射');
       this.field(gray,'windowMode','输入窗口',[['range','每张量实际跨度'],['reference','原幅度参考标尺']]);this.field(gray,'black','黑端 · 相对输入');this.field(gray,'white','白端 · 相对输入');
       this.note(gray,'已有对应统计立即映射；未生成的来源提示需要切片，不拿full冒充。完整幅度只直接池化，行列强度才计算行列范数，谱／残差来源才运行SVD并成对生成。');
       this.note(gray,'窗口和曲线只改缓存映射，不读原权重；黑色不表示权重缺失。');
       if(ids.length===1&&this.view!=='slice'){const container=document.createElement('div');gray.append(container);this.curveUI=new UXCurveUI(container,M,ids[0],text=>this.error(text));}
-      else this.note(gray,this.view==='slice'?'当前筛选只显示统计来源；灰度窗口和曲线在通用／二级切片视图中编辑。':'多选先查看共同参数；要统一编辑曲线可打组，避免把临时选区当持久组。');
+      else this.note(gray,'多选先查看共同参数；要统一编辑曲线可打组，避免把临时选区当持久组。');
       const support=this.section('filter','独立位置筛选');this.field(support,'filter','启用筛选');this.field(support,'cutoff','曲线前输入门槛');this.note(support,'默认关闭；比较窗口后的输入，不受曲线反转影响，不是无用权重判断。');
       const cell=this.section('cell','cell 三边尺寸 · a/b/c（mm）');
       for(const [key,label] of [['cellA','a · cell 局部 X 边长 mm'],['cellB','b · cell 局部 Y 边长 mm'],['cellC','c · cell 局部 Z 边长 mm']])this.field(cell,key,label);

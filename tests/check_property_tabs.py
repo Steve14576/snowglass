@@ -92,9 +92,12 @@ with sync_playwright() as pw:
         after = page.evaluate("id=>uxEditor.model.resolve(id,'gridZ')", block)
         print('一级 Critical 写回:', json.dumps(after))
         assert after['value'] == 30 and after['source'] == block and after['own']
+        assert page.locator('#field-channel').count() == 1 and page.locator('#field-windowMode').count() == 0
         view('subcell')
         group('gray')
-        assert page.locator('#field-channel').count() == 1 and page.locator('#field-windowMode').count() == 1
+        assert page.locator('#field-channel').is_hidden() and page.locator('#field-windowMode').count() == 1
+        group('filter')
+        assert page.locator('#field-filter').count() == 1 and page.locator('#field-cutoff').count() == 1
         group('geometry')
         assert visible() == ['subcell','structure']
         assert page.locator('#field-subI').count() == 1 and page.locator('#field-gridZ').is_hidden()

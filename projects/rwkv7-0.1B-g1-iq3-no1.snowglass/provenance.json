@@ -1,0 +1,20 @@
+{
+ "project": "rwkv7-0.1B-g1-iq3-no1",
+ "source_run": null,
+ "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+ "manifest_sha256": "b75149f7f2538455aa2a4f1c207ed893757d5916bcd952db48624edc8eec914c",
+ "sources": {
+  "text": {
+   "path": "data/gguf/rwkv7-0.1B-g1-iq3_xxs.gguf",
+   "path_kind": "project_relative",
+   "size": 116895456,
+   "mtime_ns": 1795953455447134900
+  }
+ },
+ "generated_by": "serve_editor.prepare_project",
+ "created_at": "2026-12-06T17:29:55",
+ "degrade": "未命中已知配方，按张量名前缀分组（块数与 Qwen 布局不同，属正常降级）",
+ "notes": [
+  "text（12 层）"
+ ]
+}
