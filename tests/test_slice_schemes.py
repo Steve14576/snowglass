@@ -312,5 +312,104 @@ class SchemeTests(unittest.TestCase):
             thread.join(3)
 
 
+    def test_browser_three_encoding_forks(self):
+        from playwright.sync_api import sync_playwright
+        project = self.synthetic_project()
+        server, thread, state, token = run_server(project)
+        base = 'http://127.0.0.1:' + str(server.server_port)
+        try:
+            with sync_playwright() as pw:
+                browser = pw.chromium.launch(channel='msedge', headless=True)
+                page = browser.new_page(viewport={'width': 1600, 'height': 1000})
+                page.set_default_timeout(20000)
+                errors = []
+                page.on('pageerror', lambda error: errors.append(str(error)))
+                page.goto(base, wait_until='domcontentloaded')
+                page.wait_for_function('window.uxEditor?.production.online')
+                page.evaluate('''() => {const u=uxEditor,m=u.model;u.select(['embed']);
+                  for(const [k,v] of [['cellA',.5],['cellB',.4],['cellC',.3],['subI',2],['subJ',3],['subK',1],['frameGray',0],['shellGray',0]])m.set('global',k,v);
+                  u.inspector.selectView('subcell');u.inspector.selectGroup('geometry');}''')
+                self.assertTrue(page.locator('#field-secondaryEncoding').is_visible())
+                self.assertEqual(page.locator('#field-secondaryEncoding option').count(), 3)
+                page.locator('#slice-menu-2').click()
+                page.locator('#slice-options-2 [data-slice-mode="new"]').click()
+
+                def set_encoding(value):
+                    page.locator('#field-secondaryEncoding').select_option(value)
+                    page.wait_for_function('uxEditor.model.resolve("global","secondaryEncoding").value==="' + value + '"')
+
+                def slice2(name):
+                    page.locator('#slice-2').click()
+                    page.wait_for_selector('#scheme-dialog[open]')
+                    page.locator('#scheme-name').fill(name)
+                    page.locator('#scheme-ok').click()
+                    page.wait_for_selector('#confirm-dialog[open]')
+                    page.locator('#confirm-ok').click()
+
+                # 合成页沿用现有24次二分曲线求值；0.5 的实际输入落在127/255，
+                # 因而二进制 6 bit 字节为 00/40/7c/fc，总占用12。核心位序另由 test_slice2 精确验收。
+                expected = [('radial', '径向方案', 11), ('binary', '二进制方案', 12), ('solid', '实心方案', 3)]
+                for index, (encoding, name, occupied) in enumerate(expected, 1):
+                    set_encoding(encoding)
+                    if encoding == 'solid':
+                        self.assertTrue(page.locator('[data-section="subcell"]').is_hidden())
+                        self.assertTrue(page.locator('[data-section="structure"]').is_hidden())
+                    slice2(name)
+                    page.wait_for_function('uxEditor.schemes.state.alternatives.length===' + str(index) + ' && !uxEditor.previewStatus.load.loading')
+                    page.wait_for_function('[...uxEditor.secondary.sources.values()][0]?.entry.encoding==="' + encoding + '"')
+                    try:
+                        page.wait_for_function('uxEditor.secondary.status().occupied===' + str(occupied))
+                    except Exception:
+                        raise AssertionError(page.evaluate('''() => ({status:uxEditor.secondary.status(),sources:[...uxEditor.secondary.sources.values()].map(s=>({encoding:s.entry.encoding,on:s.entry.on,bytes:[...s.bytes],pieces:s.entry.header.pieces})),errors:uxEditor.previewStatus.load.failures})'''))
+
+                records = page.evaluate('''() => uxEditor.schemes.state.alternatives.map(r=>({
+                  encoding:r.model.nodes.find(n=>n.id==='global').values.secondaryEncoding,
+                  refs:r.secondary.map(s=>s.encoding),name:r.name}))''')
+                self.assertEqual([(r['encoding'], r['refs']) for r in records], [('radial', ['radial']), ('binary', ['binary']), ('solid', ['solid'])])
+
+                def choose_preview(ident):
+                    page.locator('#view-secondary').click()
+                    page.locator('#preview-options-2 [data-scheme="' + ident + '"]').click()
+
+                for record, (encoding, name, occupied) in zip(records, expected):
+                    ident = page.evaluate('uxEditor.schemes.state.alternatives.find(r=>r.name==="' + name + '").id')
+                    choose_preview(ident)
+                    page.wait_for_function('!uxEditor.previewStatus.load.loading && [...uxEditor.secondary.sources.values()][0]?.entry.encoding==="' + encoding + '"')
+                    self.assertEqual(page.evaluate('uxEditor.secondary.status().occupied'), occupied)
+                    if encoding == 'solid':
+                        page.wait_for_function('[...uxEditor.secondary.records.values()].every(r=>r.ready)')
+                        solid = page.evaluate('''() => {const rows=[...uxEditor.secondary.records.values()];return {
+                          flags:rows.every(r=>r.solid&&r.light.isInstancedMesh&&r.chunks.every(m=>m.isInstancedMesh)),
+                          scales:rows.flatMap(r=>[...r.bits].filter(v=>v>0)),count:uxEditor.secondary.status().built};}''')
+                        self.assertTrue(solid['flags'])
+                        self.assertEqual(solid['scales'], [64, 127, 255])
+                        self.assertEqual(solid['count'], 3)
+                        page.screenshot(path=str(ROOT / '.tmp_shots' / 'slice2_solid_encoding.png'), full_page=True)
+                page.locator('#save-project').click()
+                page.wait_for_function("document.getElementById('status').textContent.startsWith('已保存')")
+                page.reload(wait_until='domcontentloaded')
+                page.wait_for_function('window.uxEditor?.production.online && uxEditor.schemes.state.alternatives.length===3')
+                page.locator('#export').click()
+                self.assertTrue(page.locator('#export-format [value="ply"]').is_disabled())
+                self.assertEqual(page.locator('#export-format').input_value(), 'obj')
+                # 实心只限制二级；一级 3MF 仍须包含完整结构，不能被实心权重过滤误伤。
+                page.locator('#export-format').select_option('3mf')
+                page.locator('#export-start').click()
+                page.wait_for_selector('#confirm-dialog[open]')
+                page.locator('#confirm-ok').click()
+                page.wait_for_selector('#confirm-dialog[open]')
+                page.locator('#confirm-ok').click()
+                page.wait_for_selector('#production-download:not([hidden])')
+                self.assertEqual(errors, [])
+                browser.close()
+        finally:
+            active = state.production.active()
+            if active:
+                state.production.cancel(active)
+            server.shutdown()
+            server.server_close()
+            thread.join(3)
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

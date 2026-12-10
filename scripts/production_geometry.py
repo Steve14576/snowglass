@@ -13,6 +13,9 @@ import numpy as np
 import slice2
 
 RECIPE = 'independent-subcell-v1'
+BINARY_RECIPE = 'binary-gray-v1'
+SOLID_RECIPE = 'solid-cell-scale-v1'
+ENCODINGS = ('radial', 'binary', 'solid')
 GRAY_ENCODING = 'float64-le'
 CORNERS = np.array([[-.5,-.5,-.5],[.5,-.5,-.5],[.5,.5,-.5],[-.5,.5,-.5],
                     [-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5]])
@@ -80,16 +83,26 @@ def gray_bytes(gray, mask):
     return (whole + ((scaled-whole)>=.5)).astype(np.uint8).tobytes()
 
 
+def encoding(source):
+    value = source.get('encoding', 'radial')
+    if value not in ENCODINGS:
+        raise ValueError('未知二级编码')
+    return value
+
+
 def validate_source(source, *, require_gray=True):
     if not isinstance(source,dict) or source.get('kind') not in ('weight','box','glyph') or not isinstance(source.get('id'),str) or not 1<=len(source['id'])<=200 or any(ord(c)<32 or c in '/\\' for c in source['id']):
         raise ValueError('生产内容身份无效')
+    mode = encoding(source)
+    if mode == 'solid' and source.get('kind') != 'weight':
+        raise ValueError('实心 cell 模式只包含权重 cell；框、壳和文字请使用径向或二进制模式')
     if not isinstance(source.get('owner'),str) or not source['owner'] or not isinstance(source.get('topology_sha256'),str):
         raise ValueError('生产源归属或拓扑缺失')
     geometry=source['geometry']
     vector(geometry['size_abc_mm'],3,True)
     rotation(geometry['orientation_xyzw']);matrix(geometry['centers_matrix_mm'])
     ijk=source['ijk']
-    if not slice2.valid_ijk(ijk):
+    if mode != 'solid' and not slice2.valid_ijk(ijk):
         raise ValueError('i/j/k 须为1–%d整数' % slice2.IJK_LIMIT)
     if source['kind']=='weight':
         if 'recipe' in source:
@@ -148,8 +161,13 @@ def content_identity(source):
     else:
         payload={k:source[k] for k in ('gray','shape_key')}
         if source['kind']=='glyph':payload['contours']=source['contours']
-    return digest({'recipe':RECIPE,'id':source['id'],'kind':source['kind'],
-                   'ijk':source['ijk'],'topology_sha256':source['topology_sha256'],**payload})
+    mode = encoding(source)
+    recipe = {'radial': RECIPE, 'binary': BINARY_RECIPE, 'solid': SOLID_RECIPE}[mode]
+    identity = {'recipe':recipe,'id':source['id'],'kind':source['kind'],
+                'topology_sha256':source['topology_sha256'],**payload}
+    if mode != 'solid':
+        identity['ijk'] = source['ijk']
+    return digest(identity)
 
 
 def cell_centers(part, indices):
@@ -236,8 +254,27 @@ def occupied_points(source, header, path, tick=lambda *a:None):
 
 
 def occupied_meshes(source, header, path, tick=lambda *a:None):
-    """旧几何出口：在共享中心点上包独立封闭长方体，不改变占用。"""
+    """径向／二进制几何出口：在共享中心点上包独立封闭长方体，不改变占用。"""
     _,orient,size=current_geometry(source);subsize=size/np.asarray(header.get('ijk',header.get('sub')))
     for ident,pos in occupied_points(source,header,path,tick):
         mesh,faces=box_mesh(pos,subsize,orient)
         yield ident,mesh,faces,1.0
+
+
+def solid_meshes(source, header, path, tick=lambda *a:None):
+    """实心 cell：读取尺寸字节；当前 a/b/c 与位姿只改变几何，不重切。"""
+    centers,orient,size=current_geometry(source)
+    with Path(path).open('rb') as stream:
+        for part_index,p in enumerate(header['pieces']):
+            current=source['parts'][part_index]
+            stream.seek(p['offset']);cells=math.prod(p['grid'])
+            for first in range(0,cells,4096):
+                count=min(4096,cells-first);raw=stream.read(count)
+                if len(raw)!=count:raise ValueError('实心 cell 尺寸文件截断')
+                scales=np.frombuffer(raw,dtype=np.uint8)
+                for local in np.flatnonzero(scales):
+                    index=first+int(local);scale=int(scales[local])/255
+                    pos=transform(cell_centers(current,[index]),centers)[0]
+                    mesh,faces=box_mesh(pos,size*scale,orient)
+                    yield f'{source["id"]}:{part_index}:{index}',mesh,faces,scale
+                tick('读取实心 cell',first,cells)

@@ -98,6 +98,57 @@ class ProductionTests(unittest.TestCase):
         vertices=list(g.occupied_meshes(changed,header,path))[0][1]
         np.testing.assert_allclose(vertices.max(axis=0)-vertices.min(axis=0),[.015,.025,.04])
 
+    def test_binary_cache_uses_same_positions_without_replacing_radial(self):
+        cache.write_source(self.root,self.source);radial_signature=g.content_identity(self.source)
+        radial_header,radial_path=cache.resolve(self.root,self.source)
+        binary=copy.deepcopy(self.source);binary['encoding']='binary'
+        cache.write_source(self.root,binary);binary_header,binary_path=cache.resolve(self.root,binary)
+        self.assertNotEqual(radial_signature,g.content_identity(binary))
+        self.assertNotEqual(radial_path,binary_path)
+        self.assertEqual(binary_header['encoding'],'binary')
+        self.assertEqual(len(list(g.occupied_points(binary,binary_header,binary_path))),binary_header['subcells_on'])
+        self.assertEqual(cache.explicit_entry(self.root,'A',radial_signature,self.sha)['encoding'],'radial')
+        self.assertEqual(cache.explicit_entry(self.root,'A',g.content_identity(binary),self.sha,'binary')['encoding'],'binary')
+        listed=cache.listing(self.root)['sources']
+        self.assertEqual([(e['encoding'],e['id']) for e in listed],[('binary','A'),('radial','A')])
+
+    def test_solid_cache_scales_cells_and_reuses_abc_and_ijk(self):
+        source=copy.deepcopy(self.source);source['encoding']='solid'
+        cache.write_source(self.root,source);header,path=cache.resolve(self.root,source)
+        self.assertEqual(header['schema'],'snowglass.slice2-solid.v1')
+        self.assertEqual(header['bytes'],4)
+        self.assertEqual(header['solids_on'],3)
+        meshes=list(g.solid_meshes(source,header,path))
+        self.assertEqual(len(meshes),3)
+        expected=[31/255,128/255,1.0]
+        for (_,vertices,_,scale),ratio in zip(meshes,expected):
+            self.assertEqual(scale,ratio)
+            np.testing.assert_allclose(vertices.max(axis=0)-vertices.min(axis=0),np.array([.02,.04,.06])*ratio)
+        changed=copy.deepcopy(source);changed['ijk']=[9,9,9];changed['geometry']['size_abc_mm']=[.03,.05,.08]
+        self.assertEqual(g.content_identity(changed),g.content_identity(source))
+        self.assertTrue(cache.write_source(self.root,changed)['reused'])
+        np.testing.assert_allclose(list(g.solid_meshes(changed,header,path))[-1][1].max(axis=0)-list(g.solid_meshes(changed,header,path))[-1][1].min(axis=0),[.03,.05,.08])
+        with self.assertRaises(ValueError):cache.write_source(self.root,{**fixture_box(self.sha),'encoding':'solid'})
+
+    def test_solid_obj_export_and_ply_rejection(self):
+        source=copy.deepcopy(self.source);source['encoding']='solid'
+        jobs=ProductionJobs(export_root=self.root/'exports')
+        rejected=jobs.prepare(self.project,{'action':'export','format':'ply','topology_sha256':self.sha,'source_ids':['A'],'document':{},'sources':[source]})['id']
+        cache.write_source(self.root,source)
+        with self.assertRaisesRegex(ValueError,'纯点 PLY'):jobs.plan(rejected)
+        ident=jobs.prepare(self.project,{'action':'export','format':'obj','topology_sha256':self.sha,'source_ids':['A'],'document':{},'sources':[source]})['id']
+        self.assertEqual(jobs.plan(ident)['solids'],3)
+        jobs.run(jobs.jobs[ident]);status=jobs.status(ident);self.assertEqual(status['state'],'complete',status)
+        target=Path(status['result']['directory'])
+        manifest=json.loads((target/'manifest.json').read_text(encoding='utf-8'))
+        self.assertEqual(manifest['geometry_policy'],'scaled-cell-solids')
+        self.assertEqual(manifest['source_spans'][0]['encoding'],'solid')
+        with zipfile.ZipFile(target/'delivery.zip') as package:
+            self.assertIn(manifest['source_spans'][0]['scales'],package.namelist())
+        lines=(target/manifest['file']).read_text(encoding='utf-8').splitlines()
+        self.assertEqual(sum(line.startswith('o ') for line in lines),3)
+        self.assertEqual(sum(line.startswith('f ') for line in lines),36)
+
     def test_ijk_and_gray_versions_do_not_overwrite(self):
         cache.write_source(self.root,self.source);h,old=cache.resolve(self.root,self.source);original=old.read_bytes()
         changed=copy.deepcopy(self.source);changed['ijk']=[3,2,2]

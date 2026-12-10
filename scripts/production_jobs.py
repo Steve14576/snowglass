@@ -163,9 +163,14 @@ class ProductionJobs:
                           'missing':absent[:8],'missing_count':len(absent),
                           'note':'二级在后台逐源求灰度并落盘；中断后已完成源保留。'+(f'本轮缺席 {len(absent)} 个源（重切补齐）。' if absent else '')}
                 j['estimate']=estimate;self.publish(j);return estimate
+            modes=set()
             for s in self.sources(j):
                 if j['action']=='export' and j['format']!='3mf':
-                    try:h,_=cache.resolve(project,s);count+=h['subcells_on']
+                    try:
+                        mode=geom.encoding(s);modes.add(mode)
+                        if j['format']=='ply' and mode=='solid':
+                            raise ValueError('实心 cell 的数值在尺寸里，纯点 PLY 会丢失尺寸；请选 OBJ/STL/STEP')
+                        h,_=cache.resolve(project,s);count+=h['subcells_on']
                     except ValueError as e:missing.append(str(e))
                 elif s['kind']=='weight':
                     count+=sum(int(geom.decode_gray(p)[1].sum()) for p in s['parts'])
@@ -175,7 +180,7 @@ class ProductionJobs:
             if j['format']=='stl' and count*12>0xffffffff:raise ValueError('全量超过单个STL格式上限，请缩小范围')
             # OBJ/STEP/3MF/PLY文本估算是量级；PLY只含中心点，不按封闭实体估价。
             per={'stl':600,'obj':1400,'step':2600,'3mf':2000,'ply':80}.get(j['format'],0)
-            policy='point-centers-no-faces' if j['format']=='ply' else 'independent-solids-no-fusion'
+            policy='point-centers-no-faces' if j['format']=='ply' else ('scaled-cell-solids' if modes=={'solid'} else 'independent-solids-no-fusion')
             estimate={'sources':len(j['source_ids']),'solids':count,'bytes':84+count*per,
                       'exact_bytes':j['format']=='stl','geometry':policy,
                       'note':'PLY为纯点文本量级估算；其他文本格式同为量级估算。不保证下游CAM接受或一实体一爆点'}
@@ -239,20 +244,26 @@ class ProductionJobs:
                         elif format_=='ply':
                             h,b=cache.resolve(project,s);items=geom.occupied_points(s,h,b,tick)
                             member=f'occupancy/{len(spans):06d}.bin';packed_files.append((b,member))
-                            detail={'occupancy_signature':geom.content_identity(s),'bits':member,'bin_sha256':h['bin_sha256'],
+                            detail={'encoding':geom.encoding(s),'occupancy_signature':geom.content_identity(s),'bits':member,'bin_sha256':h['bin_sha256'],
                                     'bit_order':'xyz-lexicographic-z-fast-msb-first',
                                     'piece_layout':[{**p,'region':s['parts'][i]['region']} for i,p in enumerate(h['pieces'])] if s['kind']=='weight' else h['pieces']}
+                        elif geom.encoding(s)=='solid':
+                            h,b=cache.resolve(project,s);items=geom.solid_meshes(s,h,b,tick)
+                            member=f'scales/{len(spans):06d}.bin';packed_files.append((b,member))
+                            detail={'encoding':'solid','solid_signature':geom.content_identity(s),'scales':member,'bin_sha256':h['bin_sha256'],
+                                    'size_encoding':h['size_encoding'],'size_rule':h['size_rule'],
+                                    'piece_layout':[{**p,'region':s['parts'][i]['region']} for i,p in enumerate(h['pieces'])]}
                         else:
                             h,b=cache.resolve(project,s);items=geom.occupied_meshes(s,h,b,tick)
                             member=f'occupancy/{len(spans):06d}.bin';packed_files.append((b,member))
-                            detail={'occupancy_signature':geom.content_identity(s),'bits':member,'bin_sha256':h['bin_sha256'],
+                            detail={'encoding':geom.encoding(s),'occupancy_signature':geom.content_identity(s),'bits':member,'bin_sha256':h['bin_sha256'],
                                     'bit_order':'xyz-lexicographic-z-fast-msb-first',
-                                                                        'piece_layout':[{**p,'region':s['parts'][i]['region']} for i,p in enumerate(h['pieces'])] if s['kind']=='weight' else h['pieces']}
+                                    'piece_layout':[{**p,'region':s['parts'][i]['region']} for i,p in enumerate(h['pieces'])] if s['kind']=='weight' else h['pieces']}
                         for item in items:
                             if serial%512==0:tick('写入点云' if format_=='ply' else '写入独立实体')
                             serial+=1;yield item
                         spans.append({'id':s['id'],'kind':s['kind'],'first':first,'count':serial-first,
-                                      'geometry':s['geometry'],'matrix':s.get('matrix'),'ijk':s['ijk'],
+                                      'geometry':s['geometry'],'matrix':s.get('matrix'),'ijk':s['ijk'],'encoding':geom.encoding(s),
                                       **detail})
                         j['completed']+=1;self.publish(j)
                 count=export_formats.WRITERS[format_](work,meshes(),lambda n:tick('写入几何：'+str(n)))
@@ -263,10 +274,10 @@ class ProductionJobs:
                 point_cloud=format_=='ply'
                 manifest={'kind':'snowglass.export.v1','format':format_,'level':1 if format_=='3mf' else 2,'unit':'mm',
                     'coordinate_system':'right-handed Z-up','solids':count,'points':count if point_cloud else 0,
-                    'geometry_policy':'point-centers-no-faces' if point_cloud else 'independent-solids-no-fusion','source_spans':spans,
+                    'geometry_policy':'point-centers-no-faces' if point_cloud else ('scaled-cell-solids' if spans and all(s['encoding']=='solid' for s in spans) else 'independent-solids-no-fusion'),'source_spans':spans,
                     'topology_sha256':j['topology_sha256'],'scope':j['scope'],'created_at':j['created_at'],
                     'file':path.name,'bytes':path.stat().st_size,'sha256':cache.sha(path),
-                    'disclaimer':'PLY为未验收的纯XYZ点云，无面、无实体；3MF需支持Volumetric/Implicit及sg:gray；不保证下游CAM接受或一实体一爆点。',
+                    'disclaimer':'PLY为未验收的纯XYZ点云，无面、无实体；实心cell以尺寸比例表达数值，不是标准CAM灰度字段；3MF需支持Volumetric/Implicit及sg:gray；不保证下游CAM接受或一实体一爆点。',
                     'structural_sampling':'cell-grid-center-inside; boundary voxel approximation' if format_!='3mf' else None,
                     'cam_estimate':None,
                     'estimate':j['estimate'],'warnings_at_export':j.get('warnings',{})}

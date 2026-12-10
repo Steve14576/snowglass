@@ -12,6 +12,7 @@
     ['channel','slice','slice','统计来源'],['windowMode','mapping','mapping','灰度映射'],['black','mapping','mapping','灰度映射'],['white','mapping','mapping','灰度映射'],['curve','mapping','mapping','灰度映射'],
     ['filter','mapping','mapping','位置筛选'],['cutoff','mapping','mapping','位置筛选'],
     ['cellA','general','immediate','cell 实体'],['cellB','general','immediate','cell 实体'],['cellC','general','immediate','cell 实体'],
+    ['secondaryEncoding','general','subcell','二级编码','encoding'],
     ['subI','subcell','subcell','subcell 数量'],['subJ','subcell','subcell','subcell 数量'],['subK','subcell','subcell','subcell 数量'],
     ['frameT','general','subcell','框与壳'],['frameGray','general','subcell','框与壳'],['shellT','general','subcell','框与壳'],['shellGray','general','subcell','框与壳'],
     ['snowScaleX','general','immediate','中心排布'],['snowScaleY','general','immediate','中心排布'],['snowScaleZ','general','immediate','中心排布'],
@@ -20,8 +21,8 @@
     ['labelFont','general','subcell','文字与输出','label'],['labelSize','general','subcell','文字与输出','label'],['labelDepth','general','subcell','文字与输出','label'],['labelGray','general','subcell','文字与输出','label'],
     ['squash','general','immediate','全局排布','global'],['depth','general','immediate','全局排布','global'],['pitch','general','immediate','机台参照','global'],['dotUm','general','immediate','机台参照','global'],['speed','general','immediate','机台参照','global']
   ].map(([key,tab,effect,capability,scope])=>[key,{tab,effect,capability,scope:scope||'snow'}]));
-  const SECTION_GROUPS={transform:'space',snowpose:'space',layout:'space',slice:'statistics',gray:'gray',filter:'filter',cell:'geometry',subcell:'geometry',structure:'geometry',labels:'labels',compose:'output',machine:'output',calculation:'results',results:'results',ghost:'ghost'};
-  const VIEW_SECTIONS={all:Object.keys(SECTION_GROUPS),slice:['slice','calculation','results'],subcell:['gray','filter','subcell','structure','compose','labels']};
+  const SECTION_GROUPS={transform:'space',snowpose:'space',layout:'space',slice:'statistics',gray:'gray',filter:'filter',encoding:'geometry',cell:'geometry',subcell:'geometry',structure:'geometry',labels:'labels',compose:'output',machine:'output',calculation:'results',results:'results',ghost:'ghost'};
+  const VIEW_SECTIONS={all:Object.keys(SECTION_GROUPS),slice:['slice','calculation','results'],subcell:['encoding','gray','filter','cell','subcell','structure','compose','labels']};
   const RANGES={
     gridX:[1,64,1],gridY:[1,64,1],gridZ:[1,64,1],subI:[1,16,1],subJ:[1,16,1],subK:[1,16,1],
     frameT:[0,.5,.001],shellT:[0,.5,.001],frameGray:[0,1,.005],shellGray:[0,1,.002],
@@ -41,7 +42,7 @@
       for(const [key,text] of entries){const button=document.createElement('button');button.type='button';button.textContent=text;button.dataset.tab=key;bar.append(button);}return bar;}
     fieldInView(key){return this.view==='all'||(this.view==='slice'?CAPABILITIES[key].effect==='slice':CAPABILITIES[key].effect!=='immediate');}
     applies(key){const spec=CAPABILITIES[key];if(!spec)return false;const types=this.ids.map(id=>this.model.nodes.get(id)?.type);
-      if(!types.length)return false;if(types.includes('global'))return true;
+      if(!types.length)return false;if(spec.scope==='encoding')return true;if(types.includes('global'))return true;
       if(spec.scope==='global')return false;if(spec.scope==='label')return types.some(t=>['label','labelGroup'].includes(t));return true;}
     safe(fn){try{fn();}catch(e){this.error(e.message);this.render();}}
     section(key,title){const d=document.createElement('section');d.className='prop-section';d.dataset.section=key;d.dataset.group=SECTION_GROUPS[key];
@@ -50,7 +51,7 @@
     note(body,text,warning=false){const p=document.createElement('p');p.className='prop-note'+(warning?' warning':'');p.textContent=text;body.append(p);}
     field(body,key,label,options=null){
       if(!this.applies(key)||!this.fieldInView(key))return;
-      const M=this.model,ids=this.ids,resolved=ids.map(id=>M.resolve(id,key)),mixed=resolved.some(r=>JSON.stringify(r.value)!==JSON.stringify(resolved[0].value)),r=resolved[0];
+      const M=this.model,ids=CAPABILITIES[key].scope==='encoding'?['global']:this.ids,resolved=ids.map(id=>M.resolve(id,key)),mixed=resolved.some(r=>JSON.stringify(r.value)!==JSON.stringify(resolved[0].value)),r=resolved[0];
       const row=document.createElement('div');row.className='prop-row';row.dataset.effect=CAPABILITIES[key].effect;const lab=document.createElement('label');lab.textContent=label;lab.htmlFor='field-'+key;
       let input;
       if(options){input=document.createElement('select');if(mixed)input.add(new Option('混合',''));options.forEach(([value,text])=>input.add(new Option(text,value)));input.value=mixed?'':r.value;}
@@ -78,7 +79,7 @@
       const button=document.createElement('button');button.className='inherit-button';const global=ids.every(id=>id==='global'),allOwn=resolved.every(v=>v.own);
       button.textContent=global?'—':allOwn?'继':'锁';button.disabled=global;button.title=allOwn?'恢复继承，读取上级当前值':'固定当前有效值为本地覆盖';button.setAttribute('aria-label',label+' 继承状态');
       button.onclick=()=>this.safe(()=>M.commit(()=>ids.forEach(id=>{if(allOwn)M.drop(id,key);else M.put(id,key,CurveMath.copy(M.resolve(id,key).value));})));
-      const source=document.createElement('div');source.className='prop-source'+(allOwn?' local':'');source.textContent=mixed?'混合值 · 查看成员差异':global?'全局默认':allOwn?'本地覆盖':'继承自：'+M.nodes.get(r.source).name;
+      const source=document.createElement('div');source.className='prop-source'+(allOwn?' local':'');source.textContent=CAPABILITIES[key].scope==='encoding'?'全局唯一 · 不做对象覆盖':mixed?'混合值 · 查看成员差异':global?'全局默认':allOwn?'本地覆盖':'继承自：'+M.nodes.get(r.source).name;
       const impact=document.createElement('span');impact.className='prop-impact';impact.textContent=EFFECTS[CAPABILITIES[key].effect];source.title=impact.textContent;source.append(document.createElement('br'),impact);
       row.append(lab,button);if(wrap===input)row.append(input);else row.append(wrap);row.append(source);body.append(row);
     }
@@ -192,6 +193,10 @@
       this.field(slice,'extraDiagnostics','额外诊断统计（可选）');
       this.note(slice,'新工程默认GGUF原值、不启用额外诊断；旧工程保留当时的HF约定，需显式切换。对齐只修正数值／排列约定，不恢复量化前精度。');
       this.note(slice,'额外诊断包括带符号均值、原矩阵极值／零比例／RMS。未启用诊断且选完整幅度时不计算这些；谱来源仍须计算RMS作为阈值，这是算法依赖。');
+      const encoding=this.section('encoding','二级编码 · 全局唯一');encoding.previousElementSibling.textContent='二级编码 · 全局唯一（不属于对象继承）';
+      const mode=M.resolve('global','secondaryEncoding').value;
+      this.field(encoding,'secondaryEncoding','二级编码',[['radial','径向 subcell · 点数表达灰度'],['binary','二进制 subcell · 一位一灰度 bit'],['solid','实心 cell 大小 · 实体表达数值']]);
+      this.note(encoding,mode==='solid'?'每个非零权重 cell 生成一个闭合长方体，三边为 a/b/c × round(g×255)/255；零灰度不生成。框、壳、文字明确排除，需要完整结构请另存径向或二进制方案。':mode==='binary'?'每个 cell 的 i×j×k 个位置作为 n 个 bit，高位在前，表达 2^n 个灰度档位。它是数据编码，点数不代表视觉明暗。':'径向从 cell 中心向外填 round(g×i×j×k) 个位置；点数随灰度单调增加。三种编码各自进入命名备选，不混缓存。',mode!=='radial');
       const gray=this.section('gray','输出灰度 · 即时缓存映射');
       this.field(gray,'windowMode','输入窗口',[['range','每张量实际跨度'],['reference','原幅度参考标尺']]);this.field(gray,'black','黑端 · 相对输入');this.field(gray,'white','白端 · 相对输入');
       this.note(gray,'已有对应统计立即映射；未生成的来源提示需要切片，不拿full冒充。完整幅度只直接池化，行列强度才计算行列范数，谱／残差来源才运行SVD并成对生成。');
@@ -201,13 +206,13 @@
       const support=this.section('filter','独立位置筛选');this.field(support,'filter','启用筛选');this.field(support,'cutoff','曲线前输入门槛');this.note(support,'默认关闭；比较窗口后的输入，不受曲线反转影响，不是无用权重判断。');
       const cell=this.section('cell','cell 三边尺寸 · a/b/c（mm）');
       for(const [key,label] of [['cellA','a · cell 局部 X 边长 mm'],['cellB','b · cell 局部 Y 边长 mm'],['cellC','c · cell 局部 Z 边长 mm']])this.field(cell,key,label);
-      this.note(cell,'每个一级灰度 cell 自身的长方体尺寸，不是统计格数或中心间距；三边独立继承。改尺寸即时更新几何，不改池化、灰度或二级占用位，不触发重新切片。');
+      this.note(cell,mode==='solid'?'实心模式的三边是当前最大尺寸；每个实体的实际三边再乘该 cell 的灰度比例。改 a/b/c 即时改变几何，不重切。':'每个一级灰度 cell 自身的长方体尺寸，不是统计格数或中心间距；三边独立继承。改尺寸即时更新几何，不改池化、灰度或二级占用位，不触发重新切片。');
       this.note(cell,'三边沿 cell 自身局部轴；随块朝向旋转，但不随包络缩放。默认三边各0.012 mm沿用原显示尺寸，不是加工推荐；轻量概览只标中心，不表达长方体外形。',true);
       const sub=this.section('subcell','二级离散化 · subcell 数量 i/j/k');
       for(const [key,label] of [['subI','i · cell 内 X 向 subcell 个数'],['subJ','j · cell 内 Y 向 subcell 个数'],['subK','k · cell 内 Z 向 subcell 个数']])this.field(sub,key,label);
-      this.note(sub,'数量无单位；每个 cell 有 i×j×k 个0/1位置，填充数 round(g×i×j×k)。只读取已有灰度，改数量后显式执行二级切片；一级统计不重算。');
+      this.note(sub,mode==='binary'?'二进制模式把 i×j×k 解释为 bit 数，不是径向填充数；高位在格序最前。改数量后显式执行二级切片，一级统计不重算。':'数量无单位；每个 cell 有 i×j×k 个0/1位置，填充数 round(g×i×j×k)。只读取已有灰度，改数量后显式执行二级切片；一级统计不重算。');
       const capacities=ids.map(id=>M.subcellCounts(id).reduce((n,v)=>n*v,1));
-      this.note(sub,capacities.every(n=>n===capacities[0])?`${capacities[0]} 个 subcell 位置 · ${capacities[0]+1} 个密度档位（含全空）；默认4×4×4 = 64位置、65档位。`:'所选对象的 subcell 数量不同；每个对象的密度档位为 i×j×k+1。');
+      this.note(sub,mode==='binary'?(capacities.every(n=>n===capacities[0])?`${capacities[0]} 个 bit · 2^${capacities[0]} 个灰度档位；默认4×4×4 = 64 bit。`:'所选对象的 bit 数不同；每个对象为 2^(i×j×k) 个灰度档位。'):capacities.every(n=>n===capacities[0])?`${capacities[0]} 个 subcell 位置 · ${capacities[0]+1} 个密度档位（含全空）；默认4×4×4 = 64位置、65档位。`:'所选对象的 subcell 数量不同；每个对象的密度档位为 i×j×k+1。');
       if(ids.length===1)this.note(sub,'subcell 三边 mm：'+M.cellSize(ids[0]).map((v,axis)=>Number((v/M.subcellCounts(ids[0])[axis]).toPrecision(6))).join(' × ')+'（a/i、b/j、c/k）。');
       const structure=this.section('structure','框与包络壳');for(const [key,label] of [['frameT','框截面 mm'],['frameGray','框输出灰度'],['shellT','包络壳厚 mm'],['shellGray','壳输出灰度']])this.field(structure,key,label);
       const pose=this.section('snowpose','cell 中心排布变换（每块可覆盖）');for(const [key,label] of [['snowScaleX','中心排布局部 X 缩放倍数'],['snowScaleY','中心排布局部 Y 缩放倍数'],['snowScaleZ','中心排布局部 Z 缩放倍数'],['snowRotX','中心排布局部 X 旋转 rad'],['snowRotY','中心排布局部 Y 旋转 rad'],['snowRotZ','中心排布局部 Z 旋转 rad']])this.field(pose,key,label);
@@ -227,16 +232,18 @@
       const calculation=this.section('calculation','后续计算边界');this.note(calculation,'一级切片按所选来源与网格显式执行；一级结果直接服务于灰度映射与二级离散化。缺匹配统计时需重切一级，不拿其他来源冒充。每格合并量n以实际 counts 为准，不是另行拍板的固定值。',true);
       this.resultsBody=this.section('results','所选真实统计与来源');this.note(this.resultsBody,'正在载入所选对象的已有统计……');this.syncPresentation();
     }
+    sectionsForView(){const mode=this.model.resolve('global','secondaryEncoding').value;
+      return this.view==='subcell'&&mode==='solid'?VIEW_SECTIONS.subcell.filter(key=>!['subcell','structure','compose','labels'].includes(key)):VIEW_SECTIONS[this.view];}
     syncPresentation(){
       const sections=[...this.content.querySelectorAll('.prop-section')];
-      if(!sections.some(d=>VIEW_SECTIONS[this.view].includes(d.dataset.section)&&d.querySelector('.prop-body')?.childElementCount))this.view='all';
+      if(!sections.some(d=>this.sectionsForView().includes(d.dataset.section)&&d.querySelector('.prop-body')?.childElementCount))this.view='all';
       this.tabbar.hidden=!this.ids.length;this.subtabs.hidden=!this.ids.length;
-      const groups=new Set(sections.filter(d=>VIEW_SECTIONS[this.view].includes(d.dataset.section)&&d.querySelector('.prop-body')?.childElementCount).map(d=>d.dataset.group));
+      const visible=this.sectionsForView(),groups=new Set(sections.filter(d=>visible.includes(d.dataset.section)&&d.querySelector('.prop-body')?.childElementCount).map(d=>d.dataset.group));
       if(!groups.has(this.group))this.group=groups.values().next().value||null;
-      for(const d of sections)d.hidden=!VIEW_SECTIONS[this.view].includes(d.dataset.section)||d.dataset.group!==this.group;
+      for(const d of sections)d.hidden=!visible.includes(d.dataset.section)||d.dataset.group!==this.group;
       this.identity.hidden=this.view!=='all'||!this.identity.childElementCount;
       for(const [bar,current] of [[this.tabbar,this.view],[this.subtabs,this.group]])for(const button of bar.children){const key=button.dataset.tab;
-        button.hidden=bar===this.tabbar?!sections.some(d=>VIEW_SECTIONS[key].includes(d.dataset.section)&&d.querySelector('.prop-body')?.childElementCount):!groups.has(key);
+        button.hidden=bar===this.tabbar?!sections.some(d=>(key==='subcell'?this.sectionsForView():VIEW_SECTIONS[key]).includes(d.dataset.section)&&d.querySelector('.prop-body')?.childElementCount):!groups.has(key);
         button.setAttribute('aria-pressed',String(key===current));}
     }
     selectView(key){if(!VIEWS.some(([id])=>id===key))return;this.view=key;try{sessionStorage.setItem('snowglass.editor-ux.property-view',key);}catch(e){}this.render();}

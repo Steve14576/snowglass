@@ -116,6 +116,26 @@ class PackTests(unittest.TestCase):
             expected = np.packbits(naive_bits(gray, ijk), axis=1).tobytes()
             self.assertEqual(data, expected, msg=str(ijk))
 
+    def test_binary_uses_one_bit_per_subcell(self):
+        gray = np.array([0, 31 / 63, 32 / 63, 1.0])
+        data, on = s2.pack_binary(gray, (2, 3, 1))
+        bits = s2.unpack_bits(data, 4, 6)
+        np.testing.assert_array_equal(bits, [[0,0,0,0,0,0], [0,1,1,1,1,1], [1,0,0,0,0,0], [1,1,1,1,1,1]])
+        self.assertEqual(on, 12)
+
+    def test_binary_64_positions_do_not_overflow(self):
+        data, on = s2.pack_binary(np.array([0.0, 0.5, 1.0]), (4, 4, 4))
+        bits = s2.unpack_bits(data, 3, 64)
+        self.assertEqual(len(data), 24)
+        self.assertEqual(bits.sum(axis=1).tolist(), [0, 1, 64])
+        self.assertEqual(int(bits[1, 0]), 1)
+        self.assertEqual(on, 65)
+
+    def test_solid_scale_bytes_preserve_zero_and_full(self):
+        data, on = s2.pack_solid(np.array([0.0, 0.5, 1.0]))
+        self.assertEqual(list(data), [0, 128, 255])
+        self.assertEqual(on, 2)
+
     def test_radial_selection_packs_spatial_xyz_indices(self):
         order = s2.fill_order(4, 4, 4)
         data, _ = s2.pack(np.array([1 / 64]), (4, 4, 4))

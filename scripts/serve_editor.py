@@ -583,7 +583,7 @@ class Handler(SimpleHTTPRequestHandler):
                 project = self.state.project
                 if project is not None:
                     self.state.production.recover(project)
-                self.send_json({'kind': 'snowglass.production.v1', 'schemes': 2, 'open': project is not None,
+                self.send_json({'kind': 'snowglass.production.v1', 'schemes': 2, 'encodings': ['radial', 'binary', 'solid'], 'open': project is not None,
                                 'formats': {'3mf': 1, 'ply': 2, 'obj': 2, 'stl': 2, 'step': 2},
                                 'active': self.state.production.active(project) if project else None,
                                 'latest_export': self.state.production.latest_export(project) if project else None})
@@ -656,7 +656,7 @@ class Handler(SimpleHTTPRequestHandler):
                 project = self.state.project
                 if project is None or request.get('project_dir') != str(project.dir):
                     raise ValueError('工程已切换，请刷新页面')
-                entry = l2cache.explicit_entry(project.dir, request.get('id'), request.get('source_signature'), l2cache.sha(project.dir / 'topology.json'))
+                entry = l2cache.explicit_entry(project.dir, request.get('id'), request.get('source_signature'), l2cache.sha(project.dir / 'topology.json'), request.get('encoding', 'radial'))
                 self.send_json({'matched': True, 'entry': entry})
             elif path == '/api/production/match':
                 production_geom.validate_source(request, require_gray=False)

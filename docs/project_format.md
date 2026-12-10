@@ -38,7 +38,8 @@ snowglass/
       provenance.json       指纹与来源
       tensors/*.json        一级块云（当前：每张量一个文件）
       tensors/scheme-<内容SHA256>.json  平行方案固定的只读一级统计副本
-      blocks/l2/            二级占用版本缓存（snowglass.slice2.v3；根目录旧 *.l2.* 不参与匹配）
+      blocks/l2/            径向／二进制二级位缓存（snowglass.slice2.v3；旧根目录文件不参与匹配）
+      blocks/l2-solid/      实心 cell 尺寸版本缓存（snowglass.slice2-solid.v1）
       cache/production/      后台二级／导出任务的输入快照与状态
       cache/schemes/         一级方案任务的幂等补发布日志
   out/
@@ -56,7 +57,7 @@ snowglass/
 
 1. **`app/` 里不含任何工程数据**。现在 `prototype/editor_ux/<bundle>/data/` 就是反例，属于要拆掉的东西。
 2. **`out/exports/` 只是交付物**，删掉不影响工程可用（可重新导出）；工程内不再默认创建 `export/`。
-3. **`blocks/` 是派生物**，不做手工编辑。统计网格、来源与数值约定变化影响一级统计；灰度映射或 i/j/k 变化需要重新生成二级占用。cell 的 a/b/c 只改几何，不使池化或二级占用位失效，也不自动触发切片。
+3. **`blocks/` 是派生物**，不做手工编辑。统计网格、来源与数值约定变化影响一级统计；灰度映射、二级编码或径向／二进制的 i/j/k 变化需要重新生成对应二级结果，实心结果不受 i/j/k 影响。cell 的 a/b/c 只改几何，不使池化或任何二级缓存失效，也不自动触发切片。
 
 **为什么是目录而不是单个 zip**：一级缓存 81.6 MB、二级约 8 倍，每次保存都重打包不现实。**交付时**再打 zip（`hello.snowglass.zip`，双扩展避免与目录同名混淆）。
 
@@ -191,11 +192,15 @@ tray-1.l1.bin    cells × 1 字节（灰度量化到 0–255，行优先，格�
 
 **占用匹配与入口**：顶栏「二级切片」确认后由前端在本地构建全部内容源描述（权重是配方、框壳是几何、文字是字形网格），随 `/api/production/prepare` **一次请求冻结**（对齐一级的一次请求冻结；仅单请求被拒时才兜底为逐源上传），随后直接 plan 并 start，进度条只填一遍。盘点走 `/api/production/sources`，任务有失败源时终态为 `partial`（对齐一级语义），不再用 complete 携带失败清单。权重签名含拓扑、分区身份、grid、region、灰度量化指纹、来源与 ijk，不含 a/b/c 或位姿。带正灰度的框、壳和挤出文字另按形状与灰度生成占用，字形保留洞；采样采用局部格中心判内的近似。二级预览及导出只读取校验后的已完成缓存。旧 `snowSize`、`subA/B/C` 在内存中兼容，不自动迁写产物。默认 a/b/c 各 0.012 mm、i/j/k 各 4，都是可调初值。
 
-**导出包**：一级 3MF 用 Volumetric／Implicit 扩展记录原连续灰度 `sg:gray`，不消费二级。二级 OBJ、STL、STEP 均从占用位重建独立封闭实体，不融合、不重切。`out/exports/<工程名>/<任务号>/` 只发布齐全结果；`delivery.zip` 包含时间戳几何、`manifest.json`、`layout.json`，二级另外包含所用 bit 流。清单记录 `source_spans` 的实体起点与数量、二级格序、分区、ijk、矩阵、尺寸、bit 成员名和哈希，因而可追溯 STL 的连续三角面对应位置，即使 STL 自身不保留对象身份。厂家 CAM 是否把一个实体打一处爆点尚未验证。用 `tests/test_production.py` 可复现缓存、文件与浏览器小样验收。
+**导出包**：一级 3MF 用 Volumetric／Implicit 扩展记录原连续灰度 `sg:gray`，不消费二级。在 D18 的径向链路中，二级 OBJ、STL、STEP 均从占用位重建独立封闭实体，不融合、不重切；D25 的实心 OBJ 改从独立尺寸字节重建，见下段。`out/exports/<工程名>/<任务号>/` 只发布齐全结果；`delivery.zip` 包含时间戳几何、`manifest.json`、`layout.json`，二级另外包含所用 bit 流。清单记录 `source_spans` 的实体起点与数量、二级格序、分区、ijk、矩阵、尺寸、bit 成员名和哈希，因而可追溯 STL 的连续三角面对应位置，即使 STL 自身不保留对象身份。厂家 CAM 是否把一个实体打一处爆点尚未验证。用 `tests/test_production.py` 可复现缓存、文件与浏览器小样验收。
 
 **缓存与点云交付的边界（decisions.md D18，2026-12-05 拍板并落地小样）**：上述 v3 占用缓存不因交付格式变化而改写。已新增支持“作品范围／所选对象”的 ASCII 纯点 PLY（D21）——每占用 subcell 中心取一个 XYZ 顶点，无面、无闭合实体；DXF `POINT` 与 XYZ 文本是备选。现有 OBJ／STL／STEP 降为几何检查与对照，不再作为默认生产主路。PLY 与旧几何共用同一占用中心迭代器，导出不重切、不改缓存；manifest 记录`points`、坐标约定与原有 bit 追溯信息。融合外表面未实施。一级`sg:gray`的可读性仍按目标软件核实，PLY 也尚未经过真实内雕软件验收。
 
-D25 已冻结下一阶段的二级编码方向：径向占用→PLY 与实心 cell 尺寸→OBJ 是两个全局互斥编码，二进制指数编码暂缓；实心模式第一版只含权重 cell，需要独立缓存族，不复用 `blocks/l2` 的 subcell 位。以上是方向，不是当前磁盘格式；在实心实现与验收前，现行 `snowglass.slice2.v3` 仍是唯一二级缓存，不得按新方向伪称实心缓存已存在。
+D25 已把二级编码分叉落地为三种全局互斥方案：径向与二进制共用 `snowglass.slice2.v3` 位容器，但内容配方分别为 `independent-subcell-v1` 与 `binary-gray-v1`；实心使用 `snowglass.slice2-solid.v1`，不复用 `blocks/l2` 的 subcell 位。`blocks/l2/index.json` 的新键为 `encoding:source-id`，所以同一源的径向与二进制可同时盘点；旧径向裸 id 键继续可读。实心另用 `blocks/l2-solid/index.json`。
+
+**二进制位语义**：$n=i\times j\times k$，每 cell 的 $n$ 个位置对应 $n$ 个 bit，高位在既有 xyz 字典序最前；量化值为 $\operatorname{round}(g(2^n-1))$，大整数结果钳回 $2^n-1$。bit 仍按字节高位在前、末尾低位补零；它与径向共享占用中心迭代器和 PLY/OBJ/STL/STEP 出口。点数不随视觉灰度单调变化，不能把 manifest 的点数当成亮度。
+
+**实心尺寸语义**：只收权重 cell；每格一个字节，值为 $\operatorname{round}(g\times255)$。0 不生成实体，其余值除以255得到 $s$，以该 cell 中心和当前局部朝向生成三边 $a s,b s,c s$ 的闭合长方体。实心签名含一级灰度内容、网格、区域与拓扑，不含 i/j/k、a/b/c 或位姿；因此改数量不会制造假实心版本，改三边只改预览与导出几何。导出清单的 `geometry_policy` 为 `scaled-cell-solids`，`size_encoding` 为 `uint8-scale-0-255`，随包保存尺寸字节和 SHA256。纯点 PLY 会丢掉尺寸，实心模式下拒绝；默认 OBJ，STL/STEP 可作几何对照。该语义未经代理／厂家实机验收。
 
 ---
 

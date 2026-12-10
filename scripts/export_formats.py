@@ -25,7 +25,7 @@ def numbers(values):
 def write_obj(path,meshes,tick):
     count=0;vertex_base=1
     with Path(path).open('x',encoding='utf-8',newline='\n') as f:
-        f.write('# snowglass; units=mm; independent occupied subcells; no fusion\n')
+        f.write('# snowglass; units=mm; independent secondary cells; no fusion\n')
         for ident,vertices,faces,gray in meshes:
             if count%1024==0:tick(count)
             f.write('o '+ident.replace(' ','_')+'\n')
@@ -38,7 +38,7 @@ def write_obj(path,meshes,tick):
 def write_stl(path,meshes,tick):
     solids=0;facets=0
     with Path(path).open('xb') as f:
-        f.write(b'snowglass independent subcells; mm'.ljust(80,b'\0'));f.write(struct.pack('<I',0))
+        f.write(b'snowglass independent secondary cells; mm'.ljust(80,b'\0'));f.write(struct.pack('<I',0))
         for ident,vertices,faces,gray in meshes:
             if solids%1024==0:tick(solids)
             for face in faces:

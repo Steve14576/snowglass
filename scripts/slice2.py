@@ -5,6 +5,7 @@
 - 灰度用 subcell 的疏密承载：g → 打前 round(g·i·j·k) 个。
 - 填充顺序是**径向序列**（确定性，无随机）：子格中心到 cell 中心的
   欧氏距离（各方向按自身边长归一化），同壳层按坐标字典序。
+- 径向与二进制共用 bit 容器；实心 cell 使用每格一个 uint8 尺寸比例，容器分离。
 - 全局 Bayer 明确不做（运算量）；策略入口留在这里，后续可加。
 
 本模块是打包的唯一实现：全系统只有 pack() 一条产出 bit 流的路径，
@@ -61,6 +62,36 @@ def pack(gray, ijk):
             bits[order[:count]] = 1
         output[counts == count] = np.packbits(bits)
     return output.tobytes(), int(counts.sum())
+
+
+def pack_binary(gray, ijk):
+    """一 subcell 一 bit：n=i·j·k 个位置编码 2^n 个灰度档位，高位在前。
+
+    这是数据编码，不是视觉密度编码；相邻灰度会整组翻位。返回值与 pack()
+    使用同一 bit 格序，预览和 PLY/OBJ 导出器无需第二套位置实现。
+    """
+    if not valid_ijk(ijk):
+        raise ValueError("subcell 数量 i/j/k 须为 1–%d 的整数" % IJK_LIMIT)
+    n = int(np.prod(ijk)); stride = (n + 7) // 8
+    gray = np.clip(np.asarray(gray, dtype=np.float64), 0.0, 1.0)
+    levels = (1 << n) - 1
+    # 大整数 levels 先乘 float 会把 2^n-1 圆成 2^n；逐值钳回合法灰度上限。
+    values = np.array([min(levels, max(0, round(float(v) * levels))) for v in gray], dtype=object)
+    output = np.empty((len(gray), stride), dtype=np.uint8); on = 0
+    for row, value in enumerate(values):
+        number = int(value)
+        # 高位占格序最前；非整字节时低位补零。int.to_bytes 避免逐 bit Python 内循环。
+        packed = (number << (stride * 8 - n)).to_bytes(stride, 'big')
+        output[row] = np.frombuffer(packed, dtype=np.uint8)
+        on += number.bit_count()
+    return output.tobytes(), on
+
+
+def pack_solid(gray):
+    """实心 cell：每格一个尺寸字节，0=无实体，255=完整 a/b/c。"""
+    gray = np.clip(np.asarray(gray, dtype=np.float64), 0.0, 1.0)
+    values = np.rint(gray * 255).astype(np.uint8)
+    return values.tobytes(), int(np.count_nonzero(values))
 
 
 def unpack_bits(data: bytes, n_cells: int, bits_per_cell: int) -> np.ndarray:

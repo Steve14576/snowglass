@@ -92,10 +92,12 @@ def freeze(project, target, store, level):
     refs = existing['current'].get('2', {}).get('secondary')
     if refs is None:
         refs = [reference(e) for e in cache.listing(project.dir)['sources']]
+    encoding = ((model.get('nodes') or []) and next((n.get('values', {}).get('secondaryEncoding', 'radial') for n in model['nodes'] if n.get('id') == 'global'), 'radial')) or 'radial'
+    refs = [ref for ref in refs if ref.get('encoding', 'radial') == encoding]
     geometries = t.pop('geometries', {})
     t['secondary'] = []
     for ref in refs:
-        entry = cache.explicit_entry(project.dir, ref['id'], ref['source_signature'], model['topology_sha256'])
+        entry = cache.explicit_entry(project.dir, ref['id'], ref['source_signature'], model['topology_sha256'], ref.get('encoding', 'radial'))
         item = reference(entry)
         item.update({k: copy.deepcopy(v) for k, v in ref.items() if k in ('geometry', 'matrix')})
         if ref['id'] in geometries:
@@ -117,9 +119,9 @@ def freeze(project, target, store, level):
 def reference(entry, source=None):
     h = entry['header']
     source = source or {'geometry': h['geometry_at_slice'], 'matrix': h.get('matrix_at_slice')}
-    return {**{k: entry[k] for k in ('id', 'owner', 'kind', 'source_signature', 'bytes')},
+    return {**{k: entry[k] for k in ('id', 'owner', 'kind', 'source_signature', 'bytes', 'encoding')},
             'topology_sha256': h['topology_sha256'], 'geometry': copy.deepcopy(source['geometry']),
-            'matrix': source.get('matrix'), 'ijk': h['ijk']}
+            'matrix': source.get('matrix'), 'ijk': h.get('ijk', [1, 1, 1])}
 
 
 def merge_primary(base, fresh, target):

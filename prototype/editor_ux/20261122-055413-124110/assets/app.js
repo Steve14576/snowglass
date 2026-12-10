@@ -108,13 +108,13 @@
     function previewContext(level){return schemes?.context(level)||{model,data,record:null};}
     function bindPreviewModel(){const ctx=viewMode==='prepare'?{model,record:null}:previewContext(viewMode==='preview2'?2:1);scene.model=ctx.model;scene.previewReadOnly=!!ctx.record;scene.syncPivot();return ctx;}
     async function refreshSecondary(){
-      const {model:previewModel,data:previewData,record}=bindPreviewModel();
+      const {model:previewModel,data:previewData,record}=bindPreviewModel(),encoding=previewModel.resolve('global','secondaryEncoding').value;
       secondaryLoad?.abort();const controller=secondaryLoad=new AbortController(),{signal}=controller;
       const token=++serial,current=()=>!signal.aborted&&token===serial&&viewMode==='preview2',items=record?record.secondary.slice():UXProduction.catalog(previewModel,['work']);
       const priority=new Set(model.leaves(selected));items.sort((a,b)=>Number(priority.has(b.owner))-Number(priority.has(a.owner)));
       secondary.clear();Object.assign(previewLoad,{loading:true,done:0,total:items.length,budget:false,failures:[]});secondary.begin(items.map(s=>s.id));let bytes=0;
       try{
-        const available=record?new Map(items.map(r=>[r.id,r.bytes])):await secondaryReader.catalogue(signal);
+        const available=record?new Map(items.map(r=>[r.id,r.bytes])):await secondaryReader.catalogue(signal,encoding);
         for(const item of items){if(!current())return;
           if(!available.has(item.id)){previewLoad.failures.push(item.id+'：没有二级缓存');continue;}
           if(available.get(item.id)>UXSecondary.LIMITS.loadedBytes){previewLoad.budget=true;continue;}
@@ -124,7 +124,8 @@
         }
       }catch(e){if(current())previewLoad.failures.push(e.message);}
       if(!current())return;previewLoad.loading=false;secondary.finish();renderViewState();
-      $('view-caption').textContent=`二级：读取占用缓存 · ${previewLoad.done}/${items.length} 源 · ${secondary.status().occupied} 个占用 subcell；不融合、不重切。`;
+      const unit=encoding==='solid'?'个非零实心 cell':'个占用 subcell';
+      $('view-caption').textContent=`二级：${encoding==='solid'?'读取尺寸缓存':'读取占用缓存'} · ${previewLoad.done}/${items.length} 源 · ${secondary.status().occupied} ${unit}；不融合、不重切。`;
       if(previewLoad.failures.length)message('二级未就绪 '+previewLoad.failures.length+' 源：'+previewLoad.failures.slice(0,2).join('；'));
       inspector.results([]);renderReport();
     }
@@ -159,7 +160,7 @@
     }
     function renderReport(){
       if($('report').hidden)return;
-      if(viewMode==='preview2'){const root=$('report');root.textContent='二级缓存：'+secondary.status().occupied+' 个占用subcell；屏幕细节 '+secondary.status().built+' 个。显示预算不改缓存或导出；CAM一实体一爆点仍须实测。';return;}
+      if(viewMode==='preview2'){const root=$('report'),mode=scene.model.resolve('global','secondaryEncoding').value;root.textContent=mode==='solid'?'实心 cell：'+secondary.status().occupied+' 个非零实体；屏幕细节 '+secondary.status().built+' 个。尺寸比例不是标准CAM灰度字段；代理采样与实机效果须小样验收。':'二级缓存：'+secondary.status().occupied+' 个占用subcell；屏幕细节 '+secondary.status().built+' 个。显示预算不改缓存或导出；CAM一实体一爆点仍须实测。';return;}
       const model=scene.model,report=UXChecks.run(model),root=$('report');root.textContent='';
       const heading=document.createElement('h3');heading.textContent='后验报告 · 只提示，不阻挠';root.append(heading);
       const line=(text,tone)=>{const p=document.createElement('p');p.textContent=text;if(tone)p.className=tone;root.append(p);};
@@ -201,9 +202,9 @@
         badge.hidden=false;badge.textContent=`一级切片${st.total?(st.ready===st.total?'完成':'未完成 '+st.ready+'/'+st.total+' 块'):'未切片'} · ${previewResults.length} 块 · ${previewResults.reduce((n,r)=>n+r.count,0)} 候选格`;
         // 过期角标：签名比对显示旧结果仍在，但不冒充当前参数的输出。
         if(slicing&&previewResults.some(r=>!slicing.fresh(r.id))){stale.hidden=false;stale.textContent='一级结果已过期：参数已变化；点「一级切片」重算';}}
-      else if(viewMode==='preview2'){const items=UXProduction.catalog(model,['work']),weights=items.filter(i=>i.kind==='weight').length,owners=[...new Set(items.map(i=>i.owner))],l2=slicing?.l2State(owners)||{recorded:0,stale:0},done2=slicing?Math.min(slicing.ready2.size,weights):0;
-        if(!secondary.sources.size&&!previewLoad.loading){badge.hidden=false;badge.textContent='二级预览：尚无占用缓存或当前参数不匹配；点「二级切片」开始';}
-        else{badge.hidden=false;badge.textContent=`二级切片${weights?(done2===weights?'完成':'未完成 '+done2+'/'+weights+' 源'):'未切片'} · ${secondary.status().occupied} 个占用subcell`;}
+      else if(viewMode==='preview2'){const items=UXProduction.catalog(model,['work']),weights=items.filter(i=>i.kind==='weight').length,owners=[...new Set(items.map(i=>i.owner))],l2=slicing?.l2State(owners)||{recorded:0,stale:0},done2=slicing?Math.min(slicing.ready2.size,weights):0,mode=scene.model.resolve('global','secondaryEncoding').value;
+        if(!secondary.sources.size&&!previewLoad.loading){badge.hidden=false;badge.textContent='二级预览：尚无当前编码缓存或参数不匹配；点「二级切片」开始';}
+        else{badge.hidden=false;badge.textContent=`二级切片${weights?(done2===weights?'完成':'未完成 '+done2+'/'+weights+' 源'):'未切片'} · ${secondary.status().occupied} ${mode==='solid'?'个实心cell':'个占用subcell'}`;}
         // 过期说明与剩余可显示源数量无关；全部源失配时也必须常驻，不能只剩闪现。
         if(l2.recorded===0){stale.hidden=false;stale.textContent='工程内无二级签名记录';}
         else if(l2.stale){stale.hidden=false;stale.textContent=`二级结果已过期：${l2.stale}/${l2.recorded} 个源参数已变化；点「二级切片」重算`;}}
@@ -220,7 +221,8 @@
         $('preview-render').title=state.failure||(previewLoad.budget||state.budget?'当前显示工作集达到上限；其余统计仍保存在磁盘。选择焦点后重新进入预览可优先载入。':'概览来自真实格子，粒度只影响显示；统计结果和加工输出不变。');
         $('preview-detail').value=state.mode;$('preview-detail-limit-label').hidden=viewMode!=='preview2';
         if(viewMode==='preview2'&&document.activeElement!==$('preview-detail-limit'))$('preview-detail-limit').value=state.detailLimit;
-        $('preview-detail').title=viewMode==='preview2'?'二级三档均只读bit缓存；始终完整在拖动时也显示已建立点精灵并继续补细节。':'一级显示粒度不改变灰度或输出。';
+        $('preview-detail-limit-label').childNodes[0].textContent=viewMode==='preview2'&&scene.model.resolve('global','secondaryEncoding').value==='solid'?'实体上限':'点上限';
+        $('preview-detail').title=viewMode==='preview2'?'二级三档均只读当前编码缓存；始终完整在拖动时也显示已建立内容并继续补细节。':'一级显示粒度不改变灰度或输出。';
       }
       slicing?.render();production?.render();
     }
@@ -230,7 +232,7 @@
       ++serial;clearTimeout(dataTimer);secondaryLoad?.abort();primary.clear();secondary.clear();scene.progressive=mode==='preview2'?secondary:primary;scene.secondaryView=mode==='preview2';
       viewMode=mode;previewLoading=true;scene.isolate=false;$('isolate-view').classList.remove('active');$('isolate-view').setAttribute('aria-checked','false');
       bindPreviewModel();scene.observation=[...scene.model.nodes.keys()];scene.structure();hideProgress();renderViewState();
-      message(mode==='preview2'?'二级预览：只读取已有占用缓存，不重新切片。':'一级预览：读取现成统计并分批显示。');
+      message(mode==='preview2'?'二级预览：只读取已有当前编码缓存，不重新切片。':'一级预览：读取现成统计并分批显示。');
       try{await refreshData();}finally{previewLoading=false;}
     }
     function exitPreview(){

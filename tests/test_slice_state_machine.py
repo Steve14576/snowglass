@@ -210,7 +210,7 @@ class AppStateMachineTests(unittest.TestCase):
             page.locator("#view-secondary").click()
             page.wait_for_timeout(300)
             guidance = page.evaluate("() => document.getElementById('preview-state').textContent")
-            self.assertIn("尚无占用缓存", guidance)
+            self.assertIn("尚无当前编码缓存", guidance)
             for button in ("view-prepare", "view-preview", "view-secondary"):
                 self.assertFalse(page.evaluate(f"document.getElementById('{button}').disabled"), button + " 被禁用")
             # 无签名记录的角标

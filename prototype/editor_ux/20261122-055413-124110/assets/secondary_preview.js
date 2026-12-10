@@ -4,9 +4,9 @@
   const LIMITS={batchCells:4096,batchMs:6,detailCells:1000000,loadedBytes:64*1024*1024,overviewPoints:128000};
   class Reader {
     constructor(slicing,projectDirectory){this.slicing=slicing;this.projectDirectory=projectDirectory;this.cache=new Map();this.bytes=0;}
-    async catalogue(signal){
+    async catalogue(signal,encoding='radial'){
       const response=await fetch('/api/production/sources',{cache:'no-store',signal});const value=await response.json();
-      if(!response.ok)throw Error(value.error||'未能读取二级缓存清单');return new Map(value.sources.map(s=>[s.id,s.bytes]));
+      if(!response.ok)throw Error(value.error||'未能读取二级缓存清单');return new Map(value.sources.filter(s=>(s.encoding||'radial')===encoding).map(s=>[s.id,s.bytes]));
     }
     async read(source,signal,explicit=false){
       const response=await fetch(explicit?'/api/production/version':'/api/production/match',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','X-Snowglass-Token':this.slicing.token},body:JSON.stringify({...source,project_dir:this.projectDirectory()}),signal});
@@ -48,26 +48,30 @@
     begin(ids){this.enabled=true;this.loading=true;this.budget=false;this.approvedLimit=0;this.order=new Map(ids.map((id,i)=>[id,i]));this.samples=Math.max(1,Math.min(128,Math.floor(LIMITS.overviewPoints/Math.max(1,ids.length*3))));this.notify();}
     finish(){this.loading=false;this.schedule();this.drawSoon();this.notify();}
     drawSoon(){if(this.displayFrame===null)this.displayFrame=requestAnimationFrame(()=>{this.displayFrame=null;if(this.enabled)this.scene.render();});}
-    has(r,index){const n=r.ijk[0]*r.ijk[1]*r.ijk[2],cell=Math.floor(index/n),sub=index%n;return !!(r.bits[cell*r.stride+(sub>>3)]&(1<<(7-sub%8)));}
+    has(r,index){if(r.solid)return r.bits[index]!==0;const n=r.ijk[0]*r.ijk[1]*r.ijk[2],cell=Math.floor(index/n),sub=index%n;return !!(r.bits[cell*r.stride+(sub>>3)]&(1<<(7-sub%8)));}
     shape(source){const g=source.geometry;
       return {centers:new THREE.Matrix4().fromArray(g.centers_matrix_mm),rotation:new THREE.Quaternion().fromArray(g.orientation_xyzw),size:g.size_abc_mm};
     }
-    position(r,index,shape){const n=r.ijk[0]*r.ijk[1]*r.ijk[2];return UXData.subcellPosition(r.part,Math.floor(index/n),index%n,r.ijk,shape);}
-    offer(result){if(!this.enabled)return;this.sources.set(result.source.id,result);const source=result.source,entry=result.entry,ijk=entry.ijk;
+    position(r,index,shape){if(r.solid)return new THREE.Vector3(...UXData.position(r.part,index)).applyMatrix4(shape.centers).toArray();
+      const n=r.ijk[0]*r.ijk[1]*r.ijk[2];return UXData.subcellPosition(r.part,Math.floor(index/n),index%n,r.ijk,shape);}
+    solidMesh(r,indices){const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xffffff}),indices.length);
+      indices.forEach((index,i)=>{const scale=r.bits[index]/255,size=r.shape.size.map(v=>v*scale),matrix=new THREE.Matrix4().compose(new THREE.Vector3(...this.position(r,index,r.shape)),r.shape.rotation,new THREE.Vector3(...size));mesh.setMatrixAt(i,matrix);});
+      mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;mesh.userData={sourceId:r.id,secondary:true,displayCount:indices.length};return mesh;}
+    offer(result){if(!this.enabled)return;this.sources.set(result.source.id,result);const source=result.source,entry=result.entry,ijk=entry.ijk,solid=entry.encoding==='solid';
       const shape=this.shape(source);
       entry.header.pieces.forEach((p,i)=>{
-        const key=source.id+':'+i,existing=this.records.get(key),r={key,id:source.owner,source,ijk,stride:Math.ceil(ijk[0]*ijk[1]*ijk[2]/8),bits:result.bytes.subarray(p.offset,p.offset+p.bytes),part:p.grid&&p.region?p:(source.parts?.[i]||p),shape,n:p.cells*ijk[0]*ijk[1]*ijk[2],offset:0,count:0,chunks:[],ready:entry.on===0||p.on===0};
+        const key=source.id+':'+i,existing=this.records.get(key),r={key,id:source.owner,source,solid,ijk,stride:solid?1:Math.ceil(ijk[0]*ijk[1]*ijk[2]/8),bits:result.bytes.subarray(p.offset,p.offset+p.bytes),part:p.grid&&p.region?p:(source.parts?.[i]||p),shape,n:solid?p.cells:p.cells*ijk[0]*ijk[1]*ijk[2],offset:0,count:0,chunks:[],ready:entry.on===0||p.on===0};
         r.signature=JSON.stringify([entry.header.bin_sha256,r.part,r.source.geometry,r.source.matrix]);if(existing?.signature===r.signature)return;if(existing)this.remove(existing);
-        const positions=[];
-        const samples=Math.min(this.samples,r.n,LIMITS.overviewPoints-this.points);
-        for(let j=0;j<samples;j++){const index=Math.min(r.n-1,Math.floor((j+.5)*r.n/samples));if(this.has(r,index))positions.push(...this.position(r,index,shape));}
-        // 几乎全空的分区也至少显示一个真实占用位置（如果有），不填模拟点。
-        if(samples&&!positions.length&&!r.ready){const byte=r.bits.findIndex(v=>v!==0);
-          if(byte>=0){const bit=Math.clz32(r.bits[byte])-24,n=ijk[0]*ijk[1]*ijk[2],index=Math.floor(byte/r.stride)*n+(byte%r.stride)*8+bit;
-            if(index<r.n&&this.has(r,index))positions.push(...this.position(r,index,shape));}}
-        const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-        r.light=new THREE.Points(geometry,new THREE.PointsMaterial({color:0xffffff,size:Math.min(...shape.size.map((v,a)=>v/ijk[a])),sizeAttenuation:true}));r.light.frustumCulled=false;this.overview.add(r.light);this.points+=positions.length/3;
-        this.records.set(key,r);
+        const indices=[],samples=Math.min(this.samples,r.n,LIMITS.overviewPoints-this.points);
+        for(let j=0;j<samples;j++){const index=Math.min(r.n-1,Math.floor((j+.5)*r.n/samples));if(this.has(r,index))indices.push(index);}
+        // 几乎全空的分区也至少显示一个真实占用位置/实体（如果有），不填模拟内容。
+        if(samples&&!indices.length&&!r.ready){const byte=r.bits.findIndex(v=>v!==0);
+          if(byte>=0){const index=solid?byte:Math.floor(byte/r.stride)*ijk[0]*ijk[1]*ijk[2]+(byte%r.stride)*8+Math.clz32(r.bits[byte])-24;
+            if(index<r.n&&this.has(r,index))indices.push(index);}}
+        if(solid)r.light=this.solidMesh(r,indices);
+        else{const geometry=new THREE.BufferGeometry(),positions=[];indices.forEach(index=>positions.push(...this.position(r,index,shape)));geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+          r.light=new THREE.Points(geometry,new THREE.PointsMaterial({color:0xffffff,size:Math.min(...shape.size.map((v,a)=>v/ijk[a])),sizeAttenuation:true}));r.light.frustumCulled=false;}
+        r.overviewCount=indices.length;this.overview.add(r.light);this.points+=indices.length;this.records.set(key,r);
       });this.schedule();this.drawSoon();this.notify();}
     beforeRender(){if(!this.enabled)return;const s=this.scene,M=s.model,visible=new Map(),scope=s.isolate?new Set(M.leaves(s.observation)):null;let count=0;
       for(const r of this.records.values()){
@@ -87,15 +91,17 @@
         for(const r of pending){if(r.ready||batches>=4||performance.now()-start>=LIMITS.batchMs)continue;
           const from=r.offset,indices=[];let scanned=0;while(r.offset<r.n&&indices.length<LIMITS.batchCells&&scanned<8192){const index=r.offset++;scanned++;if(this.has(r,index))indices.push(index);}r.ready=r.offset>=r.n;batches++;progressed=true;
           if(this.allocated+indices.length>LIMITS.detailCells&&this.approvedLimit<LIMITS.detailCells){this.budget=true;r.offset=from;r.ready=false;this.askLimit();break detail;}
-          if(indices.length){const shape=r.shape,positions=[];indices.forEach(index=>positions.push(...this.position(r,index,shape)));
-            const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-            const size=Math.min(...shape.size.map((v,a)=>v/r.ijk[a])),points=new THREE.Points(geometry,new THREE.PointsMaterial({color:0xffffff,size,sizeAttenuation:true,depthTest:true,depthWrite:true}));
-            points.frustumCulled=false;points.userData={sourceId:r.id,secondary:true};points.visible=false;r.chunks.push(points);this.scene.snow.add(points);this.allocated+=indices.length;r.count+=indices.length;}
+          if(indices.length){let points;
+            if(r.solid)points=this.solidMesh(r,indices);
+            else{const shape=r.shape,positions=[];indices.forEach(index=>positions.push(...this.position(r,index,shape)));
+              const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+              const size=Math.min(...shape.size.map((v,a)=>v/r.ijk[a]));points=new THREE.Points(geometry,new THREE.PointsMaterial({color:0xffffff,size,sizeAttenuation:true,depthTest:true,depthWrite:true}));points.frustumCulled=false;points.userData={sourceId:r.id,secondary:true,displayCount:indices.length};}
+            points.visible=false;r.chunks.push(points);this.scene.snow.add(points);this.allocated+=indices.length;r.count+=indices.length;}
         }
         if(!progressed)break;
       }
       this.scene.render();this.notify();this.schedule();}
-    remove(r){for(const points of r.chunks){this.scene.snow.remove(points);points.geometry.dispose();points.material.dispose();this.allocated-=points.geometry.attributes.position.count;}this.overview.remove(r.light);this.points-=r.light.geometry.attributes.position.count;r.light.geometry.dispose();r.light.material.dispose();}
+    remove(r){for(const points of r.chunks){this.scene.snow.remove(points);points.geometry.dispose();points.material.dispose();this.allocated-=points.userData.displayCount||0;}this.overview.remove(r.light);this.points-=r.overviewCount||0;r.light.geometry.dispose();r.light.material.dispose();}
     clear(){this.enabled=false;this.loading=false;this.budget=false;if(this.frame!==null)cancelAnimationFrame(this.frame);this.frame=null;if(this.displayFrame!==null)cancelAnimationFrame(this.displayFrame);this.displayFrame=null;for(const r of this.records.values())this.remove(r);this.records.clear();this.sources.clear();this.notify();}
   }
   window.UXSecondary={Reader,Preview,LIMITS};

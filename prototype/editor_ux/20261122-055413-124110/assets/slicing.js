@@ -45,8 +45,8 @@
     }
     l2Signature(id){
       const keys=['channel','sourceConvention','extraDiagnostics','windowMode','black','white','curve','filter','cutoff'];
-      const params=Object.fromEntries(keys.map(k=>[k,this.model.resolve(id,k).value]));
-      return JSON.stringify([this.model.provenance.topology_sha256,id,this.model.subcellCounts(id),params,this.structureFingerprint(id),this.l1Fingerprint(id)]);
+      const params=Object.fromEntries(keys.map(k=>[k,this.model.resolve(id,k).value])),encoding=this.model.resolve('global','secondaryEncoding').value;
+      return JSON.stringify([this.model.provenance.topology_sha256,id,encoding,...(encoding==='solid'?[]:[this.model.subcellCounts(id),this.structureFingerprint(id)]),params,this.l1Fingerprint(id)]);
     }
     l2State(ids){let recorded=0,stale=0;for(const id of ids){const sig=this.l2Signatures[id];
       if(typeof sig!=='string')continue;recorded++;if(sig!==this.l2Signature(id))stale++;}return {recorded,stale};}
@@ -69,7 +69,7 @@
       b2.title=!this.online?'请用本机计算服务启动；静态预览不能执行 Python':!anyL1?'工程内还没有任何有效一级结果；先跑一级切片':this.active?'一级任务正在运行':this.production?.busy?'生产任务进行中':attention2?`二级结果有 ${l2.stale}/${l2.recorded} 个已记录源与当前输入不匹配；点击后确认，匹配缓存仍复用`:'随时可执行一次保险二级重切；点击后确认，内容相同的缓存自动复用';
       const exp=$('export');
       exp.disabled=!(this.ready2.size&&!busy);
-      exp.title=this.production?.busy?'生产任务进行中':this.ready2.size?'选择格式导出；导出不重切':'先跑二级切片，工程里还没有 subcell 块云';
+      exp.title=this.production?.busy?'生产任务进行中':this.ready2.size?'选择格式导出；导出不重切':'先跑二级切片，工程里还没有二级结果';
       $('slice-scope').disabled=busy;
       const s=this.summary(),badge=$('slice-state');
       // 0/0 不是"没有数据"，而是"当前范围里没有可切片的功能块"（例如选中为空）。
@@ -83,7 +83,7 @@
       badge.classList.toggle('warning',s.total===0||s.ready<s.total||l2.stale>0);this.production?.render();
       // 落点状态直接挂在视图入口上：不进视图也能看到两级切片落到哪一步。
       $('view-preview').title='一级预览：'+(s.total?(s.ready===s.total?'一级切片完成（'+s.ready+'/'+s.total+' 块）':'一级切片未完成 '+s.ready+'/'+s.total+' 块'):'尚无统计；点「一级切片」开始');
-      $('view-secondary').title='二级预览：'+(this.ready2.size?'二级切片缓存 '+this.ready2.size+' 块':'尚无二级缓存；点「二级切片」开始');
+      $('view-secondary').title='二级预览：'+(this.ready2.size?'已有二级缓存 '+this.ready2.size+' 块；当前编码需在属性中选择':'尚无二级缓存；点「二级切片」开始');
     }
     async api(path,body){
       const response=await fetch('/api/slice1/'+path,{cache:'no-store',method:body?'POST':'GET',

@@ -18,8 +18,8 @@
   const LEGACY_DEFAULTS={...GRID_DEFAULTS,sourceConvention:'hf',extraDiagnostics:false};
   const DEFAULTS={...GRID_DEFAULTS,...CELL_DEFAULTS,...GRID2_DEFAULTS,sourceConvention:'gguf',extraDiagnostics:false,channel:'full',windowMode:'range',black:0,white:1,curve:CurveMath.linear(),filter:false,cutoff:.25,
     frameT:.04,shellT:.02,frameGray:0,shellGray:0,snowScaleX:1,snowScaleY:1,snowScaleZ:1,snowRotX:0,snowRotY:0,snowRotZ:0,gap:0,widthMode:'equal',visible:true,include:true,
-    labelEnabled:true,labelFont:'Microsoft YaHei',labelSize:.7,labelDepth:.1,labelGray:.5,squash:.55,depth:6.2,pitch:.08,dotUm:60,speed:4500};
-  const LOCAL=Object.keys(DEFAULTS).filter(k=>!['squash','depth','pitch','dotUm','speed'].includes(k));
+    labelEnabled:true,labelFont:'Microsoft YaHei',labelSize:.7,labelDepth:.1,labelGray:.5,squash:.55,depth:6.2,pitch:.08,dotUm:60,speed:4500,secondaryEncoding:'radial'};
+  const LOCAL=Object.keys(DEFAULTS).filter(k=>!['squash','depth','pitch','dotUm','speed','secondaryEncoding'].includes(k));
   function validParam(key,v){
     key=PARAM_ALIASES[key]||key;
     if(!Object.hasOwn(DEFAULTS,key))throw Error('未知参数 '+key);
@@ -38,7 +38,8 @@
     if(key==='sourceConvention'&&!['gguf','hf'].includes(v))throw Error('权重数值约定无效');
     if(key==='channel'&&!['full','feature','rowcol','residual'].includes(v))throw Error('统计通道无效');
     if(key==='windowMode'&&!['range','reference'].includes(v))throw Error('窗口模式无效');
-    if(key==='widthMode'&&!['equal','params'].includes(v))throw Error('块宽模式无效');return true;
+    if(key==='widthMode'&&!['equal','params'].includes(v))throw Error('块宽模式无效');
+    if(key==='secondaryEncoding'&&!['radial','binary','solid'].includes(v))throw Error('二级编码无效');return true;
   }
   class Node {
     constructor(id,type,name,parent,sourceId=null){Object.assign(this,{id,type,name,parent,sourceId,local:arr(I()),overrides:{},hidden:false});}
