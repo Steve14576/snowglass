@@ -378,14 +378,14 @@ class FrontendTests(unittest.TestCase):
           ins.selection(['global']);H.assert(visible().some(key=>ins.content.querySelector('[data-section="'+key+'"]').dataset.group==='space')&&ins.content.querySelector('#field-gridZ')&&ins.content.querySelector('#field-subI'),'通用不是全部适用属性');
           H.assert(ins.content.querySelector('#field-channel').closest('.prop-section').dataset.section==='slice'&&ins.content.querySelector('#field-windowMode').closest('.prop-section').dataset.section==='gray','通用仍把统计来源与灰度映射混放');
           ins.selectView('slice');H.assert(visible().every(key=>['slice','calculation','results'].includes(key))&&ins.content.querySelector('#field-gridZ'),'一级 Critical 缺字段或串分类');
-          H.assert(ins.content.querySelector('#field-channel')&&!ins.content.querySelector('#field-windowMode'),'一级统计来源未归位或混入灰度映射');
+          H.assert(ins.content.querySelector('#field-channel')&&!ins.content.querySelector('#field-channel').closest('.prop-section').hidden&&ins.content.querySelector('#field-windowMode').closest('.prop-section').hidden,'一级统计来源未归位或混入灰度映射');
           ins.selection([group]);const input=ins.content.querySelector('#field-gridZ');input.value='30';input.dispatchEvent(new Event('change'));
           H.assert(m.resolve(group,'gridZ').value===30&&m.resolve(group,'gridZ').own,'分组一级覆盖未写入原对象');ins.render();
           ins.content.querySelector('label[for="field-gridZ"]').parentElement.querySelector('button').click();
           H.assert(!m.resolve(group,'gridZ').own,'恢复继承写回了错误对象');
           ins.selectView('subcell');ins.selectGroup('gray');H.assert(ins.content.querySelector('#field-windowMode')&&ins.content.querySelector('#field-channel').closest('.prop-section').hidden,'二级灰度映射仍混入一级统计来源');
           ins.selectGroup('filter');H.assert(ins.content.querySelector('#field-filter')&&ins.content.querySelector('#field-cutoff'),'位置筛选未独立分组');
-          ins.selectGroup('geometry');H.assert(ins.content.querySelector('#field-subI')&&ins.content.querySelector('#field-gridZ').closest('.prop-section').hidden,'二级实体字段筛选或上游归类错误');
+          ins.selectGroup('processing');H.assert(ins.content.querySelector('#field-subI')&&ins.content.querySelector('#field-gridZ').closest('.prop-section').hidden,'二级实体字段筛选或上游归类错误');
           ins.selectView('all');H.assert(ins.ids.length===1&&ins.ids[0]===group,'切换选项卡改变了对象');
           H.assert(ins.content.querySelector('#field-active')&&!ins.content.querySelector('#field-visible')&&!ins.content.querySelector('#field-include'),'显示与输出仍是两个开关');
           const active=ins.content.querySelector('#field-active');active.checked=false;active.dispatchEvent(new Event('change'));H.assert(!m.active(group),'统一属性开关未隐藏对象');m.setHidden([group],false);
@@ -421,7 +421,10 @@ class FrontendTests(unittest.TestCase):
     def test_cell_property_labels_and_density_capacity(self):
         self.js("""() => {
           const H=testHelpers,m=H.fresh(),ins=new UXInspector(m,text=>{throw Error(text);});ins.ids=['embed'];ins.selectView('all');ins.selectGroup('geometry');ins.render();
-          ['cellA','cellB','cellC','subI','subJ','subK'].forEach(key=>H.assert(document.getElementById('field-'+key),'新参数控件缺失'+key));
+          ['cellA','cellB','cellC'].forEach(key=>H.assert(document.getElementById('field-'+key),'cell 尺寸控件缺失'+key));
+          ['subI','subJ','subK'].forEach(key=>{const field=document.getElementById('field-'+key),section=field?.closest('.prop-section');H.assert(field&&section.dataset.group==='processing'&&section.hidden,'subcell 误入 cell 尺寸'+key);});
+          ins.selectGroup('processing');
+          ['subI','subJ','subK'].forEach(key=>H.assert(document.getElementById('field-'+key),'subcell 控件缺失'+key));
           ['snowSize','subA','subB','subC'].forEach(key=>H.assert(!document.getElementById('field-'+key),'仍显示歧义旧控件'+key));
           H.assert(ins.element.textContent.includes('64 个 subcell 位置 · 65 个密度档位'),'密度容量少算全空');
           m.set('embed','subI',2);ins.render();H.assert(ins.element.textContent.includes('32 个 subcell 位置 · 33 个密度档位'),'密度容量未跟随ijk');
