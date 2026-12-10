@@ -54,7 +54,9 @@
     }
     position(r,index,shape){if(r.solid)return new THREE.Vector3(...UXData.position(r.part,index)).applyMatrix4(shape.centers).toArray();
       const n=r.ijk[0]*r.ijk[1]*r.ijk[2];return UXData.subcellPosition(r.part,Math.floor(index/n),index%n,r.ijk,shape);}
-    solidMesh(r,indices){const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xffffff}),indices.length);
+    solidMesh(r,indices){const shape=r.source.solid_shape||'box',segments=r.source.solid_segments||16;
+      const geometry=shape==='ellipsoid'?new THREE.SphereGeometry(.5,segments,Math.max(3,Math.floor(segments/2))):new THREE.BoxGeometry(1,1,1);
+      const mesh=new THREE.InstancedMesh(geometry,new THREE.MeshBasicMaterial({color:0xffffff}),indices.length);
       indices.forEach((index,i)=>{const scale=r.bits[index]/255,size=r.shape.size.map(v=>v*scale),matrix=new THREE.Matrix4().compose(new THREE.Vector3(...this.position(r,index,r.shape)),r.shape.rotation,new THREE.Vector3(...size));mesh.setMatrixAt(i,matrix);});
       mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;mesh.userData={sourceId:r.id,secondary:true,displayCount:indices.length};return mesh;}
     offer(result){if(!this.enabled)return;this.sources.set(result.source.id,result);const source=result.source,entry=result.entry,ijk=entry.ijk,solid=entry.encoding==='solid';

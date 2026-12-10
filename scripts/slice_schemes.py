@@ -119,9 +119,13 @@ def freeze(project, target, store, level):
 def reference(entry, source=None):
     h = entry['header']
     source = source or {'geometry': h['geometry_at_slice'], 'matrix': h.get('matrix_at_slice')}
-    return {**{k: entry[k] for k in ('id', 'owner', 'kind', 'source_signature', 'bytes', 'encoding')},
-            'topology_sha256': h['topology_sha256'], 'geometry': copy.deepcopy(source['geometry']),
-            'matrix': source.get('matrix'), 'ijk': h.get('ijk', [1, 1, 1])}
+    result = {**{k: entry[k] for k in ('id', 'owner', 'kind', 'source_signature', 'bytes', 'encoding')},
+              'topology_sha256': h['topology_sha256'], 'geometry': copy.deepcopy(source['geometry']),
+              'matrix': source.get('matrix'), 'ijk': h.get('ijk', [1, 1, 1])}
+    if result['encoding'] == 'solid':
+        result['solid_shape'] = source.get('solid_shape', h.get('solid_shape_at_slice', 'box'))
+        result['solid_segments'] = source.get('solid_segments', h.get('solid_segments_at_slice', 16))
+    return result
 
 
 def merge_primary(base, fresh, target):

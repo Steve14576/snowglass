@@ -7,7 +7,7 @@
   const TAB_REGISTRY={
     space:['空间与排布',['transform','snowpose','layout']],statistics:['一级统计',['slice']],
     gray:['数据到灰度',['gray']],filter:['位置筛选',['filter']],geometry:['cell 尺寸',['cell']],
-    processing:['灰度到加工',['encoding','subcell']],labels:['框壳与文字',['structure','labels']],
+    processing:['灰度到加工',['encoding','subcell','solid']],labels:['框壳与文字',['structure','labels']],
     output:['显示与参照',['compose','machine']],results:['结果与边界',['calculation','results']],ghost:['毛坯',['ghost']]
   };
   const GROUPS=Object.entries(TAB_REGISTRY).map(([id,[title]])=>[id,title]);
@@ -21,7 +21,7 @@
     ['channel','slice','slice','统计来源'],['windowMode','mapping','mapping','灰度映射'],['black','mapping','mapping','灰度映射'],['white','mapping','mapping','灰度映射'],['curve','mapping','mapping','灰度映射'],
     ['filter','mapping','mapping','位置筛选'],['cutoff','mapping','mapping','位置筛选'],
     ['cellA','general','immediate','cell 实体'],['cellB','general','immediate','cell 实体'],['cellC','general','immediate','cell 实体'],
-    ['secondaryEncoding','general','subcell','二级编码','encoding'],
+    ['secondaryEncoding','general','subcell','二级编码','encoding'],['solidShape','general','immediate','实心形状','encoding'],['solidSegments','general','immediate','椭球细分','encoding'],
     ['subI','subcell','subcell','subcell 数量'],['subJ','subcell','subcell','subcell 数量'],['subK','subcell','subcell','subcell 数量'],
     ['frameT','general','subcell','框与壳'],['frameGray','general','subcell','框与壳'],['shellT','general','subcell','框与壳'],['shellGray','general','subcell','框与壳'],
     ['snowScaleX','general','immediate','中心排布'],['snowScaleY','general','immediate','中心排布'],['snowScaleZ','general','immediate','中心排布'],
@@ -33,7 +33,7 @@
   const RANGES={
     gridX:[1,64,1],gridY:[1,64,1],gridZ:[1,64,1],subI:[1,16,1],subJ:[1,16,1],subK:[1,16,1],
     frameT:[0,.5,.001],shellT:[0,.5,.001],frameGray:[0,1,.005],shellGray:[0,1,.002],
-    cellA:[.002,.08,.001],cellB:[.002,.08,.001],cellC:[.002,.08,.001],gap:[-.3,.3,.005],labelSize:[.1,4,.05],labelDepth:[0,5,.01],labelGray:[0,1,.005],
+    cellA:[.002,.08,.001],cellB:[.002,.08,.001],cellC:[.002,.08,.001],gap:[-.3,.3,.005],labelSize:[.1,4,.05],labelDepth:[0,5,.01],labelGray:[0,1,.005],solidSegments:[4,64,1],
     black:[-.5,1.5,.01],white:[-.5,2.5,.01],cutoff:[0,1,.005],
     squash:[.2,2,.01],depth:[1,30,.1],pitch:[.02,.3,.005],dotUm:[20,120,1],speed:[500,20000,100]
   };
@@ -225,6 +225,12 @@
         this.note(sub,mode==='binary'?(capacities.every(n=>n===capacities[0])?`${capacities[0]} 个 bit · 2^${capacities[0]} 个灰度档位；默认4×4×4 = 64 bit。`:'所选对象的 bit 数不同；每个对象为 2^(i×j×k) 个灰度档位。'):capacities.every(n=>n===capacities[0])?`${capacities[0]} 个 subcell 位置 · ${capacities[0]+1} 个密度档位（含全空）；默认4×4×4 = 64位置、65档位。`:'所选对象的 subcell 数量不同；每个对象的密度档位为 i×j×k+1。');
         if(ids.length===1)this.note(sub,'subcell 三边 mm：'+M.cellSize(ids[0]).map((v,axis)=>Number((v/M.subcellCounts(ids[0])[axis]).toPrecision(6))).join(' × ')+'（a/i、b/j、c/k）。');
       }
+      const solid=this.section('solid','实心实体形状');
+      if(mode==='solid'){
+        this.field(solid,'solidShape','实体形状',[['box','长方体'],['ellipsoid','椭球']]);
+        if(M.resolve('global','solidShape').value==='ellipsoid')this.field(solid,'solidSegments','椭球经向细分');
+        this.note(solid,'形状与细分只改变预览和导出网格，不重切尺寸缓存。满灰度时实体包络等于当前 cell；椭球内接于 cell，四角留空。');
+      }else this.note(solid,'仅实心编码使用形状与椭球细分；径向和二进制仍按 subcell 位置输出。');
       const structure=this.section('structure','框与包络壳');
       if(mode==='solid')this.note(structure,'当前实心方案不包含框与包络壳；需要完整结构请另存径向或二进制方案。',true);
       else for(const [key,label] of [['frameT','框截面 mm'],['frameGray','框输出灰度'],['shellT','包络壳厚 mm'],['shellGray','壳输出灰度']])this.field(structure,key,label);

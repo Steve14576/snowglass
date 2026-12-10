@@ -58,6 +58,41 @@ def box_mesh(center, size, orient):
     return (CORNERS * size) @ orient.T + center, TRIANGLES
 
 
+def ellipsoid_mesh(center, size, orient, segments):
+    """闭合 UV 椭球；满包络为 size，极点使用扇面而非退化环。"""
+    if type(segments) is not int or not 4<=segments<=64:
+        raise ValueError('椭球细分须为4–64的整数')
+    rings=max(3,segments//2)
+    local=[[0.0,0.0,.5]]
+    for j in range(1,rings):
+        phi=math.pi*j/rings
+        for i in range(segments):
+            theta=2*math.pi*i/segments
+            local.append([.5*math.sin(phi)*math.cos(theta),.5*math.sin(phi)*math.sin(theta),.5*math.cos(phi)])
+    local.append([0.0,0.0,-.5]);bottom=len(local)-1
+    faces=[]
+    for i in range(segments):
+        j=(i+1)%segments;faces.append((0,1+i,1+j))
+    for ring in range(rings-2):
+        upper=1+ring*segments;lower=upper+segments
+        for i in range(segments):
+            j=(i+1)%segments
+            faces.extend(((upper+i,lower+i,lower+j),(upper+i,lower+j,upper+j)))
+    last=1+(rings-2)*segments
+    for i in range(segments):
+        j=(i+1)%segments;faces.append((bottom,last+j,last+i))
+    vertices=np.asarray(local,dtype=np.float64)
+    volume=sum(np.dot(vertices[a],np.cross(vertices[b],vertices[c]))/6 for a,b,c in faces)
+    if volume<0:faces=[tuple(reversed(face)) for face in faces]
+    return (vertices*size)@orient.T+center, tuple(faces)
+
+
+def solid_triangles(source):
+    if source.get('solid_shape','box')=='box':return 12
+    segments=source.get('solid_segments',16);rings=max(3,segments//2)
+    return 2*segments*(rings-1)
+
+
 def decode_gray(part):
     grid = part['grid']
     if len(grid)!=3 or any(type(v) is not int or v < 1 for v in grid):
@@ -96,6 +131,11 @@ def validate_source(source, *, require_gray=True):
     mode = encoding(source)
     if mode == 'solid' and source.get('kind') != 'weight':
         raise ValueError('实心 cell 模式只包含权重 cell；框、壳和文字请使用径向或二进制模式')
+    if mode == 'solid':
+        if source.get('solid_shape','box') not in ('box','ellipsoid'):
+            raise ValueError('实心实体形状无效')
+        if type(source.get('solid_segments',16)) is not int or not 4<=source.get('solid_segments',16)<=64:
+            raise ValueError('椭球细分须为4–64的整数')
     if not isinstance(source.get('owner'),str) or not source['owner'] or not isinstance(source.get('topology_sha256'),str):
         raise ValueError('生产源归属或拓扑缺失')
     geometry=source['geometry']
@@ -275,6 +315,9 @@ def solid_meshes(source, header, path, tick=lambda *a:None):
                 for local in np.flatnonzero(scales):
                     index=first+int(local);scale=int(scales[local])/255
                     pos=transform(cell_centers(current,[index]),centers)[0]
-                    mesh,faces=box_mesh(pos,size*scale,orient)
+                    if source.get('solid_shape','box')=='ellipsoid':
+                        mesh,faces=ellipsoid_mesh(pos,size*scale,orient,source.get('solid_segments',16))
+                    else:
+                        mesh,faces=box_mesh(pos,size*scale,orient)
                     yield f'{source["id"]}:{part_index}:{index}',mesh,faces,scale
                 tick('读取实心 cell',first,cells)

@@ -216,7 +216,8 @@ def write_source(project,source,tick=lambda *a:None):
        'geometry_at_slice':source['geometry'],'matrix_at_slice':source.get('matrix'),
        'geometry_binding':'current-project-node'}
     if mode=='solid':
-        h.update(solids_on=on,size_encoding=SIZE_ENCODING,size_rule='abc*uint8/255',sampling='existing-gray-uint8-solid-scale-v1')
+        h.update(solids_on=on,size_encoding=SIZE_ENCODING,size_rule='abc*uint8/255',sampling='existing-gray-uint8-solid-scale-v1',
+                 solid_shape_at_slice=source.get('solid_shape','box'),solid_segments_at_slice=source.get('solid_segments',16))
     else:
         h.update(ijk=ijk,bit_order=BIT_ORDER,
                  sampling='structural-grid-centers-inside-v1' if source['kind']!='weight' else 'existing-gray-uint8-'+mode+'-v1')

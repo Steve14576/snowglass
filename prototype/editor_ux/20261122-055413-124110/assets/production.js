@@ -15,7 +15,7 @@
   }
   // 权重源只提交配方（统计文件＋通道＋灰度映射参数），灰度由服务端 gray_eval 计算；页面不上传灰度。
   async function source(M,D,item,encoding=null){
-    const common={id:item.id,owner:item.owner,kind:item.kind,topology_sha256:M.provenance.topology_sha256,encoding:encoding||M.resolve('global','secondaryEncoding').value,ijk:M.subcellCounts(item.owner),geometry:UXData.cellGeometry(item.owner,M).description};
+    const common={id:item.id,owner:item.owner,kind:item.kind,topology_sha256:M.provenance.topology_sha256,encoding:encoding||M.resolve('global','secondaryEncoding').value,solid_shape:M.resolve('global','solidShape').value,solid_segments:M.resolve('global','solidSegments').value,ijk:M.subcellCounts(item.owner),geometry:UXData.cellGeometry(item.owner,M).description};
     if(item.kind==='weight'){
       if(!D.fresh(item.id,M))throw Error(item.id+'：一级统计未匹配，请先一级切片；不会自动计算。');
       return {...common,recipe:D.recipe(item.id,M)};

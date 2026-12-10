@@ -163,11 +163,12 @@ class ProductionJobs:
                           'missing':absent[:8],'missing_count':len(absent),
                           'note':'二级在后台逐源求灰度并落盘；中断后已完成源保留。'+(f'本轮缺席 {len(absent)} 个源（重切补齐）。' if absent else '')}
                 j['estimate']=estimate;self.publish(j);return estimate
-            modes=set()
+            modes=set();triangles_per_solid=12
             for s in self.sources(j):
                 if j['action']=='export' and j['format']!='3mf':
                     try:
                         mode=geom.encoding(s);modes.add(mode)
+                        if mode=='solid':triangles_per_solid=geom.solid_triangles(s)
                         if j['format']=='ply' and mode=='solid':
                             raise ValueError('实心 cell 的数值在尺寸里，纯点 PLY 会丢失尺寸；请选 OBJ/STL/STEP')
                         h,_=cache.resolve(project,s);count+=h['subcells_on']
@@ -177,12 +178,12 @@ class ProductionJobs:
                 else:count+=1
             if missing:raise ValueError('\n'.join(missing[:8]))
             if j['action']=='export' and not count:raise ValueError('没有可导出的实体')
-            if j['format']=='stl' and count*12>0xffffffff:raise ValueError('全量超过单个STL格式上限，请缩小范围')
+            if j['format']=='stl' and count*triangles_per_solid>0xffffffff:raise ValueError('全量超过单个STL格式上限，请缩小范围')
             # OBJ/STEP/3MF/PLY文本估算是量级；PLY只含中心点，不按封闭实体估价。
-            per={'stl':600,'obj':1400,'step':2600,'3mf':2000,'ply':80}.get(j['format'],0)
+            per={'stl':triangles_per_solid*50,'obj':1400,'step':2600,'3mf':2000,'ply':80}.get(j['format'],0)
             policy='point-centers-no-faces' if j['format']=='ply' else ('scaled-cell-solids' if modes=={'solid'} else 'independent-solids-no-fusion')
             estimate={'sources':len(j['source_ids']),'solids':count,'bytes':84+count*per,
-                      'exact_bytes':j['format']=='stl','geometry':policy,
+                      'exact_bytes':j['format']=='stl','geometry':policy,'triangles_per_solid':triangles_per_solid,
                       'note':'PLY为纯点文本量级估算；其他文本格式同为量级估算。不保证下游CAM接受或一实体一爆点'}
             if j['action']=='export':
                 estimate['free_bytes']=shutil.disk_usage(Path(self.export_root.anchor)).free
@@ -251,7 +252,7 @@ class ProductionJobs:
                             h,b=cache.resolve(project,s);items=geom.solid_meshes(s,h,b,tick)
                             member=f'scales/{len(spans):06d}.bin';packed_files.append((b,member))
                             detail={'encoding':'solid','solid_signature':geom.content_identity(s),'scales':member,'bin_sha256':h['bin_sha256'],
-                                    'size_encoding':h['size_encoding'],'size_rule':h['size_rule'],
+                                    'size_encoding':h['size_encoding'],'size_rule':h['size_rule'],'solid_shape':s.get('solid_shape','box'),'solid_segments':s.get('solid_segments',16),
                                     'piece_layout':[{**p,'region':s['parts'][i]['region']} for i,p in enumerate(h['pieces'])]}
                         else:
                             h,b=cache.resolve(project,s);items=geom.occupied_meshes(s,h,b,tick)

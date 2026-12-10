@@ -200,7 +200,7 @@ D25 已把二级编码分叉落地为三种全局互斥方案：径向与二进�
 
 **二进制位语义**：$n=i\times j\times k$，每 cell 的 $n$ 个位置对应 $n$ 个 bit，高位在既有 xyz 字典序最前；量化值为 $\operatorname{round}(g(2^n-1))$，大整数结果钳回 $2^n-1$。bit 仍按字节高位在前、末尾低位补零；它与径向共享占用中心迭代器和 PLY/OBJ/STL/STEP 出口。点数不随视觉灰度单调变化，不能把 manifest 的点数当成亮度。
 
-**实心尺寸语义**：只收权重 cell；每格一个字节，值为 $\operatorname{round}(g\times255)$。0 不生成实体，其余值除以255得到 $s$，以该 cell 中心和当前局部朝向生成三边 $a s,b s,c s$ 的闭合长方体。实心签名含一级灰度内容、网格、区域与拓扑，不含 i/j/k、a/b/c 或位姿；因此改数量不会制造假实心版本，改三边只改预览与导出几何。导出清单的 `geometry_policy` 为 `scaled-cell-solids`，`size_encoding` 为 `uint8-scale-0-255`，随包保存尺寸字节和 SHA256。纯点 PLY 会丢掉尺寸，实心模式下拒绝；默认 OBJ，STL/STEP 可作几何对照。该语义未经代理／厂家实机验收。
+**实心尺寸语义**：只收权重 cell；每格一个字节，值为 $\operatorname{round}(g\times255)$。0 不生成实体，其余值除以255得到 $s$，以该 cell 中心和当前局部朝向生成三边 $a s,b s,c s$ 的闭合长方体。实心签名含一级灰度内容、网格、区域与拓扑，不含 i/j/k、a/b/c 或位姿；因此改数量不会制造假实心版本，改三边只改预览与导出几何。导出清单的 `geometry_policy` 为 `scaled-cell-solids`，`size_encoding` 为 `uint8-scale-0-255`，随包保存尺寸字节和 SHA256。纯点 PLY 会丢掉尺寸，实心模式下拒绝；默认 OBJ，STL/STEP 可作几何对照。形状字段 `solidShape=box|ellipsoid` 与椭球细分 `solidSegments` 属于当前几何和命名方案，不进入尺寸签名；后端闭合 UV 椭球与前端 SphereGeometry 使用相同分段。清单记录形状、细分和每实体三角面数。该语义未经代理／厂家实机验收。
 
 ---
 

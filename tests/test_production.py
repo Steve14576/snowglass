@@ -149,6 +149,36 @@ class ProductionTests(unittest.TestCase):
         self.assertEqual(sum(line.startswith('o ') for line in lines),3)
         self.assertEqual(sum(line.startswith('f ') for line in lines),36)
 
+    def test_solid_ellipsoid_closed_envelope_and_shape_reuse(self):
+        box=copy.deepcopy(self.source);box['encoding']='solid';cache.write_source(self.root,box)
+        ellipsoid=copy.deepcopy(box);ellipsoid.update(solid_shape='ellipsoid',solid_segments=8)
+        self.assertEqual(g.content_identity(ellipsoid),g.content_identity(box))
+        self.assertTrue(cache.write_source(self.root,ellipsoid)['reused'])
+        header,path=cache.resolve(self.root,ellipsoid);meshes=list(g.solid_meshes(ellipsoid,header,path))
+        self.assertEqual(len(meshes),3);self.assertEqual(g.solid_triangles(ellipsoid),48)
+        _,vertices,faces,_=meshes[-1]
+        np.testing.assert_allclose(vertices.max(axis=0)-vertices.min(axis=0),[.02,.04,.06],atol=1e-12)
+        self.assertEqual(len(faces),48)
+        edges={}
+        volume=0.0
+        for face in faces:
+            triangle=vertices[list(face)];volume+=np.dot(triangle[0],np.cross(triangle[1],triangle[2]))/6
+            self.assertGreater(np.linalg.norm(np.cross(triangle[1]-triangle[0],triangle[2]-triangle[0])),0)
+            for a,b in zip(face,(*face[1:],face[0])):
+                key=tuple(sorted((a,b)));count,direction=edges.get(key,(0,0));edges[key]=(count+1,direction+(1 if (a,b)==key else -1))
+        self.assertTrue(all(count==2 and direction==0 for count,direction in edges.values()))
+        self.assertGreater(volume,0)
+        obj=self.root/'ellipsoid.obj';stl=self.root/'ellipsoid.stl'
+        self.assertEqual(formats.write_obj(obj,iter(meshes),lambda n:None),3)
+        self.assertEqual(formats.write_stl(stl,iter(meshes),lambda n:None),3)
+        self.assertEqual(sum(line.startswith('f ') for line in obj.read_text().splitlines()),3*48)
+        self.assertEqual(stl.stat().st_size,84+3*48*50)
+        jobs=ProductionJobs(export_root=self.root/'exports')
+        ident=jobs.prepare(self.project,{'action':'export','format':'stl','topology_sha256':self.sha,'source_ids':['A'],'document':{},'sources':[ellipsoid]})['id']
+        estimate=jobs.plan(ident)
+        self.assertEqual(estimate['triangles_per_solid'],48)
+        self.assertEqual(estimate['bytes'],stl.stat().st_size)
+
     def test_ijk_and_gray_versions_do_not_overwrite(self):
         cache.write_source(self.root,self.source);h,old=cache.resolve(self.root,self.source);original=old.read_bytes()
         changed=copy.deepcopy(self.source);changed['ijk']=[3,2,2]
