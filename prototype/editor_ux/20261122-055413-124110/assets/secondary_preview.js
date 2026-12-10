@@ -8,8 +8,8 @@
       const response=await fetch('/api/production/sources',{cache:'no-store',signal});const value=await response.json();
       if(!response.ok)throw Error(value.error||'未能读取二级缓存清单');return new Map(value.sources.map(s=>[s.id,s.bytes]));
     }
-    async read(source,signal){
-      const response=await fetch('/api/production/match',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','X-Snowglass-Token':this.slicing.token},body:JSON.stringify({...source,project_dir:this.projectDirectory()}),signal});
+    async read(source,signal,explicit=false){
+      const response=await fetch(explicit?'/api/production/version':'/api/production/match',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','X-Snowglass-Token':this.slicing.token},body:JSON.stringify({...source,project_dir:this.projectDirectory()}),signal});
       const matched=await response.json();if(!response.ok||!matched.matched)throw Error(matched.error||source.id+'：没有匹配二级结果，请二级切片');
       const entry=matched.entry,key=entry.header.bin_sha256;
       if(entry.bytes>LIMITS.loadedBytes)throw Error('此源超过二级显示读取上限；缓存未删，导出仍按完整结果');

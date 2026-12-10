@@ -48,7 +48,9 @@
     return new THREE.Vector3(...position(piece,cellIndex)).applyMatrix4(geometry.centers).add(offset).toArray();
   }
   class Data {
-    constructor(manifest){this.manifest=manifest;this.groups=new Map(manifest.blocks.map(b=>[b.id,b]));this.tensors=new Map();this.providers=new Map();this.cache=new Map();this.combined=new Map();this.luts=new Map();this.evaluated=new Map();this.pendingFiles=new Map();this.reader=null;manifest.tensors.forEach(t=>this.register({...t,source_run:manifest.source_run}));}
+    constructor(manifest){this.manifest=manifest;this.groups=new Map(manifest.blocks.map(b=>[b.id,b]));this.tensors=new Map();this.providers=new Map();this.cache=new Map();this.combined=new Map();this.luts=new Map();this.evaluated=new Map();this.pendingFiles=new Map();this.reader=null;manifest.tensors.forEach(t=>this.register({...t,source_run:t.source_run||manifest.source_run}));for(const [key,variants] of manifest.providerSnapshot||[])this.providers.set(key,new Map(variants));}
+    snapshot(){return JSON.parse(JSON.stringify({...this.manifest,blocks:[...this.groups.values()],tensors:[...this.tensors.values()],providerSnapshot:[...this.providers].map(([key,variants])=>[key,[...variants]])}));}
+    restore(manifest){this.reader?.close();Object.assign(this,new Data(JSON.parse(JSON.stringify(manifest))));}
     compatibility(index){return JSON.stringify([index.grid||[16,16,32],index.sourceConvention||'hf']);}
     desired(id,model){return JSON.stringify([['gridX','gridY','gridZ'].map(k=>model.resolve(id,k).value),model.resolve(id,'sourceConvention').value]);}
     register(index){

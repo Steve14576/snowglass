@@ -114,6 +114,16 @@ def matches(source,entry,signature=None):
             and h['source_signature']==(signature or geom.content_identity(source)))
 
 
+def explicit_entry(project, ident, signature, topology):
+    """按身份而非任意路径回读固定版本；不依赖最新发布索引。"""
+    if not isinstance(ident, str) or not 0 < len(ident) <= 200 or not geom.valid_sha(signature):
+        raise ValueError('二级版本身份无效')
+    entry = entry_at(project, version_path(project, ident, signature))
+    if not entry or entry['id'] != ident or entry['source_signature'] != signature or entry['header']['topology_sha256'] != topology:
+        raise ValueError('指定二级版本不存在或拓扑不匹配')
+    return entry
+
+
 def matching_entry(project,source):
     signature=geom.content_identity(source)
     entry=entry_at(project,version_path(project,source['id'],signature))

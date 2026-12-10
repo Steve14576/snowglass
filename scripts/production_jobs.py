@@ -18,6 +18,7 @@ import secondary_cache as cache
 import export_formats
 import gray_eval
 import projects as project_store
+import slice_schemes as schemes
 
 
 class Cancelled(Exception):
@@ -51,7 +52,7 @@ class ProductionJobs:
                     saved=cache.read(path)
                     if saved['id'] in self.jobs:continue
                     status=cache.read(path.parent/'status.json')
-                    saved.update({k:v for k,v in status.items() if k not in ('elapsed_seconds',)})
+                    saved.update({k:v for k,v in status.items() if k not in ('elapsed_seconds','scheme_target')})
                     saved.update({'project_dir':str(project.dir),'directory':str(path.parent),'started_at':time.time(),'cancel':False})
                     if saved['state'] in ('queued','running'):
                         saved['state']='interrupted';saved['stage']='服务已重启；未完成任务不自动续跑，完成缓存保留'
@@ -89,12 +90,14 @@ class ProductionJobs:
         document=request.get('document') or {}
         if not isinstance(document,dict):raise ValueError('工程快照须为对象')
         document={key:value for key,value in document.items() if key!='project_dir'}
+        import slice1
+        target=schemes.freeze(project,request.get('scheme_target'),slice1.STORE,2) if action=='slice2' else None
         ident='task-'+datetime.now().strftime('%Y%m%d-%H%M%S-')+secrets.token_hex(4)
         directory=project.dir/'cache/production'/ident;directory.mkdir(parents=True,exist_ok=False)
         job={'id':ident,'action':action,'format':format_,'state':'uploading','stage':'准备输入','completed':0,'total':len(ids),'reused':0,
              'source_ids':ids,'project_dir':str(project.dir),'topology_sha256':request['topology_sha256'],
              'document':document,'warnings':request.get('warnings',{}),'scope':request.get('scope','work'),'created_at':datetime.now().isoformat(),
-             'directory':str(directory),'cancel':False,'started_at':time.time()}
+             'directory':str(directory),'cancel':False,'started_at':time.time(),'scheme_target':target}
         with self.lock:self.jobs[ident]=job
         if rejected:job['rejected']=rejected
         if sources is not None:
@@ -118,7 +121,8 @@ class ProductionJobs:
             j=self.job(ident)
             return {k:j[k] for k in ('id','action','format','state','stage','completed','total','reused','failed','scope','rejected') if k in j} | {
                 'elapsed_seconds':round(time.time()-j['started_at'],1),'error':j.get('error'),
-                'result':j.get('result'),'estimate':j.get('estimate')}
+                'result':j.get('result'),'estimate':j.get('estimate'),
+                                'scheme_target':{k:j['scheme_target'][k] for k in ('id','mode','level','name')} if j.get('scheme_target') else None}
 
     def publish(self,j):
         cache.atomic(Path(j['directory'])/'status.json',self.status(j['id']))
@@ -206,19 +210,20 @@ class ProductionJobs:
         try:
             j['state']='running';self.publish(j)
             if j['action']=='slice2':
-                reused=0;failures=[]
+                reused=0;failures=list(j.get('rejected',[]));versions=[]
                 for id_ in j['source_ids']:
                     tick('二级切片：'+id_)
                     # 单源失败只记录不中断：已完成源已经落盘，其余源继续。
                     try:
                         s=next(self.sources(j,[id_]));result=cache.write_source(project,s,tick)
                         reused+=int(result['reused'])
+                        versions.append(schemes.reference(cache.matching_entry(project,s),s))
                     except Cancelled:raise
                     except Exception as e:failures.append({'id':id_,'error':str(e)})
                     j['reused']=reused;j['completed']+=1;j['failed']=len(failures);self.publish(j)
-                if failures and len(failures)==len(j['source_ids']):
+                if not versions:
                     raise ValueError('全部源失败，首个：'+failures[0]['id']+'：'+failures[0]['error'])
-                j['result']={'sources':j['completed']-len(failures),'reused':reused,'failures':failures,'cache':'blocks/l2'}
+                j['result']={'sources':len(versions),'reused':reused,'failures':failures,'cache':'blocks/l2','versions':versions}
             else:
                 target=project_store.export_dir(project,j['id'],self.export_root);target.mkdir(parents=True,exist_ok=False)
                 format_=j['format'];stem='snowglass_'+j['id'].removeprefix('task-')

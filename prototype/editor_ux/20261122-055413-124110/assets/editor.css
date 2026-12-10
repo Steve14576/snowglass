@@ -8,6 +8,7 @@
   --support-panel:240 5% 8%; --profile-guide:240 4% 27%;
   --axis-x:2 82% 72%; --axis-y:130 55% 69%; --axis-z:210 90% 73%;
   --sidebar-width:380px; --tree-height:400px; --row:21px;
+  --split-arrow-width:22px;
 }
 [hidden]{display:none !important}
 html,body{height:100%;overflow:hidden}
@@ -58,6 +59,17 @@ kbd{font:10px/1 ui-monospace,Consolas,monospace;border:1px solid hsl(var(--borde
 .view-switch button:first-child{border-left-width:1px;border-radius:4px 0 0 4px}
 .view-switch button:last-child{border-radius:0 4px 4px 0}
 .view-switch button[aria-selected='true']{background:hsl(var(--ink)/.12);color:hsl(var(--ink));border-color:hsl(var(--ink)/.38)}
+.preview-choice{position:relative;display:flex;align-items:stretch;min-width:0}
+.preview-choice>button{border-radius:0 4px 4px 0}
+.preview-chevron{margin-left:4px;font-size:8px;color:hsl(var(--muted))}
+.preview-options{left:0;min-width:160px;max-width:240px;max-height:320px;overflow:auto}
+.preview-scheme-caption{position:absolute;top:calc(100% + 1px);right:0;z-index:11;max-width:150px;padding:0 3px;color:hsl(var(--muted));font-size:8px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;pointer-events:none}
+.slice-split{position:relative;display:flex;align-items:stretch}
+.slice-split>.slice-button{border-radius:4px 0 0 4px}
+.slice-split>.slice-arrow{width:var(--split-arrow-width);padding:2px;border-left:0;border-radius:0 4px 4px 0}
+.slice-split .menu{left:auto;right:0;min-width:154px;z-index:20}
+.preview-choice>button:focus-visible,.slice-arrow:focus-visible{outline:2px solid hsl(var(--accent));outline-offset:1px}
+.app-header{position:relative;z-index:10}
 .view-state{font-size:9px;color:hsl(var(--muted));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px;margin-left:2px;flex:0 100 auto;min-width:0}
 /* 顶栏空间不够时按优先级收缩文字：状态徽标 → 版本说明 → 工程名（省略号，悬停看全文）；按钮不收缩、不折行。 */
 .view-switch,#outline-toggle,.slice-actions,.header-actions{flex-shrink:0}
@@ -305,6 +317,11 @@ dialog pre{white-space:pre-wrap;font:11px/1.6 inherit;max-height:46vh;overflow:a
 .focus .workspace{grid-template-columns:1fr}
 .focus #sidebar,.focus #sidebar-resizer{display:none}
 
+@media(max-width:1600px){
+  .version,.app-header>.view-state{display:none}
+  .app-header{gap:4px}
+  .view-switch button{padding:3px 6px}
+}
 @media(max-width:1080px){
   :root{--sidebar-width:300px}
   .version{display:none}

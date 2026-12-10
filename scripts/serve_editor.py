@@ -35,6 +35,7 @@ import projects as pj  # noqa: E402
 import secondary_cache as l2cache  # noqa: E402
 import production_geometry as production_geom  # noqa: E402
 import gray_eval  # noqa: E402
+import slice_schemes as schemes  # noqa: E402
 from production_jobs import ProductionJobs  # noqa: E402
 
 
@@ -53,6 +54,8 @@ class ProjectState:
             if not (path / 'project.json').is_file():
                 return
             project = pj.Project(path); project.load()
+            if job.get('scheme_target'):
+                schemes.publish(project, job['scheme_target'], job['id'], job['state'], secondary=job['result']['versions'])
             key = 'exports' if job['action'] == 'export' else 'secondary_runs'
             rows = project.doc.setdefault(key, [])
             if not any(row.get('id') == job['id'] for row in rows):
@@ -60,6 +63,18 @@ class ProjectState:
                 project.save()
             if self.project is not None and self.project.dir == path:
                 self.project.doc = project.doc
+
+    def record_primary(self, folder, store):
+        capture = folder / 'scheme.json'
+        if not capture.is_file():
+            return None
+        with self.lock:
+            context = l2cache.read(capture)
+            project = pj.Project(context['project_dir']); project.load()
+            result = schemes.finish_primary(project, folder, store)
+            if self.project is not None and self.project.dir == project.dir:
+                self.project.doc = project.doc
+            return result
 
     def open(self, name_or_path):
         with self.lock:
@@ -93,6 +108,11 @@ class ProjectState:
         with self.lock:
             if self.project is None:
                 raise RuntimeError('没有打开的工程')
+            self.project.load()
+            if document is not None:
+                saved = self.project.doc.get('document') or {}
+                if saved.get('slice', {}).get('schemes'):
+                    document.setdefault('slice', {})['schemes'] = saved['slice']['schemes']
             return self.project.save(document, extra)
 
     def save_as(self, name, document=None):
@@ -101,6 +121,9 @@ class ProjectState:
                 raise RuntimeError('生产任务进行中；完成或取消后再另存为，避免复制到半成品')
             if self.project is None:
                 raise RuntimeError('没有打开的工程')
+            self.project.load()
+            if document is not None and self.project.doc.get('document', {}).get('slice', {}).get('schemes'):
+                document.setdefault('slice', {})['schemes'] = schemes.state(self.project)
             project = pj.save_as(self.project, name, document)
             self.project = project
             self._sync_slicer()
@@ -337,6 +360,7 @@ class Jobs:
         self.job = None
         self.lock = threading.Lock()
         self.token = secrets.token_urlsafe(32)
+        self.record = lambda *args: None
 
     def active(self):
         if self.process is not None and self.process.poll() is None:
@@ -361,10 +385,23 @@ class Jobs:
                 else:
                     raise RuntimeError('已有切片任务正在运行，请先等待或取消')
             self.job = slice1.create_job(request, self.store)
+            if request.get('scheme_target'):
+                l2cache.atomic(self.job / 'scheme.json', {'project_dir': request['project_dir'], 'target': request['scheme_target']})
+                journal = Path(request['project_dir']) / 'cache/schemes'
+                journal.mkdir(parents=True, exist_ok=True)
+                l2cache.atomic(journal / (self.job.name + '.json'), {'job': self.job.name})
             env = {**__import__('os').environ, 'PYTHONIOENCODING': 'utf-8'}
             with (self.job / 'process.log').open('x', encoding='utf-8') as log:
                 self.process = subprocess.Popen([sys.executable, '-u', str(ROOT / 'scripts/slice1.py'), '--job', str(self.job)],
                                                 cwd=str(ROOT), env=env, stdout=log, stderr=subprocess.STDOUT)
+            process, folder = self.process, self.job
+            def complete():
+                process.wait()
+                try:
+                    self.record(folder, self.store)
+                except Exception as error:
+                    print('一级方案发布失败，完成缓存保留：' + str(error), flush=True)
+            threading.Thread(target=complete, daemon=True).start()
             return slice1.read_json(self.job / 'status.json')
 
     def path(self, ident):
@@ -391,6 +428,11 @@ class Jobs:
     def status(self, ident):
         job = self.path(ident)
         result = slice1.read_json(job / 'status.json')
+        if (job / 'scheme.json').is_file():
+            context = l2cache.read(job / 'scheme.json')
+            result['scheme_target'] = {k: context['target'][k] for k in ('id', 'mode', 'level', 'name')}
+            if result['state'] in ('complete', 'partial'):
+                self.record(job, self.store)
         if result['state'] in ('running', 'queued') and (self.job is None or self.job.name != ident or not self.active()):
             # 子进程崩了要把日志里的真原因带出来。否则界面只说"进程已退出"，
             # 而真因可能是代码已更新、服务需要重启，使用者只能瞎猜。
@@ -429,6 +471,7 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, bundle, jobs, port, state, downloads, **kwargs):
         self.bundle, self.jobs, self.port = Path(bundle).resolve(), jobs, port
         self.state, self.downloads = state, downloads
+        self.jobs.record = state.record_primary
         super().__init__(*args, directory=str(self.bundle), **kwargs)
 
     def send_project_file(self, rel):
@@ -523,6 +566,10 @@ class Handler(SimpleHTTPRequestHandler):
         path = unquote(urlsplit(self.path).path)
         try:
             if path == '/api/project':
+                if self.state.project:
+                    for journal in (self.state.project.dir / 'cache/schemes').glob('slice-*.json'):
+                        ident = l2cache.read(journal)['job']
+                        self.state.record_primary(self.jobs.path(ident), self.jobs.store)
                 self.send_json(pj.status(self.state.project))
             elif path == '/api/projects':
                 self.send_json({'projects': pj.list_projects()})
@@ -536,7 +583,7 @@ class Handler(SimpleHTTPRequestHandler):
                 project = self.state.project
                 if project is not None:
                     self.state.production.recover(project)
-                self.send_json({'kind': 'snowglass.production.v1', 'open': project is not None,
+                self.send_json({'kind': 'snowglass.production.v1', 'schemes': 2, 'open': project is not None,
                                 'formats': {'3mf': 1, 'ply': 2, 'obj': 2, 'stl': 2, 'step': 2},
                                 'active': self.state.production.active(project) if project else None,
                                 'latest_export': self.state.production.latest_export(project) if project else None})
@@ -552,7 +599,7 @@ class Handler(SimpleHTTPRequestHandler):
                 self.send_json(self.state.production.status(parts[4]))
             elif path == '/api/slice1/capabilities':
                 self.send_json({'kind': 'snowglass.slice1-service.v1', 'token': self.jobs.token,
-                                'active': self.jobs.active(), 'recipe': 'on-demand-v1', 'default_grid': slice1.DEFAULT_GRID,
+                                'active': self.jobs.active(), 'recipe': 'on-demand-v1', 'schemes': 1, 'default_grid': slice1.DEFAULT_GRID,
                                 'pid': os.getpid(), 'topology': str(slice1.d.TOPO),
                                 'sources': list(slice1.CHANNELS), 'conventions': ['gguf','hf'], 'optional_diagnostics': True})
             elif path == '/api/slice1/jobs':
@@ -599,13 +646,19 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ValueError('仅接受 JSON')
             length = int(self.headers.get('Content-Length', '0'))
             path = urlsplit(self.path).path
-            limit = 32 if path.startswith('/api/production/') else 8
+            limit = 64 if path.startswith(('/api/production/', '/api/project/', '/api/slice1/start')) else 8
             if not 0 < length <= limit * 1024 * 1024:
                 raise ValueError('请求大小无效')
             request = json.loads(self.rfile.read(length).decode('utf-8'))
             if not isinstance(request, dict):
                 raise ValueError('请求须为对象')
-            if path == '/api/production/match':
+            if path == '/api/production/version':
+                project = self.state.project
+                if project is None or request.get('project_dir') != str(project.dir):
+                    raise ValueError('工程已切换，请刷新页面')
+                entry = l2cache.explicit_entry(project.dir, request.get('id'), request.get('source_signature'), l2cache.sha(project.dir / 'topology.json'))
+                self.send_json({'matched': True, 'entry': entry})
+            elif path == '/api/production/match':
                 production_geom.validate_source(request, require_gray=False)
                 project = self.state.project
                 if project is None or request.get('project_dir') != str(project.dir) or request['topology_sha256'] != l2cache.sha(project.dir / 'topology.json'):
@@ -685,7 +738,14 @@ class Handler(SimpleHTTPRequestHandler):
             elif path == '/api/project/ingest':
                 if self.state.project is None:
                     raise RuntimeError('没有打开的工程，无法写入切片结果')
-                self.send_json(ingest_job(self.state.project, request.get('job') or ''))
+                folder = self.jobs.path(request.get('job') or '')
+                if (folder / 'scheme.json').is_file():
+                    context = l2cache.read(folder / 'scheme.json')
+                    if Path(context['project_dir']).resolve() != self.state.project.dir:
+                        raise ValueError('任务属于另一个工程')
+                    self.send_json({'scheme': self.state.record_primary(folder, self.jobs.store)})
+                else:
+                    self.send_json(ingest_job(self.state.project, request.get('job') or ''))
             elif path == '/api/models/fetch':
                 self.send_json(self.downloads.start(request.get('repo'), request.get('file')), 202)
             elif path == '/api/slice1/plan':
@@ -700,6 +760,10 @@ class Handler(SimpleHTTPRequestHandler):
                         raise RuntimeError('二级切片或导出任务正在运行')
                     if self.state.project is None or slice1.d.TOPO is None:
                         raise RuntimeError('当前工程还没有拓扑（或未打开工程），不能切片')
+                    if request.get('scheme_target'):
+                        if request.get('project_dir') != str(self.state.project.dir):
+                            raise ValueError('工程已切换，请刷新页面')
+                        request['scheme_target'] = schemes.freeze(self.state.project, request['scheme_target'], self.jobs.store, 1)
                     result = self.jobs.start(request)
                 self.send_json(result, 202)
             elif path.startswith('/api/slice1/jobs/') and path.endswith('/cancel'):

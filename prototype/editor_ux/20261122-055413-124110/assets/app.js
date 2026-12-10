@@ -56,13 +56,13 @@
   try{
     await refreshProject();
     const [topo,manifest,provenance]=await Promise.all([json((project.files||{}).topology||'data/topology.json'),json((project.files||{}).manifest||'data/manifest.json'),json((project.files||{}).provenance||'provenance.json')]);await libraries();
-    const model=new UXModel.Model(topo,provenance),data=new UXData.Data(manifest);let selected=['L16.down'],preview=['L16.down'],results=[],serial=0,saveTimer,inspector,tree,scene,dataTimer=null,structPending=false,viewMode='prepare',previewLoading=false,previewResults=[],slicing=null,bootDoc=null,production=null,primary=null,secondary=null,secondaryReader=null,secondaryLoad=null;
+    const model=new UXModel.Model(topo,provenance),data=new UXData.Data(manifest);let selected=['L16.down'],preview=['L16.down'],results=[],serial=0,saveTimer,inspector,tree,scene,dataTimer=null,structPending=false,viewMode='prepare',previewLoading=false,previewResults=[],slicing=null,bootDoc=null,production=null,primary=null,secondary=null,secondaryReader=null,secondaryLoad=null,schemes=null;
     // 工程里存着排布、覆盖与视图；打开工程时先恢复它，而不是只加载拓扑。
     let savedDoc=project.open&&project.document&&Array.isArray(project.document.nodes)&&project.document.nodes.length?project.document:null;
     if(savedDoc){try{model.load(savedDoc);}catch(e){savedDoc=null;message('工程快照未恢复（文件保留）：'+e.message);}}
     const previewLoad={loading:false,done:0,total:0,budget:false,failures:[]};
     const observed=()=>selected.length===1&&selected[0]==='global'?preview:selected;
-    const snapshot=()=>({...model.snapshot(),project_dir:project.dir||null,captured_at_ms:Date.now(),slice:slicing?.snapshot(),view:{mode:viewMode,primaryDetail:primary?.mode||'settle',secondaryDetail:secondary?.mode||'settle',selected:selected.slice(),preview:preview.slice(),isolate:scene.isolate,outline:scene.showOutline,exposure:scene.exposure,camera:scene.camera.position.toArray(),target:scene.orbit.target.toArray(),open:[...tree.open],groupOpen:[...tree.groupOpen],treeSections:[...tree.sections]}});
+    const snapshot=()=>({...model.snapshot(),project_dir:project.dir||null,captured_at_ms:Date.now(),slice:{...slicing?.snapshot(),...(schemes?{schemes:schemes.snapshot()}:{})},view:{schemes:{...schemes?.selected},mode:viewMode,primaryDetail:primary?.mode||'settle',secondaryDetail:secondary?.mode||'settle',selected:selected.slice(),preview:preview.slice(),isolate:scene.isolate,outline:scene.showOutline,exposure:scene.exposure,camera:scene.camera.position.toArray(),target:scene.orbit.target.toArray(),open:[...tree.open],groupOpen:[...tree.groupOpen],treeSections:[...tree.sections]}});
     const safe=fn=>{try{return fn();}catch(e){message(e.message);}};
     function saveView(){markDirty();clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{localStorage.setItem(storageKey,JSON.stringify(snapshot()));}catch(e){message('自动保存失败，请保存工程文件');}},400);}
     function restoreTrees(doc){if(Array.isArray(doc?.view?.open))tree.open=new Set(doc.view.open);tree.groupOpen=new Set(doc?.view?.groupOpen||[]);tree.sections=new Set(doc?.view?.treeSections||[]);tree.reveal=false;tree.activeKey=null;tree.anchor=null;tree.anchorKey=null;}
@@ -105,17 +105,20 @@
         row.append(k,v);el.append(row);
       }
     }
+    function previewContext(level){return schemes?.context(level)||{model,data,record:null};}
+    function bindPreviewModel(){const ctx=viewMode==='prepare'?{model,record:null}:previewContext(viewMode==='preview2'?2:1);scene.model=ctx.model;scene.previewReadOnly=!!ctx.record;scene.syncPivot();return ctx;}
     async function refreshSecondary(){
+      const {model:previewModel,data:previewData,record}=bindPreviewModel();
       secondaryLoad?.abort();const controller=secondaryLoad=new AbortController(),{signal}=controller;
-      const token=++serial,current=()=>!signal.aborted&&token===serial&&viewMode==='preview2',items=UXProduction.catalog(model,['work']);
+      const token=++serial,current=()=>!signal.aborted&&token===serial&&viewMode==='preview2',items=record?record.secondary.slice():UXProduction.catalog(previewModel,['work']);
       const priority=new Set(model.leaves(selected));items.sort((a,b)=>Number(priority.has(b.owner))-Number(priority.has(a.owner)));
       secondary.clear();Object.assign(previewLoad,{loading:true,done:0,total:items.length,budget:false,failures:[]});secondary.begin(items.map(s=>s.id));let bytes=0;
       try{
-        const available=await secondaryReader.catalogue(signal);
+        const available=record?new Map(items.map(r=>[r.id,r.bytes])):await secondaryReader.catalogue(signal);
         for(const item of items){if(!current())return;
           if(!available.has(item.id)){previewLoad.failures.push(item.id+'：没有二级缓存');continue;}
           if(available.get(item.id)>UXSecondary.LIMITS.loadedBytes){previewLoad.budget=true;continue;}
-          try{const source=await UXProduction.source(model,data,item,true,{isCurrent:current});if(!current())return;const result=await secondaryReader.read(source,signal);if(!current())return;
+          try{const source=record?item:await UXProduction.source(previewModel,previewData,item);if(!current())return;const result=await secondaryReader.read(source,signal,!!record);if(!current())return;
             if(bytes+result.bytes.length>UXSecondary.LIMITS.loadedBytes){previewLoad.budget=true;continue;}bytes+=result.bytes.length;secondary.offer(result);previewLoad.done++;
           }catch(e){if(!current())return;previewLoad.failures.push(item.id+'：'+e.message);}renderViewState();
         }
@@ -128,8 +131,9 @@
     async function refreshData(){
       if(viewMode==='preview2')return refreshSecondary();
       const token=++serial,isPreview=viewMode==='preview',current=()=>token===serial&&isPreview===(viewMode==='preview');
-      const sourceIds=isPreview?[...data.groups.keys()]:model.leaves(observed());
-      const priority=new Set(model.leaves(observed())),distances=new Map(sourceIds.filter(id=>model.nodes.get(id)?.type==='block').map(id=>[id,model.bounds([id]).getCenter(new THREE.Vector3()).distanceToSquared(scene.camera.position)]));
+      const {model:previewModel,data:previewData,record}=bindPreviewModel();
+      const sourceIds=isPreview?[...previewData.groups.keys()]:model.leaves(observed());
+      const priority=new Set(model.leaves(observed())),distances=new Map(sourceIds.filter(id=>previewModel.nodes.get(id)?.type==='block').map(id=>[id,previewModel.bounds([id]).getCenter(new THREE.Vector3()).distanceToSquared(scene.camera.position)]));
       const ordered=[...distances.keys()].sort((a,b)=>Number(priority.has(b))-Number(priority.has(a))||distances.get(a)-distances.get(b)),ids=isPreview?ordered:ordered.slice(0,8);
       const loaded=[],queue=ids.slice();let cells=0;
       if(isPreview){Object.assign(previewLoad,{loading:true,done:0,total:ids.length,budget:false,failures:[]});scene.progressive.begin(ids);renderViewState();}
@@ -138,16 +142,16 @@
           while(queue.length&&current()&&(!isPreview||!previewLoad.budget)){
             if(isPreview&&!await scene.progressive.waitActive(current))break;const id=queue.shift();if(!id)break;
             try{
-              const result=await data.evaluate(id,model,{isCurrent:current});if(!current())return;
+              const result=await previewData.evaluate(id,previewModel,{isCurrent:current});if(!current())return;
               if(isPreview&&cells+result.count>scene.progressive.status().limits.loadedCells){previewLoad.budget=true;break;}
               cells+=result.count;loaded.push(result);
               if(isPreview){results=loaded.slice();previewResults=results;scene.progressive.offer(result);previewLoad.done=loaded.length;renderViewState();}
             }catch(e){if(e.name==='AbortError')return;if(!isPreview)throw e;previewLoad.failures.push(id+'：'+e.message);}
           }
         }));
-        if(!current())return;results=loaded;previewResults=isPreview?loaded:[];
+        if(!current())return;const rank=new Map(ids.map((id,index)=>[id,index]));loaded.sort((a,b)=>rank.get(a.id)-rank.get(b.id));results=loaded;previewResults=isPreview?loaded:[];
         if(isPreview){previewLoad.loading=false;scene.progressive.finish();}else scene.drawSnow([]);
-        const chosen=new Set(model.leaves(observed()));inspector.results(results.filter(r=>chosen.has(r.id)));renderViewState();slicing?.render();renderReport();
+        const chosen=new Set(model.leaves(observed()));inspector.results(record?[]:results.filter(r=>chosen.has(r.id)));renderViewState();slicing?.render();renderReport();
         const coverage=slicing?.summary(),count=results.reduce((n,r)=>n+r.count,0);
         $('view-caption').textContent=`${isPreview?'预览：真实缓存，分批绘制。':'准备：不显示雪花。'}${results.length} 个功能块 · ${count} 候选格 · ${coverage?coverage.total-coverage.ready:0} 块待切片；旧统计不匹配会标明，不填模拟。`;
         if(previewLoad.failures.length)message('部分统计未载入：'+previewLoad.failures.slice(0,2).join('；'));
@@ -156,7 +160,7 @@
     function renderReport(){
       if($('report').hidden)return;
       if(viewMode==='preview2'){const root=$('report');root.textContent='二级缓存：'+secondary.status().occupied+' 个占用subcell；屏幕细节 '+secondary.status().built+' 个。显示预算不改缓存或导出；CAM一实体一爆点仍须实测。';return;}
-      const report=UXChecks.run(model),root=$('report');root.textContent='';
+      const model=scene.model,report=UXChecks.run(model),root=$('report');root.textContent='';
       const heading=document.createElement('h3');heading.textContent='后验报告 · 只提示，不阻挠';root.append(heading);
       const line=(text,tone)=>{const p=document.createElement('p');p.textContent=text;if(tone)p.className=tone;root.append(p);};
       const size=model.bounds(['work']).getSize(new THREE.Vector3());line('模型世界包围盒：'+size.toArray().map(v=>v.toFixed(3)).join(' × ')+' mm');
@@ -198,13 +202,15 @@
         // 过期角标：签名比对显示旧结果仍在，但不冒充当前参数的输出。
         if(slicing&&previewResults.some(r=>!slicing.fresh(r.id))){stale.hidden=false;stale.textContent='一级结果已过期：参数已变化；点「一级切片」重算';}}
       else if(viewMode==='preview2'){const items=UXProduction.catalog(model,['work']),weights=items.filter(i=>i.kind==='weight').length,owners=[...new Set(items.map(i=>i.owner))],l2=slicing?.l2State(owners)||{recorded:0,stale:0},done2=slicing?Math.min(slicing.ready2.size,weights):0;
-        if(!secondary.sources.size&&!previewLoad.loading){badge.hidden=false;badge.textContent='二级预览：当前参数暂无匹配占用缓存；点「二级切片」开始';}
+        if(!secondary.sources.size&&!previewLoad.loading){badge.hidden=false;badge.textContent='二级预览：尚无占用缓存或当前参数不匹配；点「二级切片」开始';}
         else{badge.hidden=false;badge.textContent=`二级切片${weights?(done2===weights?'完成':'未完成 '+done2+'/'+weights+' 源'):'未切片'} · ${secondary.status().occupied} 个占用subcell`;}
         // 过期说明与剩余可显示源数量无关；全部源失配时也必须常驻，不能只剩闪现。
         if(l2.recorded===0){stale.hidden=false;stale.textContent='工程内无二级签名记录';}
         else if(l2.stale){stale.hidden=false;stale.textContent=`二级结果已过期：${l2.stale}/${l2.recorded} 个源参数已变化；点「二级切片」重算`;}}
       else if(viewMode==='preview'&&!previewResults.length&&!previewLoad.loading){badge.hidden=false;badge.textContent='一级预览：尚无统计；点「一级切片」开始';}
       else badge.hidden=true;
+      const record=viewMode==='prepare'?null:schemes?.record(viewMode==='preview2'?2:1);
+      if(record){badge.hidden=false;badge.textContent=`${record.level===1?'一级':'二级'}方案：${record.name} · ${record.status==='partial'?'部分完成':'冻结结果'}`;stale.hidden=false;stale.textContent='仅预览备选；属性与导出仍属于当前工作稿';}
       badge.title=badge.textContent;stale.title=stale.textContent;
       const state=scene?.progressive?.status();$('preview-render').hidden=viewMode==='prepare';
       if(state&&viewMode!=='prepare'){
@@ -223,12 +229,12 @@
     async function enterPreview(mode='preview'){
       ++serial;clearTimeout(dataTimer);secondaryLoad?.abort();primary.clear();secondary.clear();scene.progressive=mode==='preview2'?secondary:primary;scene.secondaryView=mode==='preview2';
       viewMode=mode;previewLoading=true;scene.isolate=false;$('isolate-view').classList.remove('active');$('isolate-view').setAttribute('aria-checked','false');
-      scene.observation=previewIds();scene.structure();hideProgress();renderViewState();
+      bindPreviewModel();scene.observation=[...scene.model.nodes.keys()];scene.structure();hideProgress();renderViewState();
       message(mode==='preview2'?'二级预览：只读取已有占用缓存，不重新切片。':'一级预览：读取现成统计并分批显示。');
       try{await refreshData();}finally{previewLoading=false;}
     }
     function exitPreview(){
-      ++serial;clearTimeout(dataTimer);secondaryLoad?.abort();viewMode='prepare';previewLoading=false;previewLoad.loading=false;previewResults=[];primary.clear();secondary.clear();scene.progressive=primary;scene.secondaryView=false;scene.structure();hideProgress();renderViewState();
+      ++serial;clearTimeout(dataTimer);secondaryLoad?.abort();viewMode='prepare';previewLoading=false;previewLoad.loading=false;previewResults=[];primary.clear();secondary.clear();scene.progressive=primary;scene.secondaryView=false;bindPreviewModel();scene.structure();hideProgress();renderViewState();
       data.prune(model.leaves(observed()));message('准备：结构编辑；切片结果保留，不显示雪花。');refreshData();
     }
     async function setView(mode){
@@ -290,7 +296,7 @@
         model.commit(()=>ids.forEach(id=>model.move(id,parent)),true);select(ids);message('已迁组：保持世界变换，未覆盖项继承新上级');
       }catch(e){message(e.message);}
     }
-    function hover(id,event){const card=$('hover-card');if(!id){card.hidden=true;return;}const n=model.nodes.get(id),source=topo.blocks.find(b=>b.id===n.sourceId);card.textContent=n.name+' · '+n.id+'\n'+(source?.tensors||[]).map(t=>t.gguf+' '+t.shape.join('×')).join('\n');
+    function hover(id,event){const card=$('hover-card');if(!id){card.hidden=true;return;}const n=scene.model.nodes.get(id);if(!n){card.hidden=true;return;}const source=topo.blocks.find(b=>b.id===n.sourceId);card.textContent=n.name+' · '+n.id+'\n'+(source?.tensors||[]).map(t=>t.gguf+' '+t.shape.join('×')).join('\n');
       const r=$('view').getBoundingClientRect();card.style.left=Math.max(8,Math.min(event.clientX-r.left+15,r.width-370))+'px';card.style.top=Math.max(8,Math.min(event.clientY-r.top+15,r.height-100))+'px';card.hidden=false;}
     tree=new UXTree(model,data,select,reparent,{onChange:saveView,onContext:openObjectMenu});
     inspector=new UXInspector(model,message,{select:ids=>{tree.reveal=true;select(ids);},transformCenter:value=>{scene.selectionCenter=value;inspector.render();},selectionCenter:()=>scene?.selectionCenter||'group',confirm:confirmAction,message,saveAnnotations});
@@ -340,8 +346,6 @@
     const mode=value=>{scene.setMode(value);document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===value));};document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>mode(b.dataset.mode));
     function toggleBoxSelect(){scene.boxMode=!scene.boxMode;}
     $('view-prepare').onclick=()=>setView('prepare');
-    $('view-preview').onclick=()=>setView('preview');
-    $('view-secondary').onclick=()=>setView('preview2');
     // 视图菜单与两个弹层：同一时间只开一个，点外部或 Esc 关闭。
     const pops=['view-menu-list','observe-pop','keys-pop'],popButtons=['view-menu-button','observe-button','keys-button'];
     const closePop=()=>{pops.forEach(id=>{const el=$(id);if(el)el.hidden=true;});popButtons.forEach(id=>$(id).setAttribute('aria-expanded','false'));closeObjectMenu();};
@@ -476,7 +480,7 @@
     }
     $('project-file').onchange=async()=>{try{const doc=UXCoordinates.prepare(JSON.parse(await $('project-file').files[0].text()));model.load(doc);restoreCamera(doc);
         restoreTrees(doc);preview=(doc.view?.preview||['L16.down']).filter(id=>model.nodes.has(id));scene.isolate=doc.view?.isolate??false;scene.exposure=doc.view?.exposure??1;scene.showOutline=doc.view?.outline??true;{const ob=document.getElementById('outline-toggle');if(ob){ob.classList.toggle('active',scene.showOutline);ob.setAttribute('aria-pressed',String(scene.showOutline));}}$('exposure').value=scene.exposure;$('exposure-out').textContent=scene.exposure.toFixed(2);$('isolate-view').classList.toggle('active',scene.isolate);$('isolate-view').setAttribute('aria-checked',String(scene.isolate));
-        await slicing.restore(doc);select((doc.view?.selected||['work']).filter(id=>model.nodes.has(id)));message('新版工程已恢复，继承关系、覆盖与切片引用保留');}catch(e){message('打开失败：'+e.message);}finally{$('project-file').value='';}};
+        schemes.restore(doc);await slicing.restore(doc);select((doc.view?.selected||['work']).filter(id=>model.nodes.has(id)));message('新版工程已恢复，继承关系、覆盖与切片引用保留');}catch(e){message('打开失败：'+e.message);}finally{$('project-file').value='';}};
     function saveAnnotations(ids){try{const frozen=new UXModel.Model(topo,provenance);frozen.restore(model.snapshot());const annotations=frozen.annotations(ids);if(!annotations.length)throw Error('所选范围没有独立标注');download({kind:'snowglass.annotations.v1',coordinateSystem:UXCoordinates.SYSTEM,localGeometryBasis:'glyph-xy-plane',created_at:new Date().toISOString(),annotations,project:frozen.snapshot(),glyph_geometry:'未接入厂家可加工轮廓；这里只保存固定文字定义'},'annotations_'+stamp()+'.json');message('独立标注定义已保存，未生成厂家加工字形');}catch(e){message(e.message);}}
     $('save-mapping').onclick=async()=>{if(!selected.length){message('先选择有真实统计或标注的对象');return;}const button=$('save-mapping');button.disabled=true;
       try{const frozen=new UXModel.Model(topo,provenance);frozen.restore(model.snapshot());const scope=selected.length===1&&selected[0]==='global'?['work']:selected.slice();const doc=await data.mapping(scope,frozen);if(!doc.results.some(r=>r.pieces.length)&&!doc.annotations.length)throw Error('所选范围没有真实统计或标注，不输出空白冒充成功');doc.project=frozen.snapshot();download(doc,'gray_mapping_'+stamp()+'.json');message('灰度映射已保存为新文件；未生成厂家加工文件');}
@@ -502,7 +506,7 @@
     },'y');
     document.addEventListener('keydown',e=>{
       const typing=!!(e.target instanceof Element&&e.target.closest('input,select,textarea'));
-      if($('confirm-dialog').open)return;
+      if(document.querySelector('dialog[open]'))return;
       const key=e.key.toLowerCase();
       if(e.ctrlKey&&key==='z'){e.preventDefault();e.shiftKey?model.redo():model.undo();return;}
       if(e.ctrlKey&&key==='y'){e.preventDefault();model.redo();return;}
@@ -523,19 +527,25 @@
       const recent=!savedDoc||(raw?.captured_at_ms||0)>=(savedDoc.captured_at_ms||0);
       if(sameProject&&recent){const doc=UXCoordinates.prepare(raw);model.validate(doc);model.restore(doc);bootDoc=doc;}
     }catch(e){message('自动保存不兼容，文件保留：'+e.message);}
-    slicing=new UXSlicing(model,data,{selected:()=>selected,view:()=>viewMode,message,confirm:confirmAction,progress:showProgress,hideProgress,
+    slicing=new UXSlicing(model,data,{selected:()=>selected,view:()=>viewMode,message,confirm:confirmAction,progress:showProgress,hideProgress,projectDirectory:()=>project.dir,
       dataChanged:async(autoPreview)=>{++serial;scene.progressive.clear();inspector.render();tree.render();renderIdentity();renderModelCard();
         clearTimeout(saveTimer);saveTimer=setTimeout(()=>localStorage.setItem(storageKey,JSON.stringify(snapshot())),400);
         if(!autoPreview)await refreshData();},preview:async()=>{await enterPreview();},
       // 切片完成后把结果写进工程目录；不写就会刷新即丢（之前就是这个坑）。
       persist:async id=>{if(!project.open)return null;const result=await projectApi('/api/project/ingest',{job:id});
         message(`切片结果已写入工程：${result.tensors} 张量 / ${result.blocks} 块`);return result;}});
+    schemes=new UXSliceSchemes(model,data,{selected:()=>selected,render:()=>slicing.render(),project:()=>projectApi('/api/project'),view:level=>setView(level===1?'preview':'preview2'),
+      signatures:()=>Object.fromEntries(slicing.blocks().map(id=>[id,slicing.l2Signature(id)])),restoreSignatures:value=>{slicing.l2Signatures={...slicing.l2Signatures,...value};},
+      changed:async level=>{saveView();await enterPreview(level===1?'preview':'preview2');}});slicing.schemes=schemes;
+    schemes.restore(bootDoc||savedDoc);
+    // 后台完成记录以工程磁盘为准，旧浏览器兜底不能吞掉已发布方案。
+    if(savedDoc?.slice?.schemes)schemes.restore(savedDoc,true);
     secondaryReader=new UXSecondary.Reader(slicing,()=>project.dir);
     production=new UXProduction.Controller(model,data,slicing,{selected:()=>selected,message,confirm:confirmAction,snapshot,projectDirectory:()=>project.dir,dirty:saveView,progress:showProgress,hideProgress,
       secondaryReady:async()=>{await slicing.restore2();if(viewMode==='preview2')await refreshSecondary();else await setView('preview2');}});slicing.production=production;
     $('slice-2').onclick=()=>production.prepare('slice2');
-    window.uxEditor={model,data,scene,tree,inspector,slicing,production,secondary,primary,setView,select,get selected(){return selected;},get results(){return results;},get viewMode(){return viewMode;},get previewStatus(){return {...scene.progressive.status(),load:{...previewLoad}};},refreshData,refresh,group,ungroup,reparent,getProject:snapshot,renderIdentity,
-      loadProject:async doc=>{doc=UXCoordinates.prepare(doc);model.load(doc);await slicing.restore(doc);restoreCamera(doc);restoreTrees(doc);select(['work']);},mapping:ids=>data.mapping(ids.length===1&&ids[0]==='global'?['work']:ids,model),saveAnnotations,storageKey};
+    window.uxEditor={model,data,scene,tree,inspector,slicing,production,secondary,primary,schemes,setView,select,get selected(){return selected;},get results(){return results;},get viewMode(){return viewMode;},get previewStatus(){return {...scene.progressive.status(),load:{...previewLoad}};},refreshData,refresh,group,ungroup,reparent,getProject:snapshot,renderIdentity,
+      loadProject:async doc=>{doc=UXCoordinates.prepare(doc);model.load(doc);schemes.restore(doc);await slicing.restore(doc);restoreCamera(doc);restoreTrees(doc);select(['work']);},mapping:ids=>data.mapping(ids.length===1&&ids[0]==='global'?['work']:ids,model),saveAnnotations,storageKey};
     const restored=bootDoc||savedDoc;
 await slicing.initialize(restored);
 await production.initialize();
@@ -554,7 +564,7 @@ model.listeners.push(()=>markDirty());
     }
     select((restored?.view?.selected||selected).filter(id=>model.nodes.has(id)));mode('translate');scene.fit(['work']);markClean();
     if(restored?.view?.primaryDetail&&['overview','settle','always'].includes(restored.view.primaryDetail))primary.setMode(restored.view.primaryDetail);
-    if(restored?.view?.secondaryDetail&&['overview','settle'].includes(restored.view.secondaryDetail))secondary.setMode(restored.view.secondaryDetail);
+    if(restored?.view?.secondaryDetail&&['overview','settle','always'].includes(restored.view.secondaryDetail))secondary.setMode(restored.view.secondaryDetail);
     if(['preview','preview2'].includes(restored?.view?.mode))await setView(restored.view.mode);
   }catch(e){
     message('启动失败：'+e.message);console.error(e);

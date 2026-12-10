@@ -15,8 +15,8 @@
   </div>
   <div class="view-switch" role="tablist" aria-label="视图">
     <button id="view-prepare" role="tab" aria-selected="true" title="结构编辑，不显示雪花">准备</button>
-    <button id="view-preview" role="tab" aria-selected="false" title="显示一级灰度 cell">一级预览</button>
-    <button id="view-secondary" role="tab" aria-selected="false" title="读取二级占用缓存；不重新切片">二级预览</button>
+    <div class="preview-choice"><button id="view-preview" role="tab" aria-selected="false" aria-haspopup="menu" aria-expanded="false" title="显示一级灰度 cell；展开平行方案">一级预览<span class="preview-chevron" aria-hidden="true">▾</span></button><div id="preview-options-1" class="menu preview-options" role="menu" hidden></div><span id="preview-scheme-caption-1" class="preview-scheme-caption">当前工作稿</span></div>
+    <div class="preview-choice"><button id="view-secondary" role="tab" aria-selected="false" aria-haspopup="menu" aria-expanded="false" title="读取二级占用缓存；展开平行方案">二级预览<span class="preview-chevron" aria-hidden="true">▾</span></button><div id="preview-options-2" class="menu preview-options" role="menu" hidden></div><span id="preview-scheme-caption-2" class="preview-scheme-caption">当前工作稿</span></div>
   </div>
   <button id="outline-toggle" title="显示每个块的定位包络（浅蓝；只显示，不进切片）" aria-pressed="true">块包络</button>
   <span id="preview-state" class="view-state" hidden></span>
@@ -33,8 +33,8 @@
   <div class="header-spacer"></div>
   <div class="slice-actions" role="group" aria-label="切片">
     <select id="slice-scope" aria-label="一级切片范围"><option value="work">作品范围</option><option value="selected">所选对象</option></select>
-    <button id="slice-1" class="slice-button" disabled title="正在连接本机计算服务">一级切片</button>
-    <button id="slice-2" class="slice-button" disabled title="把输出灰度展开成 subcell 块云写入工程；需本机计算服务">二级切片</button>
+    <div class="slice-split"><button id="slice-1" class="slice-button" disabled title="正在连接本机计算服务">一级切片</button><button id="slice-menu-1" class="slice-arrow" aria-label="一级切片方式" aria-haspopup="menu" aria-expanded="false">▾</button><div id="slice-options-1" class="menu" role="menu" hidden><button data-slice-mode="replace" role="menuitemradio" aria-checked="true">覆盖当前工作稿</button><button data-slice-mode="new" role="menuitemradio" aria-checked="false">另切片为…</button></div></div>
+    <div class="slice-split"><button id="slice-2" class="slice-button" disabled title="把输出灰度展开成 subcell 块云写入工程；需本机计算服务">二级切片</button><button id="slice-menu-2" class="slice-arrow" aria-label="二级切片方式" aria-haspopup="menu" aria-expanded="false">▾</button><div id="slice-options-2" class="menu" role="menu" hidden><button data-slice-mode="replace" role="menuitemradio" aria-checked="true">覆盖当前工作稿</button><button data-slice-mode="new" role="menuitemradio" aria-checked="false">另切片为…</button></div></div>
     <button id="export" class="slice-button" disabled title="一级3MF；二级PLY点云或OBJ/STL/STEP几何；不自动重切">导出</button>
   </div>
   <div class="header-actions" role="group" aria-label="编辑与查看">
@@ -135,6 +135,7 @@
   <div class="context-separator" role="separator"></div>
   <button id="context-remove" class="danger" role="menuitem"><span>删除</span><kbd>Delete</kbd></button>
 </div>
+<dialog id="scheme-dialog"><form method="dialog"><h2 id="scheme-title">另切片为</h2><label class="dialog-row">方案名称<input id="scheme-name" maxlength="80" autocomplete="off"></label><p id="scheme-note" class="dialog-note" role="status"></p><div class="dialog-actions"><button value="cancel">取消</button><button id="scheme-ok" type="button">继续</button></div></form></dialog>
 <dialog id="confirm-dialog"><form method="dialog"><h2 id="confirm-title"></h2><pre id="confirm-body"></pre><div class="dialog-actions"><button value="cancel">取消</button><button id="confirm-ok" value="ok">确认</button></div></form></dialog>
 <dialog id="export-dialog"><h2>导出当前范围</h2><label class="dialog-row">格式<select id="export-format"><option value="3mf">3MF · 一级连续灰度</option><option value="ply">PLY · 二级纯点（未做下游验收）</option><option value="obj">OBJ · 二级独立实体</option><option value="stl">STL · 二级独立实体</option><option value="step">STEP · 二级封闭分面实体</option></select></label><p id="export-note" class="dialog-note"></p><div class="dialog-actions"><button id="export-close" type="button">关闭</button><button id="export-start" type="button">核验输入与预估</button></div></dialog>
 <dialog id="new-dialog"><form id="new-form">
@@ -167,5 +168,5 @@
   <p id="open-note" class="dialog-note"></p>
   <div class="dialog-actions"><button type="button" id="open-cancel">取消</button><button type="button" id="open-local">从本地 JSON 导入…</button></div>
 </form></dialog>
-<script src="assets/curve_math.js"></script><script src="assets/coordinates.js"></script><script src="assets/layout.js"></script><script src="assets/model.js"></script><script src="assets/annotation_math.js"></script><script src="assets/annotation_state.js"></script><script src="assets/glyph_geometry.js"></script><script src="assets/annotation_view.js"></script><script src="assets/annotation_ui.js"></script><script src="assets/data.js"></script><script src="assets/checks.js"></script><script src="assets/production.js"></script><script src="assets/scene.js"></script><script src="assets/pixel_layers.js"></script><script src="assets/progressive_snow.js"></script><script src="assets/secondary_preview.js"></script><script src="assets/tree.js"></script><script src="assets/curve_ui.js"></script><script src="assets/inspector.js"></script><script src="assets/slicing.js"></script><script src="assets/app.js"></script>
+<script src="assets/curve_math.js"></script><script src="assets/coordinates.js"></script><script src="assets/layout.js"></script><script src="assets/model.js"></script><script src="assets/annotation_math.js"></script><script src="assets/annotation_state.js"></script><script src="assets/glyph_geometry.js"></script><script src="assets/annotation_view.js"></script><script src="assets/annotation_ui.js"></script><script src="assets/data.js"></script><script src="assets/checks.js"></script><script src="assets/production.js"></script><script src="assets/scene.js"></script><script src="assets/pixel_layers.js"></script><script src="assets/progressive_snow.js"></script><script src="assets/secondary_preview.js"></script><script src="assets/tree.js"></script><script src="assets/curve_ui.js"></script><script src="assets/inspector.js"></script><script src="assets/slicing.js"></script><script src="assets/slice_schemes.js"></script><script src="assets/app.js"></script>
 </body></html>

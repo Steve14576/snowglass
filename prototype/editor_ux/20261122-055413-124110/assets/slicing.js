@@ -52,18 +52,19 @@
       if(typeof sig!=='string')continue;recorded++;if(sig!==this.l2Signature(id))stale++;}return {recorded,stale};}
     recordL2(ids){for(const id of ids)if(this.model.nodes.get(id)?.type==='block')this.l2Signatures[id]=this.l2Signature(id);}
     render(){
-      const busy=!!this.active||!!this.production?.busy;
+      const busy=!!this.active||!!this.production?.busy||!!this.starting;
+      this.schemes?.busy(busy||!this.online);
       const button=$('slice-1'),scope=$('slice-scope').value,ids=this.blocks(scope);
       // 契约：切片按钮只要服务在线就不灭；签名不匹配另用星号强调，不靠禁用阻止保险重切。
       const attention=ids.some(id=>!this.fresh(id));
       button.disabled=!this.online;
-      button.textContent=this.active?'切片中…':attention?'一级切片 *':'一级切片';
+      button.textContent=this.active?'切片中…':(this.schemes?.label(1)||'一级切片')+(attention?' *':'');
       button.classList.toggle('needs-attention',attention&&!this.active);
       button.title=!this.online?'请用本机计算服务启动；静态预览不能执行 Python':this.active?'一级任务正在运行；可取消，视图仍可自由查看':this.production?.busy?'生产任务进行中':attention?'当前范围有一级统计不匹配；点击后确认重切，匹配项仍复用':'随时可执行一次保险重切；点击后确认，匹配的完成块自动复用';
       const b2=$('slice-2'),l2=this.l2State(ids),attention2=l2.recorded>0&&l2.stale>0;
       const anyL1=[...this.data.groups.keys()].some(id=>this.model.nodes.get(id)?.type==='block'&&this.data.fresh(id,this.model));
       b2.disabled=!this.online||!anyL1;
-      b2.textContent=this.production?.busy&&this.production.label==='完整作品二级切片'?'二级切片中…':attention2?'二级切片 *':'二级切片';
+      b2.textContent=this.production?.busy&&this.production.label==='完整作品二级切片'?'二级切片中…':(this.schemes?.label(2)||'二级切片')+(attention2?' *':'');
       b2.classList.toggle('needs-attention',attention2&&!this.production?.busy);
       b2.title=!this.online?'请用本机计算服务启动；静态预览不能执行 Python':!anyL1?'工程内还没有任何有效一级结果；先跑一级切片':this.active?'一级任务正在运行':this.production?.busy?'生产任务进行中':attention2?`二级结果有 ${l2.stale}/${l2.recorded} 个已记录源与当前输入不匹配；点击后确认，匹配缓存仍复用`:'随时可执行一次保险二级重切；点击后确认，内容相同的缓存自动复用';
       const exp=$('export');
@@ -96,7 +97,7 @@
       try{
         const capabilities=await this.api('capabilities');
         if(capabilities.kind!=='snowglass.slice1-service.v1'||capabilities.recipe!=='on-demand-v1')throw Error('本机服务尚未更新到可选处理版本，请重启服务；不会启动旧预算管线');
-        this.token=capabilities.token;this.online=true;
+        this.token=capabilities.token;this.online=true;this.schemeService=capabilities.schemes===1;
         await this.restore2();
         await this.restore(doc);
         if(capabilities.active){this.active=capabilities.active;this.poll();}
@@ -127,13 +128,19 @@
     snapshot(){return {tasks:this.tasks.slice(),active:this.active,production:this.production?.job||null,l2Signatures:{...this.l2Signatures}};}
     async start(){
       if(!this.online)return;
-      if(this.active||this.production?.busy){this.callbacks.message('已有切片／生产任务进行中；等它结束或先取消，再发起新任务。');return;}
+      if(this.active||this.production?.busy||this.starting){this.callbacks.message('已有切片／生产任务进行中；等它结束或先取消，再发起新任务。');return;}
+      this.starting=true;this.render();
       try{
-        const ids=this.blocks($('slice-scope').value),request={blocks:ids.map(id=>this.requestFor(id))};
+        const target=this.schemes?await this.schemes.target(1):undefined;if(target===null)return;
+        if(target?.mode==='new'&&!this.schemeService)throw Error('本机后端尚未更新到平行方案版本，请重启 serve_editor.py；未启动切片，未生成伪备选');
+        const frozen=target?new UXModel.Model(this.model.topo,this.model.provenance):this.model;if(target)frozen.restore(target.model);
+        const ids=target?target.scope_ids.filter(id=>frozen.nodes.get(id)?.type==='block'&&id!=='mtp'&&frozen.active(id)):this.blocks($('slice-scope').value);
+        const request={blocks:ids.map(id=>({id,grid:['gridX','gridY','gridZ'].map(k=>frozen.resolve(id,k).value),source:frozen.resolve(id,'channel').value,convention:frozen.resolve(id,'sourceConvention').value,diagnostics:frozen.resolve(id,'extraDiagnostics').value})),...(target?{scheme_target:target,project_dir:this.callbacks.projectDirectory()}: {})};
         if(!ids.length){this.callbacks.message('当前范围没有可切片的功能块');return;}
         const pending=ids.some(id=>!this.fresh(id));
         const plan=await this.api('plan',request);
         if(!await this.callbacks.confirm('执行一级切片',
+          (target?(target.mode==='new'?`另切片为「${target.name}」；当前工作稿保留。\n`:'覆盖当前工作稿的一级结果指向；旧缓存和备选保留。\n'):'')+
           (pending?'参数已变化：将重新计算；匹配的完成块自动复用。\n':'参数未变：将复用已有缓存；不会重复计算。\n')+
           `本次范围：${plan.block_count} 个块，${plan.tensor_count} 个张量。\n`+
           `按快照计算：谱来源 ${request.blocks.filter(b=>['feature','residual'].includes(b.source)).length} 块；行列来源 ${request.blocks.filter(b=>b.source==='rowcol').length} 块；额外诊断 ${request.blocks.filter(b=>b.diagnostics).length} 块。\n`+
@@ -144,6 +151,7 @@
         const job=await this.api('start',request);this.active=job.id;this.last=job;this.errors=0;
         this.render();this.poll();
       }catch(e){this.callbacks.message('切片未启动：'+e.message);}
+      finally{this.starting=false;this.render();}
     }
     async poll(){
       if(!this.active||this.polling)return;
@@ -160,7 +168,10 @@
           // 以前会直接跳到 catch、跳过 hideProgress，而 active 已置空不再轮询，
           // 页面就永久停在进度条上（取消后最明显）。
           try{
-            if(status.manifest_url){
+            if(status.scheme_target&&this.schemes){
+              if(['complete','partial'].includes(status.state)){await this.schemes.completed(status);await this.callbacks.dataChanged(false);this.callbacks.message('一级'+(status.state==='partial'?'部分完成':'完成')+'：'+status.scheme_target.name+'；方案已写入工程。');}
+              else this.callbacks.message('任务未完成，未发布方案；已完成匿名缓存保留。');
+            }else if(status.manifest_url){
               const manifest=await this.api('jobs/'+id+'/manifest');
               if(manifest.blocks.length){this.install(manifest,id);await this.callbacks.dataChanged(status.state==='complete');}
               if(status.state==='complete'){
