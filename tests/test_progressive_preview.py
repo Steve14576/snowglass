@@ -23,7 +23,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--url',default='http://127.0.0.1:8128/')
     args=parser.parse_args()
-    files=[BUNDLE/'index.html',*list((BUNDLE/'assets').glob('*')),Path(__file__)]
+    files=[BUNDLE/'index.html',*[p for p in (BUNDLE/'assets').glob('*') if p.is_file()],Path(__file__)]
     before={str(p.relative_to(ROOT)):sha(p) for p in files}
     cases,errors,posts=[],[],[]
     failure=None
@@ -35,6 +35,9 @@ def main():
         page.context.on('request',lambda r:posts.append(r.url) if r.method=='POST' else None)
         try:
             page.goto(args.url,wait_until='domcontentloaded',timeout=20000)
+            page.wait_for_function('window.uxEditor?.production?.online',timeout=45000)
+            page.evaluate('''()=>{if(window.uxEditor?.viewMode!=='prepare')document.getElementById('view-prepare').click();}''')
+            page.wait_for_function('uxEditor.viewMode==="prepare"')
             page.wait_for_function('window.uxEditor && uxEditor.results[0]?.count===8192',timeout=45000)
             baseline=page.evaluate('()=>({ratio:uxEditor.scene.renderer.getPixelRatio(),snow:uxEditor.scene.renderedSnow,prepared:uxEditor.viewMode})')
             assert baseline=={'ratio':2,'snow':0,'prepared':'prepare'},baseline
@@ -230,6 +233,23 @@ def main():
             assert abs(after_pan['distance']-before_pan['distance'])<1e-6,(before_pan,after_pan)
             assert after_pan['selected']==before_pan['selected'] and after_pan['gizmo'] is True,(before_pan,after_pan)
             cases.append({'name':'right_drag_pans_view_without_changing_selection','result':{'before':before_pan,'after':after_pan}})
+            # 一级与二级同构的软上限：1格拒绝，手调后确认继续，未跳格且不改统计。
+            page.evaluate('''()=>{const p=uxEditor.scene.progressive,r=p.records.values().next().value,original=p.status().detailLimit;
+                p.setMode('settle');p.dropDetail(r);p.setDetailLimit(1);p.begin([r.id]);window.__primaryLimitProbe={r,original};}''')
+            page.wait_for_function("document.getElementById('confirm-title').textContent==='一级显示达到资源上限' && document.getElementById('confirm-dialog').open")
+            page.locator('#confirm-dialog button[value="cancel"]').click()
+            rejected=page.evaluate('''()=>{const p=uxEditor.scene.progressive,r=__primaryLimitProbe.r;
+                return {budget:p.budget,limitDialog:p.limitDialog,allocated:r.count,ready:r.ready,detailLimit:p.status().detailLimit};}''')
+            assert rejected['budget'] and not rejected['limitDialog'] and rejected['allocated']==1 and not rejected['ready'] and rejected['detailLimit']==1,rejected
+            page.evaluate('''()=>{const p=uxEditor.scene.progressive,r=__primaryLimitProbe.r;p.setDetailLimit(r.p.gray.length);}''')
+            page.wait_for_function("document.getElementById('confirm-title').textContent==='一级显示达到资源上限' && document.getElementById('confirm-dialog').open")
+            page.locator('#confirm-ok').click()
+            page.wait_for_function('''()=>{const p=uxEditor.scene.progressive,r=__primaryLimitProbe.r;return r.ready&&!p.budget;}''')
+            completed=page.evaluate('''()=>{const p=uxEditor.scene.progressive,r=__primaryLimitProbe.r,expected=r.p.mask.reduce((n,v)=>n+v,0);
+                return {count:r.count,expected,ready:r.ready,budget:p.budget,detailLimit:p.status().detailLimit};}''')
+            assert completed['ready'] and not completed['budget'] and completed['count']==completed['expected'],completed
+            page.evaluate('''()=>{const p=uxEditor.scene.progressive,probe=__primaryLimitProbe;p.setDetailLimit(probe.original);p.begin([...p.records.keys()]);}''')
+            cases.append({'name':'primary_detail_limit_cancel_then_adjust_and_continue','result':{'rejected':rejected,'completed':completed}})
             page.evaluate('()=>uxEditor.scene.fit(["work"])')
             page.locator('#view-prepare').click();page.wait_for_function('uxEditor.viewMode==="prepare" && uxEditor.scene.snowMeshes.size===0')
             assert page.evaluate('()=>JSON.stringify(uxEditor.model.snapshot())')==fixed

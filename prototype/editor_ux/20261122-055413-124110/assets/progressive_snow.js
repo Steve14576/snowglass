@@ -4,12 +4,14 @@
   // 显示层起始资源配置，非科学／加工参数；可据实测调整，不进入切片签名。
   const LIMITS={batchCells:4096,batchMs:6,detailCells:4000000,loadedCells:8000000,overviewPoints:128000};
   class ProgressiveSnow {
-    constructor(scene,changed=()=>{}){
-      this.scene=scene;scene.progressive=this;this.changed=changed;this.records=new Map();this.enabled=false;this.paused=false;this.interacting=false;
+    constructor(scene,changed=()=>{},onLimit=async()=>false){
+      this.scene=scene;scene.progressive=this;this.changed=changed;this.onLimit=onLimit;this.records=new Map();this.enabled=false;this.paused=false;this.interacting=false;
       // 显示精度：overview 始终只画概览；settle 拖动用概览、停下补细节；always 转动时也画完整细节。
       this.mode='settle';
       this.loading=false;this.frame=null;this.allocated=0;this.points=0;this.waiters=[];this.motion=new Set();this.endTimer=null;this.budget=false;
       this.overview=new THREE.Group();scene.snow.add(this.overview);
+      this.limitDialog=false;this.approvedLimit=0;
+      const saved=Number(localStorage.getItem('snowglass.primary.detailLimit'));if(Number.isSafeInteger(saved)&&saved>0)LIMITS.detailCells=saved;
       scene.orbit.addEventListener('start',()=>this.motionStart('orbit'));
       scene.orbit.addEventListener('end',()=>this.motionEnd('orbit'));
       scene.gumball.addEventListener('mouseDown',()=>{this.motion.delete('orbit');this.motionStart('gumball');});
@@ -20,11 +22,14 @@
     }
     status(){
       const records=[...this.records.values()],built=records.reduce((s,r)=>s+r.count,0),ready=records.filter(r=>r.ready).length;
-      return {enabled:this.enabled,mode:this.mode,paused:this.paused,interacting:this.interacting,loading:this.loading,budget:this.budget,
+      return {enabled:this.enabled,mode:this.mode,paused:this.paused,interacting:this.interacting,loading:this.loading,budget:this.budget,limitDialog:this.limitDialog,detailLimit:LIMITS.detailCells,
         pieces:records.length,ready,built,allocated:this.allocated,overviewPoints:this.points,
         settled:!this.loading&&(this.paused||this.mode==='overview'||this.budget||ready===records.length),limits:LIMITS};
     }
     notify(){this.changed(this.status());}
+    setDetailLimit(value){const n=Number(value);if(!Number.isSafeInteger(n)||n<1)throw Error('一级细节上限须为正整数');LIMITS.detailCells=n;localStorage.setItem('snowglass.primary.detailLimit',String(n));this.approvedLimit=0;this.budget=false;this.schedule();this.scene.render();this.notify();return n;}
+    async askLimit(){if(this.limitDialog)return;this.limitDialog=true;this.notify();let approved=false;try{approved=await this.onLimit({...this.status()});}finally{this.limitDialog=false;}
+      if(approved&&this.enabled){this.approvedLimit=LIMITS.detailCells;this.budget=false;this.schedule();}this.scene.render();this.notify();}
     wake(){const list=this.waiters.splice(0);list.forEach(resolve=>resolve());}
     // 只有“停下后细化”把拖动当成暂缓；始终轻量要保持概览，始终完整则无需等。
     blocked(){return this.paused||(this.mode==='settle'&&this.interacting);}
@@ -35,7 +40,7 @@
       this.wake();this.notify();this.scene.render();this.schedule();return this.mode;
     }
     begin(ids){
-      this.enabled=true;this.loading=true;this.budget=false;this.order=new Map(ids.map((id,i)=>[id,i]));this.samples=Math.max(1,Math.min(128,Math.floor(LIMITS.overviewPoints/Math.max(1,ids.length*3))));
+      this.enabled=true;this.loading=true;this.budget=false;this.approvedLimit=0;this.limitDialog=false;this.order=new Map(ids.map((id,i)=>[id,i]));this.samples=Math.max(1,Math.min(128,Math.floor(LIMITS.overviewPoints/Math.max(1,ids.length*3))));
       const keep=new Set(ids);for(const [key,r] of this.records)if(!keep.has(r.id)){this.remove(r);this.records.delete(key);}
       this.notify();this.schedule();
     }
@@ -56,7 +61,7 @@
     }
     remove(r){this.dropDetail(r);this.overview.remove(r.light);r.light.geometry.dispose();r.light.material.dispose();this.points-=r.light.geometry.attributes.position.count;}
     clear(){
-      this.enabled=false;this.loading=false;this.paused=false;this.budget=false;this.wake();
+      this.enabled=false;this.loading=false;this.paused=false;this.budget=false;this.approvedLimit=0;this.limitDialog=false;this.wake();
       if(this.frame!==null)cancelAnimationFrame(this.frame);this.frame=null;
       for(const r of this.records.values())this.remove(r);this.records.clear();this.scene.drawSnow([]);this.notify();
     }
@@ -105,8 +110,9 @@
       const start=performance.now(),pending=[...this.records.values()].filter(r=>!r.ready).sort((a,b)=>(this.order?.get(a.id)||0)-(this.order?.get(b.id)||0));let chunks=0;
       for(const r of pending){
         while(!r.ready&&chunks<4&&performance.now()-start<LIMITS.batchMs){
-          const capacity=Math.min(LIMITS.batchCells,r.p.gray.length-r.offset);
-          if(this.allocated+capacity>LIMITS.detailCells){this.budget=true;break;}
+          const remaining=LIMITS.detailCells-this.allocated;
+          if(remaining<=0&&this.approvedLimit<LIMITS.detailCells){this.budget=true;this.askLimit();break;}
+          const capacity=Math.min(LIMITS.batchCells,r.p.gray.length-r.offset,this.approvedLimit>=LIMITS.detailCells?r.p.gray.length-r.offset:remaining);
           const T=THREE,mesh=new T.InstancedMesh(this.scene.unit,new T.MeshBasicMaterial(),capacity),mat=new T.Matrix4(),position=new T.Vector3(),size=new T.Vector3(...r.size),color=new T.Color();
           // 颜色缓冲按容量分配；r128首次setColorAt按count分配，不能在count=0时调用。
           mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(capacity*3),3);
