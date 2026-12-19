@@ -34,7 +34,8 @@
     {key:'gap',label:'间距（mm）',input:'number',validate:value=>{if(value<0)throw Error('间距不能为负');}}
   ];
   const groupTypes=['group','labelGroup'],system=['project','global','work','text','vision','refs','annotations'];
-  const groupSelectable=(c,id)=>c.model.nodes.has(id)&&c.model.nodes.get(id).type!=='ghost'&&id!=='refs'&&!c.model.ancestors(id).includes('refs');
+  const contentSelectable=(model,id)=>model.nodes.has(id)&&model.nodes.get(id).type!=='ghost'&&id!=='refs'&&!model.ancestors(id).includes('refs');
+  const groupSelectable=(c,id)=>contentSelectable(c.model,id);
   function groupOf(model,id){let n=model.nodes.get(id);while(n&&!groupTypes.includes(n.type))n=model.nodes.get(n.parent);return n?.id||id;}
   function directChild(model,id,parent){let n=model.nodes.get(id);while(n&&n.parent!==parent)n=model.nodes.get(n.parent);return n?.id||id;}
   function groupCheck(c,ids){const M=c.model,annotations=ids.every(id=>UXAnnotationState.is(M.nodes.get(id))),plain=ids.every(id=>!UXAnnotationState.is(M.nodes.get(id)));
@@ -61,7 +62,7 @@
       apply:boxApply},
     sphere:{name:'球',aliases:['sphere','球毛坯'],steps:[point('center','指定球心:',{params:[plane]}),length('radius','指定半径:')],
       apply:c=>c.model.newGhost('sphere',{position:c.values.center,radius:c.values.radius})},
-    hide:{name:'隐藏',aliases:['hide'],steps:[objects('objects','选择要隐藏的对象:')],eligible:(c,id)=>c.model.canHide(id)&&c.model.active(id),
+    hide:{name:'隐藏',aliases:['hide'],selectable:groupSelectable,steps:[objects('objects','选择要隐藏的对象:')],eligible:(c,id)=>c.model.canHide(id)&&c.model.active(id),
       apply(c){c.model.setHidden(c.values.objects,true);return [];}},
     show:{name:'显示',aliases:['show'],steps:[objects('objects','选择要显示的对象:')],map(c,id){let target=id;for(const p of c.model.ancestors(id))if(c.model.canHide(p)&&!c.model.active(p))target=p;return target;},eligible:(c,id)=>c.model.canHide(id)&&!c.model.active(id),
       apply(c){c.model.setHidden(c.values.objects,false);return c.values.objects;}},
@@ -85,5 +86,5 @@
       apply(c){c.model.detachText(c.values.objects);return c.values.objects;}}
   };
   const toolbar=[{main:'box',label:'毛坯',items:['box','sphere']},{main:'hide',items:['hide','show']},{main:'group-new',items:['group-new','group-break','group-add','group-remove']},{main:'text-free',items:['text-free','text-labels','text-detach']}];
-  window.UXEditActions={commands,toolbar,groupTypes};
+  window.UXEditActions={commands,toolbar,groupTypes,contentSelectable};
 })();

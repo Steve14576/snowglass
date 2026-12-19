@@ -312,22 +312,24 @@
     $('preview-detail').onchange=()=>{scene.progressive.setMode($('preview-detail').value);renderViewState();};
     $('preview-detail-limit').onchange=e=>{try{(viewMode==='preview2'?secondary:primary).setDetailLimit(e.target.value);}catch(error){message(error.message);}renderViewState();};
     window.addEventListener('pagehide',()=>{scene.pixelLayers.dispose();data.reader?.close();},{once:true});model.listeners.push(refresh);
-    async function group(){if(commands?.active){message('先完成当前命令，或按Esc取消。');return;}try{const ids=model.roots(selected),parents=ids.map(id=>model.ancestors(id));if(!ids.length)throw Error('先多选或框选对象');
+    const contentSelection=ids=>ids.filter(id=>UXEditActions.contentSelectable(model,id));
+    async function group(){if(commands?.active){message('先完成当前命令，或按Esc取消。');return;}try{const ids=model.roots(contentSelection(selected)),parents=ids.map(id=>model.ancestors(id));if(!ids.length)throw Error('请选择模型或文本成员；毛坯不参与打组');
       const parent=parents[0].find(p=>parents.every(a=>a.includes(p))),changes=ids.flatMap(id=>model.changes(id,parent));
       if(changes.length&&!await confirmAction('打组将改变部分继承参数','成员移动到共同上级下的新组，以下参数的继承来源将变化：\n'+[...new Set(changes)].join('、')+'\n世界变换保留；不会复制整套参数。'))return;
       const id=model.group(ids);tree.groupOpen.add(id);tree.reveal=true;select([id]);message('组已显示在文件树的组树分支；成员仍可在默认对象树查看，状态只有一份');}catch(e){message(e.message);}}
-    async function ungroup(keep){if(commands?.active){message('先完成当前命令，或按Esc取消。');return;}const id=selected.length===1?selected[0]:null,g=model.nodes.get(id);if(!['group','labelGroup'].includes(g?.type)){message('先选一个操作组或标签组');return;}
+    async function ungroup(keep){if(commands?.active){message('先完成当前命令，或按Esc取消。');return;}const id=selected.length===1?selected[0]:null,g=model.nodes.get(id);if(!UXEditActions.contentSelectable(model,id)||!['group','labelGroup'].includes(g?.type)){message('先选一个模型操作组或标签组');return;}
       const children=model.children(id).map(n=>n.id),keys=Object.keys(g.overrides);
       if(keys.length&&!await confirmAction(keep?'解组并保留组局部设置':'解组后继续继承',keep?'仅将组实际覆盖的适用项下放为成员本地值，不盖过成员已有覆盖：\n'+keys.join('、'):'组的这些局部覆盖随组撤销，成员未覆盖项改为继承上级：\n'+keys.join('、')))return;
       safe(()=>model.ungroup(id,keep));select(children);message(keep?'已解组，明确保留了相关局部覆盖':'已解组，未覆盖项继续继承');}
     function closeObjectMenu(){$('object-context-menu').hidden=true;}
     function openObjectMenu(event){
       event.preventDefault();closePop();const ids=selected.filter(id=>model.nodes.has(id));if(!ids.length)return;
-      const hideable=ids.filter(id=>model.canHide(id)),annotations=ids.every(id=>UXAnnotationState.is(model.nodes.get(id))),plain=ids.every(id=>!UXAnnotationState.is(model.nodes.get(id)));
-      const system=new Set(['project','global','work','text','vision','refs','annotations']),single=ids.length===1?model.nodes.get(ids[0]):null;
+      const members=contentSelection(ids),hideable=ids.filter(id=>model.canHide(id)&&(!model.active(id)||UXEditActions.contentSelectable(model,id)));
+      const annotations=members.every(id=>UXAnnotationState.is(model.nodes.get(id))),plain=members.every(id=>!UXAnnotationState.is(model.nodes.get(id)));
+      const system=new Set(['project','global','work','text','vision','refs','annotations']),single=ids.length===1&&members.length===1?model.nodes.get(ids[0]):null;
       const available={
         'context-visibility':hideable.length>0,
-        'context-group':ids.length>0&&(annotations||plain)&&ids.every(id=>!system.has(id)),
+        'context-group':members.length>0&&(annotations||plain)&&members.every(id=>!system.has(id)),
         'context-ungroup':!!single&&['group','labelGroup'].includes(single.type),
         'context-ungroup-keep':!!single&&['group','labelGroup'].includes(single.type),
         'context-focus':model.leaves(ids).length>0,
@@ -338,7 +340,7 @@
       const menu=$('object-context-menu');menu.hidden=false;const w=menu.offsetWidth,h=menu.offsetHeight;
       menu.style.left=Math.max(4,Math.min(event.clientX,innerWidth-w-4))+'px';menu.style.top=Math.max(4,Math.min(event.clientY,innerHeight-h-4))+'px';
     }
-    $('context-visibility').onclick=()=>{const hide=$('context-visibility').dataset.value==='hide';closePop();safe(()=>{model.setHidden(selected,hide);message(hide?'已隐藏所选：不显示、不切片、不导出；对象与缓存保留':'已恢复所选显示；成员自己的隐藏状态保留');});};
+    $('context-visibility').onclick=()=>{const hide=$('context-visibility').dataset.value==='hide';closePop();safe(()=>{const ids=hide?contentSelection(selected):selected;if(!ids.some(id=>model.canHide(id)))throw Error('请选择模型或文本；隐藏操作不包含毛坯');model.setHidden(ids,hide);message(hide?'已隐藏所选模型／文本；毛坯不变，对象与缓存保留':'已恢复所选显示；成员自己的隐藏状态保留');});};
     $('context-group').onclick=()=>{closePop();group();};$('context-ungroup').onclick=()=>{closePop();ungroup(false);};$('context-ungroup-keep').onclick=()=>{closePop();ungroup(true);};
     $('context-focus').onclick=()=>{closePop();isolation(false);scene.fit(selected);};$('context-remove').onclick=()=>{closePop();$('remove').click();};
     $('group').onclick=group;$('ungroup').onclick=()=>ungroup(false);$('ungroup-keep').onclick=()=>ungroup(true);

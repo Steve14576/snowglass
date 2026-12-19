@@ -108,7 +108,7 @@
       this.readoutElement.textContent=this.parameter?'':text;this.errorElement.textContent=this.parameter?this.parameter.error:this.error;this.geometry.show(this);}
     stepHint(s){
       if(s.type==='params')return '参数无误，空格继续。';
-      if(s.type==='point')return '输入世界XYZ坐标或鼠标取点，空格继续。';
+      if(s.type==='point')return '输入世界XYZ坐标或单击取点，空格继续（左键拖动视图）。';
       if(s.type==='scalar'){
         if(s.dimension!==undefined)return '输入完整边长（mm）或沿轴拖拉，空格继续。';
         if(s.signed)return '输入非零高度（mm）或沿轴拖拉，空格继续。';
@@ -149,13 +149,33 @@
       if(this.active&&!input&&!link&&e.key.length===1&&e.key!==' '){const target=$('edit-cli-input');if(target){e.preventDefault();e.stopImmediatePropagation();target.focus();target.value+=e.key;target.dispatchEvent(new Event('input'));}return;}
       if(e.key!==' '&&e.key!=='Enter')return;if(input&&!own)return;if(own&&e.key===' '&&this.step().type==='text'&&(this.inputDirty||!this.step().value))return;
       if(e.key==='Enter'&&link&&!e.repeat)return;e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)this.advance();}
+    pointPointer(e,phase){
+      // 取点只认单击；拖动完整传给 OrbitControls，不改已有坐标或模型选区。
+      if(phase==='down'){
+        if(e.button!==0)return;this.drag={x:e.clientX,y:e.clientY,moved:false};
+        e.target.setPointerCapture(e.pointerId);this.hover=null;this.readout();return;
+      }
+      if(phase==='move'){
+        if(this.drag){this.drag.moved||=Math.hypot(e.clientX-this.drag.x,e.clientY-this.drag.y)>=4;return;}
+        if(e.buttons)return;this.hover=this.geometry.sample(this,e);this.readout();return;
+      }
+      if(phase==='up'&&this.drag&&e.button===0){
+        const d=this.drag;this.drag=null;this.hover=null;
+        if(d.moved||Math.hypot(e.clientX-d.x,e.clientY-d.y)>=4){this.readout();return;}
+        const value=this.geometry.sample(this,e,true);
+        if(value!==null){this.input=value.map(n=>Number(n.toFixed(6))).join(', ');this.inputSource='pointer';$('edit-cli-input').value=this.input;this.error='';}
+        else this.error='此视角无法稳定取点，请输坐标或旋转视图。';
+        this.readout();
+      }
+    }
     pointer(e,phase){if(!this.active||e.target!==this.scene.renderer.domElement||e.button===2||e.buttons&2)return;
       if(this.parameter){e.stopImmediatePropagation();if(phase!=='move')e.preventDefault();return;}
-      const s=this.step();if(!['point','scalar','objects'].includes(s.type))return;e.stopImmediatePropagation();if(phase!=='move')e.preventDefault();
+      const s=this.step();if(s.type==='point'){this.pointPointer(e,phase);return;}
+      if(!['scalar','objects'].includes(s.type))return;e.stopImmediatePropagation();if(phase!=='move')e.preventDefault();
       if(phase==='down'){if(e.button!==0)return;this.drag={x:e.clientX,y:e.clientY,remove:e.ctrlKey||e.metaKey,box:s.type==='objects'&&e.shiftKey};e.target.setPointerCapture(e.pointerId);return;}
       if(phase==='move'){if(s.type!=='objects'){if(this.drag){this.input='';this.inputSource=null;$('edit-cli-input').value='';}this.hover=this.geometry.sample(this,e);this.readout();}else if(this.drag?.box){const r=this.scene.element.getBoundingClientRect(),b=$('marquee');b.hidden=false;b.style.left=Math.min(e.clientX,this.drag.x)-r.left+'px';b.style.top=Math.min(e.clientY,this.drag.y)-r.top+'px';b.style.width=Math.abs(e.clientX-this.drag.x)+'px';b.style.height=Math.abs(e.clientY-this.drag.y)+'px';}return;}
       if(phase==='up'&&this.drag){const d=this.drag;this.drag=null;$('marquee').hidden=true;if(s.type==='objects'){
-          const accept=this.definition.selectable?id=>this.selectionId(id)!==null:null;
+          const accept=id=>this.selectionId(id)!==null;
           let ids;if(d.box){const rect={left:Math.min(d.x,e.clientX),right:Math.max(d.x,e.clientX),top:Math.min(d.y,e.clientY),bottom:Math.max(d.y,e.clientY)};ids=this.id==='show'?this.geometry.hiddenBox(rect):this.model.leaves(['work','refs','annotations']).filter(id=>this.model.active(id)&&(!accept||accept(id))).filter(id=>{const p=this.scene.screen(id);return p.x>=rect.left&&p.x<=rect.right&&p.y>=rect.top&&p.y<=rect.bottom;});}
           else{const id=this.id==='show'?this.geometry.hiddenPick(e):this.scene.pick(e,true,accept);ids=id?[id]:[];}this.offer(ids,d.remove?'remove':'add');
         }else{const value=this.geometry.sample(this,e,true);this.hover=null;

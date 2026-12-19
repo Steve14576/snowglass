@@ -34,16 +34,17 @@
       canvas.addEventListener('contextmenu',e=>e.preventDefault());
       const restoreGizmo=()=>{this.gumball.enabled=true;};
       window.addEventListener('pointerup',restoreGizmo);window.addEventListener('pointercancel',restoreGizmo);
-      canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;this.down={x:e.clientX,y:e.clientY,shift:e.shiftKey,ctrl:e.ctrlKey||e.metaKey};
+      canvas.addEventListener('pointerdown',e=>{if(e.button!==0||this.commandTool?.active)return;this.down={x:e.clientX,y:e.clientY,shift:e.shiftKey,ctrl:e.ctrlKey||e.metaKey};
         const wantBox=this.boxMode||e.shiftKey;
         if(wantBox&&!this.gumball.axis&&!this.gumball.dragging){this.orbit.enabled=false;this.boxStart={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);}});
-      canvas.addEventListener('pointermove',e=>{if(this.boxStart){const r=element.getBoundingClientRect(),box=document.getElementById('marquee');box.hidden=false;box.style.left=Math.min(e.clientX,this.boxStart.x)-r.left+'px';box.style.top=Math.min(e.clientY,this.boxStart.y)-r.top+'px';box.style.width=Math.abs(e.clientX-this.boxStart.x)+'px';box.style.height=Math.abs(e.clientY-this.boxStart.y)+'px';return;}
+      canvas.addEventListener('pointermove',e=>{if(this.commandTool?.active)return;if(this.boxStart){const r=element.getBoundingClientRect(),box=document.getElementById('marquee');box.hidden=false;box.style.left=Math.min(e.clientX,this.boxStart.x)-r.left+'px';box.style.top=Math.min(e.clientY,this.boxStart.y)-r.top+'px';box.style.width=Math.abs(e.clientX-this.boxStart.x)+'px';box.style.height=Math.abs(e.clientY-this.boxStart.y)+'px';return;}
         if(!this.gumball.dragging)this.onHover(this.pick(e),e);});
       canvas.addEventListener('pointerup',e=>{
         if(e.button===2){const down=this.rightDown;this.rightDown=null;
           if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<4&&down.id&&(this.selected.includes(down.id)||this.model.leaves(this.selected).includes(down.id))&&this.pick(e)===down.id)this.onContext(e,down.id);
           return;
         }
+        if(this.commandTool?.active){this.down=null;return;}
         if(this.boxStart){const a=this.boxStart,b={x:e.clientX,y:e.clientY},ids=[...this.blockIds,...this.annotationView.hits.map(m=>m.userData.id)].filter(id=>{const p=this.screen(id);return p.x>=Math.min(a.x,b.x)&&p.x<=Math.max(a.x,b.x)&&p.y>=Math.min(a.y,b.y)&&p.y<=Math.max(a.y,b.y);});
           this.boxStart=null;document.getElementById('marquee').hidden=true;this.orbit.enabled=true;this.onSelect(ids,'replace');return;}
         if(this.down&&Math.hypot(e.clientX-this.down.x,e.clientY-this.down.y)<4&&!this.gumball.axis&&!this.gumball.dragging){
@@ -137,16 +138,18 @@
     screen(id){const p=this.model.bounds([id]).getCenter(new THREE.Vector3()).project(this.camera),r=this.renderer.domElement.getBoundingClientRect();return {x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};}
     pick(e,forCommand=false,accept=null){const r=this.renderer.domElement.getBoundingClientRect();this.mouse.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);this.scene.updateMatrixWorld();this.ray.setFromCamera(this.mouse,this.camera);
       if(e.altKey&&!forCommand){const h=this.ray.intersectObjects(this.ghostHits||[],false)[0];return h?.object.userData.id||null;}
-      if(forCommand&&accept){
-        // 先过滤候选，再按距离选中，透明毛坯不能挡住后方合法成员。
+      if(forCommand){
+        const tool=this.commandTool;
+        accept||=tool?.active&&!tool.parameter&&tool.step().type==='objects'?id=>tool.selectionId(id)!==null:()=>true;
+        // 命令拾取不收毛坯碰撞体；恢复隐藏对象另走显示命令的临时代理。
         const labels=this.ray.intersectObjects([...this.annotationView.meshes.values()].filter(m=>m.userData.enabled&&accept(m.userData.id)),false);
-        const blocks=this.ray.intersectObject(this.proxy,false),ghosts=this.ray.intersectObjects((this.ghostHits||[]).filter(m=>accept(m.userData.id)),false);
-        const candidates=[...labels,...ghosts].map(h=>({id:h.object.userData.id,d:h.distance}));
+        const blocks=this.ray.intersectObject(this.proxy,false);
+        const candidates=labels.map(h=>({id:h.object.userData.id,d:h.distance}));
         candidates.push(...blocks.map(h=>({id:this.blockIds[h.instanceId],d:h.distance})).filter(h=>accept(h.id)));
         candidates.sort((a,b)=>a.d-b.d);return candidates[0]?.id||null;
       }
-      const label=forCommand?this.ray.intersectObjects([...this.annotationView.meshes.values()].filter(m=>m.userData.enabled),false)[0]:this.annotationView.pick(this.ray),hit=this.ray.intersectObject(this.proxy,false)[0],ghost=forCommand?this.ray.intersectObjects(this.ghostHits||[],false)[0]:null;
-      const candidates=[label&&{id:label.object.userData.id,d:label.distance},hit&&{id:this.blockIds[hit.instanceId],d:hit.distance},ghost&&{id:ghost.object.userData.id,d:ghost.distance}].filter(Boolean).sort((a,b)=>a.d-b.d);return candidates[0]?.id||null;}
+      const label=this.annotationView.pick(this.ray),hit=this.ray.intersectObject(this.proxy,false)[0];
+      const candidates=[label&&{id:label.object.userData.id,d:label.distance},hit&&{id:this.blockIds[hit.instanceId],d:hit.distance}].filter(Boolean).sort((a,b)=>a.d-b.d);return candidates[0]?.id||null;}
     structure(){
       const T=THREE,M=this.model;let fi=0,si=0,pi=0,di=0,oi=0;this.blockIds=[];this.clear(this.highlights);
       const parOf=new Map((M.topo.blocks||[]).map(b=>[b.id,b.parallel||1]));
