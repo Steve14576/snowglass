@@ -41,23 +41,25 @@
       this.measurement(c);
     }
     wire(geometry,matrix){const line=new THREE.LineSegments(new THREE.EdgesGeometry(geometry),new THREE.LineBasicMaterial({color:tint(),depthTest:false}));geometry.dispose();line.matrixAutoUpdate=false;line.matrix.copy(matrix);this.preview.add(line);}
-    box(c){const v=c.values,current=c.current();let center=v.center?.slice(),dims=(v.dims||[0,0,0]).slice();
-      if(c.id==='box-center'){
+    box(c){const v=c.values,current=c.current();if(c.id!=='box')return null;
+      if((v.boxMode||'center')==='center'){
+        let center=v.center?.slice(),dims=(v.dims||[0,0,0]).slice();
         if(c.step().key==='center')center=current||c.hover;
         const i=c.step().dimension;if(i!==undefined)dims[i]=current||c.hover||0;
-      }else if(c.id==='box-three'&&v.corner){
-        const axes=PLANES[c.plane],other=c.step().key==='opposite'?(current||c.hover||v.opposite):v.opposite;if(!Array.isArray(other))return null;
-        center=v.corner.map((n,i)=>(n+other[i])/2);dims=v.corner.map((n,i)=>Math.abs(other[i]-n));
-        const h=c.step().key==='height'?(current??c.hover??v.height):v.height;if(h!==null&&h!==undefined){dims[axes[2]]=Math.abs(h);center[axes[2]]=v.corner[axes[2]]+h/2;}
+        return center?{center,dims}:null;
       }
-      return center?{center,dims}:null;
+      if(!v.corner)return null;
+      const axes=PLANES[c.plane],other=c.step().key==='opposite'?(current||c.hover||v.opposite):v.opposite;if(!Array.isArray(other))return null;
+      const center=v.corner.map((n,i)=>(n+other[i])/2),dims=v.corner.map((n,i)=>Math.abs(other[i]-n));
+      const h=c.step().key==='height'?(current??c.hover??v.height):v.height;if(h!==null&&h!==undefined){dims[axes[2]]=Math.abs(h);center[axes[2]]=v.corner[axes[2]]+h/2;}
+      return {center,dims};
     }
     text(value,font,height,frame){const size=UXAnnotationMath.dimensions(value,font,height),metric=size.metric,canvas=document.createElement('canvas'),limit=this.scene.renderer.capabilities.maxTextureSize,ratio=Math.min(1,limit/metric.canvasWidth,limit/metric.canvasHeight);canvas.width=Math.max(1,Math.ceil(metric.canvasWidth*ratio));canvas.height=Math.max(1,Math.ceil(metric.canvasHeight*ratio));
       const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);ctx.font=metric.cssFont;ctx.fillStyle='hsl('+getComputedStyle(document.documentElement).getPropertyValue('--edit-preview').trim()+')';ctx.fillText(value,metric.padding+metric.left,metric.padding+metric.ascent);
       const texture=new THREE.CanvasTexture(canvas),mesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:texture,transparent:true,alphaTest:.01,side:THREE.DoubleSide,depthTest:false}));
       mesh.matrixAutoUpdate=false;mesh.matrix.copy(frame).multiply(UXCoordinates.basis()).multiply(new THREE.Matrix4().makeScale(metric.canvasWidth*size.factor,metric.canvasHeight*size.factor,1));this.preview.add(mesh);}
     show(c){this.clear();const current=c.current(),v=c.values;
-      if(c.id.startsWith('box-')){const b=this.box(c);if(b)this.wire(new THREE.BoxGeometry(...b.dims.map(n=>Math.max(.00001,n))),new THREE.Matrix4().makeTranslation(...b.center));}
+      if(c.id==='box'){const b=this.box(c);if(b)this.wire(new THREE.BoxGeometry(...b.dims.map(n=>Math.max(.00001,n))),new THREE.Matrix4().makeTranslation(...b.center));}
       else if(c.id==='sphere'){
         const center=c.step().key==='center'?(current||c.hover||v.center):v.center;if(Array.isArray(center)){const r=c.step().key==='radius'?(current??c.hover??v.radius):v.radius;if(r>0)this.wire(new THREE.SphereGeometry(r,24,16),new THREE.Matrix4().makeTranslation(...center));}
       }else if(c.id==='text-free'){

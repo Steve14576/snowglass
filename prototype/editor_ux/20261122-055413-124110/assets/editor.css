@@ -23,8 +23,7 @@
 .edit-cli:focus-visible{outline:none;box-shadow:none}
 #text-edit-content{width:100%;background:hsl(var(--surface));color:hsl(var(--ink));border:1px solid hsl(var(--border));border-radius:3px;padding:6px;font:inherit}
 #text-edit-error{color:hsl(var(--danger))}
-.edit-cli-title{font:inherit;font-weight:600;flex:none;color:hsl(var(--ink))}
-.edit-cli-prompt,.edit-cli-options,.edit-cli-fields{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;flex:none}
+.edit-cli-prompt,.edit-cli-options{display:inline-flex;align-items:center;gap:2px;white-space:nowrap;flex:none}
 .edit-cli-prompt{margin:0;font:inherit}
 .edit-cli .edit-cli-link{appearance:none;display:inline;padding:0 2px;border:0;border-radius:0;background:none;box-shadow:none;font:inherit;color:hsl(var(--info));line-height:1.5;text-decoration:underline;text-underline-offset:3px}
 .edit-cli .edit-cli-link:hover,.edit-cli .edit-cli-link:focus-visible{background:none;color:hsl(var(--ink));outline:none;box-shadow:none}
@@ -32,7 +31,6 @@
 .edit-cli .edit-cli-input{flex:1 0 140px;min-width:140px;max-width:280px;border:0;border-radius:0;background:transparent;color:hsl(var(--ink));padding:0 3px;font:inherit;box-shadow:none;outline:none}
 .edit-cli .edit-cli-param{width:6ch;min-width:4ch;max-width:150px;border:0;border-radius:0;background:transparent;color:hsl(var(--ink));padding:0;font:inherit;box-shadow:none}
 .edit-cli .edit-cli-param[type='text']{width:18ch}
-.edit-cli-fields label{display:inline-flex;align-items:center;gap:2px;font:inherit}
 .edit-cli-error{color:hsl(var(--danger));white-space:nowrap;flex:none}
 .edit-cli-readout{color:hsl(var(--muted));white-space:nowrap;flex:none;font:inherit}
 #view[data-edit-command] canvas{cursor:crosshair}
