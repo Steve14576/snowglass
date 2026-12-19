@@ -186,7 +186,7 @@ tray-1.l1.bin    cells × 1 字节（灰度量化到 0–255，行优先，格�
 
 **占用存储**：每 cell 为 ijk bit，独立按 `ceil(ijk/8)` 字节打包，字节内高位在前、末尾补零。bit 对应局部 xyz 字典序，z 最快，索引 $(u j+v)k+w$；径向 fill order 只决定这些位置中哪些为1，不改变存储格序。默认4×4×4为8字节/cell，全模型约50 MB仍是历史体量估算。一级统计文件不变。2026-12-02 重写拍板：二级只有唯一格式 `snowglass.slice2.v3`，产物只存在 `blocks/l2/<内容源代理编号>/<占用签名>/` 下，头文件 `result.l2.json` 与占用 bin 配对，`blocks/l2/index.json` 只指向已发布版本。工程根下的旧 `blocks/<block>.l2.json`（v1）与旧 v2 版本缓存一律不参与匹配，打开旧工程后全量重切。
 
-**空间描述与可调几何**：头文件记录 `ijk`、`bit_order`、采样配方、每分区的 `grid/region` 和源统计身份，以及 `geometry_at_slice`（三边 `size_abc_mm`、朝向四元数、中心排布矩阵和坐标约定）。该几何是切片时快照；`geometry_binding: current-project-node` 表示 cell 的当前尺寸与位置来自工程节点及其继承参数，不把快照中的旧尺寸当成之后编辑的当前尺寸。因此只改 a/b/c 时，保存更新的是工程几何参数，已有占用位无需重切。i/j/k 合法范围全链统一为 1–64（`slice2.IJK_LIMIT` 单一常量）。
+**空间描述与可调几何**：头文件记录 `ijk`、`bit_order`、采样配方、每分区的 `grid/region` 和源统计身份，以及 `geometry_at_slice`（三边 `size_abc_mm`、朝向四元数、中心排布矩阵和坐标约定）。当前 `size_basis: cell-object-xyz-z-up` 表示 A/B/C依次沿对象操作帧X/Y/Z，默认即世界X/Y/Z；`localGeometryBasis` 仍描述统计网格，不与cell尺寸轴混用。该几何是切片时快照；`geometry_binding: current-project-node` 表示 cell 的当前尺寸与位置来自工程节点及其继承参数，不把快照中的旧尺寸当成之后编辑的当前尺寸。因此只改 a/b/c 时，保存更新的是工程几何参数，已有占用位无需重切。i/j/k 合法范围全链统一为 1–64（`slice2.IJK_LIMIT` 单一常量）。
 
 二级接口当前仍沿用输出灰度的 uint8 输入量化（0–255）和 `round-half-to-even` 占用计数；不是把原始权重或一级统计改成uint8。$ijk+1$ 是网格容量，输入量化会限制实际可出现的档位，不能据此宣称厂家能够分辨同样多的灰阶。
 
@@ -200,7 +200,7 @@ D25 已把二级编码分叉落地为三种全局互斥方案：径向与二进�
 
 **二进制位语义**：$n=i\times j\times k$，每 cell 的 $n$ 个位置对应 $n$ 个 bit，高位在既有 xyz 字典序最前；量化值为 $\operatorname{round}(g(2^n-1))$，大整数结果钳回 $2^n-1$。bit 仍按字节高位在前、末尾低位补零；它与径向共享占用中心迭代器和 PLY/OBJ/STL/STEP 出口。点数不随视觉灰度单调变化，不能把 manifest 的点数当成亮度。
 
-**实心尺寸语义**：只收权重 cell；每格一个字节，值为 $\operatorname{round}(g\times255)$。0 不生成实体，其余值除以255得到 $s$，以该 cell 中心和当前局部朝向生成三边 $a s,b s,c s$ 的闭合长方体。实心签名含一级灰度内容、网格、区域与拓扑，不含 i/j/k、a/b/c 或位姿；因此改数量不会制造假实心版本，改三边只改预览与导出几何。导出清单的 `geometry_policy` 为 `scaled-cell-solids`，`size_encoding` 为 `uint8-scale-0-255`，随包保存尺寸字节和 SHA256。纯点 PLY 会丢掉尺寸，实心模式下拒绝；默认 OBJ，STL/STEP 可作几何对照。形状字段 `solidShape=box|ellipsoid` 与椭球细分 `solidSegments` 属于当前几何和命名方案，不进入尺寸签名；后端闭合 UV 椭球与前端 SphereGeometry 使用相同分段。清单记录形状、细分和每实体三角面数。该语义未经代理／厂家实机验收。
+**实心尺寸语义**：接收权重 cell 与文字采样 cell，框和壳仍排除；每格一个字节，值为 $\operatorname{round}(g\times255)$。0 不生成实体，其余值除以255得到 $s$，以该 cell 中心和当前局部朝向生成三边 $a s,b s,c s$ 的闭合长方体或椭球。文字复用轮廓与挤出厚度采样，洞保留，字内格以 `labelGray` 作为 $g$，不输出另一套完整字形网格。权重实心签名含一级灰度内容、网格、区域与拓扑；文字签名含形状、轮廓、灰度与拓扑。二者都不含 i/j/k、a/b/c 或位姿，因此改三边只改预览与导出几何，已有权重尺寸缓存不因加入文字而失效。导出清单的 `geometry_policy` 为 `scaled-cell-solids`，`size_encoding` 为 `uint8-scale-0-255`，随包保存尺寸字节、分区布局和 SHA256。纯点 PLY 会丢掉尺寸，实心模式下拒绝；默认 OBJ，STL/STEP 可作几何对照。形状字段 `solidShape=box|ellipsoid` 与椭球细分 `solidSegments` 属于当前几何和命名方案，不进入尺寸签名；后端闭合 UV 椭球与前端 SphereGeometry 使用相同分段。清单记录形状、细分和每实体三角面数。该语义未经代理／厂家实机验收。
 
 ---
 

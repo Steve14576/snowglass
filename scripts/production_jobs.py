@@ -253,7 +253,7 @@ class ProductionJobs:
                             member=f'scales/{len(spans):06d}.bin';packed_files.append((b,member))
                             detail={'encoding':'solid','solid_signature':geom.content_identity(s),'scales':member,'bin_sha256':h['bin_sha256'],
                                     'size_encoding':h['size_encoding'],'size_rule':h['size_rule'],'solid_shape':s.get('solid_shape','box'),'solid_segments':s.get('solid_segments',16),
-                                    'piece_layout':[{**p,'region':s['parts'][i]['region']} for i,p in enumerate(h['pieces'])]}
+                                    'piece_layout':[{**p,'region':s['parts'][i]['region']} for i,p in enumerate(h['pieces'])] if s['kind']=='weight' else h['pieces']}
                         else:
                             h,b=cache.resolve(project,s);items=geom.occupied_meshes(s,h,b,tick)
                             member=f'occupancy/{len(spans):06d}.bin';packed_files.append((b,member))

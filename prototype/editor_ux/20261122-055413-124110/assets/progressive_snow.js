@@ -11,7 +11,7 @@
       this.loading=false;this.frame=null;this.allocated=0;this.points=0;this.waiters=[];this.motion=new Set();this.endTimer=null;this.budget=false;
       this.overview=new THREE.Group();scene.snow.add(this.overview);
       this.limitDialog=false;this.approvedLimit=0;
-      const saved=Number(localStorage.getItem('snowglass.primary.detailLimit'));if(Number.isSafeInteger(saved)&&saved>0)LIMITS.detailCells=saved;
+      try{const saved=Number(localStorage.getItem('snowglass.primary.detailLimit'));if(Number.isSafeInteger(saved)&&saved>0)LIMITS.detailCells=saved;}catch{}
       scene.orbit.addEventListener('start',()=>this.motionStart('orbit'));
       scene.orbit.addEventListener('end',()=>this.motionEnd('orbit'));
       scene.gumball.addEventListener('mouseDown',()=>{this.motion.delete('orbit');this.motionStart('gumball');});
@@ -27,7 +27,7 @@
         settled:!this.loading&&(this.paused||this.mode==='overview'||this.budget||ready===records.length),limits:LIMITS};
     }
     notify(){this.changed(this.status());}
-    setDetailLimit(value){const n=Number(value);if(!Number.isSafeInteger(n)||n<1)throw Error('一级细节上限须为正整数');LIMITS.detailCells=n;localStorage.setItem('snowglass.primary.detailLimit',String(n));this.approvedLimit=0;this.budget=false;this.schedule();this.scene.render();this.notify();return n;}
+    setDetailLimit(value){const n=Number(value);if(!Number.isSafeInteger(n)||n<1)throw Error('一级细节上限须为正整数');LIMITS.detailCells=n;try{localStorage.setItem('snowglass.primary.detailLimit',String(n));}catch{}this.approvedLimit=0;this.budget=false;this.schedule();this.scene.render();this.notify();return n;}
     async askLimit(){if(this.limitDialog)return;this.limitDialog=true;this.notify();let approved=false;try{approved=await this.onLimit({...this.status()});}finally{this.limitDialog=false;}
       if(approved&&this.enabled){this.approvedLimit=LIMITS.detailCells;this.budget=false;this.schedule();}this.scene.render();this.notify();}
     wake(){const list=this.waiters.splice(0);list.forEach(resolve=>resolve());}

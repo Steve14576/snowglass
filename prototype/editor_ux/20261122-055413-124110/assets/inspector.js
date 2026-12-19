@@ -202,7 +202,7 @@
       const encoding=this.section('encoding','二级编码 · 全局唯一');encoding.previousElementSibling.textContent='二级编码 · 全局唯一（不属于对象继承）';
       const mode=M.resolve('global','secondaryEncoding').value;
       this.field(encoding,'secondaryEncoding','二级编码',[['radial','径向 subcell · 点数表达灰度'],['binary','二进制 subcell · 一位一灰度 bit'],['solid','实心 cell 大小 · 实体表达数值']]);
-      this.note(encoding,mode==='solid'?'每个非零权重 cell 生成一个闭合长方体，三边为 a/b/c × round(g×255)/255；零灰度不生成。框、壳、文字明确排除，需要完整结构请另存径向或二进制方案。':mode==='binary'?'每个 cell 的 i×j×k 个位置作为 n 个 bit，高位在前，表达 2^n 个灰度档位。它是数据编码，点数不代表视觉明暗。':'径向从 cell 中心向外填 round(g×i×j×k) 个位置；点数随灰度单调增加。三种编码各自进入命名备选，不混缓存。',mode!=='radial');
+      this.note(encoding,mode==='solid'?'每个非零权重或文字采样 cell 生成一个闭合实体，三边为 a/b/c × round(g×255)/255；零灰度不生成。文字复用轮廓采样并保留洞，框和壳明确排除，需要这些结构请另存径向或二进制方案。':mode==='binary'?'每个 cell 的 i×j×k 个位置作为 n 个 bit，高位在前，表达 2^n 个灰度档位。它是数据编码，点数不代表视觉明暗。':'径向从 cell 中心向外填 round(g×i×j×k) 个位置；点数随灰度单调增加。三种编码各自进入命名备选，不混缓存。',mode!=='radial');
       const envelopes=ids.map(id=>M.cellSize(id)),same=envelopes.every(v=>JSON.stringify(v)===JSON.stringify(envelopes[0]));
       this.note(encoding,'当前 cell 包络（只读）：'+(same?envelopes[0].map(v=>Number(v.toPrecision(6))).join(' × ')+' mm':'所选对象的 ABC 不同')+'；ABC 在通用面板修改，不属于二级加工参数。');
       const gray=this.section('gray','数据到灰度 · 即时缓存映射');
@@ -213,9 +213,9 @@
       else this.note(gray,'多选先查看共同参数；要统一编辑曲线可打组，避免把临时选区当持久组。');
       const support=this.section('filter','独立位置筛选');this.field(support,'filter','启用筛选');this.field(support,'cutoff','曲线前输入门槛');this.note(support,'默认关闭；比较窗口后的输入，不受曲线反转影响，不是无用权重判断。');
       const cell=this.section('cell','cell 三边尺寸 · a/b/c（mm）');
-      for(const [key,label] of [['cellA','a · cell 局部 X 边长 mm'],['cellB','b · cell 局部 Y 边长 mm'],['cellC','c · cell 局部 Z 边长 mm']])this.field(cell,key,label);
+      for(const [key,label] of [['cellA','a · 对象 X 边长 mm'],['cellB','b · 对象 Y 边长 mm'],['cellC','c · 对象 Z 边长 mm']])this.field(cell,key,label);
       this.note(cell,'每个一级灰度 cell 自身的长方体尺寸，不是统计格数或中心间距；三边独立继承。改尺寸即时更新几何，不改池化、灰度或二级占用位，不触发重新切片。');
-      this.note(cell,'三边沿 cell 自身局部轴；随块朝向旋转，但不随包络缩放。默认三边各0.012 mm沿用原显示尺寸，不是加工推荐；轻量概览只标中心，不表达长方体外形。',true);
+      this.note(cell,'A/B/C依次对应对象的X/Y/Z；对象未旋转时就是世界X/Y/Z，旋转后随对象一起转。三边不随包络缩放。默认各0.012 mm沿用原显示尺寸，不是加工推荐；轻量概览只标中心，不表达长方体外形。',true);
       const sub=this.section('subcell','二级离散化 · subcell 数量 i/j/k');
       if(mode==='solid')this.note(sub,'实心模式不创建 subcell；这里没有 i/j/k 输入，尺寸只读取当前 cell 包络。');
       else{
@@ -241,15 +241,12 @@
       if(global){this.field(layout,'squash','纵向压缩配方');this.field(layout,'depth','基础配方深度 mm');}this.note(layout,'配方不是空间变换；块宽以原层槽位组为单位，不在任意打组中重分参数量。');
       const compose=this.section('compose','显示与作品组成');this.activeField(compose);this.note(compose,'父组隐藏会停用整组；重新显示父组不会清除成员自己的隐藏状态。独立标签由标签对象自己控制。');
       const label=this.section('labels','文字与输出');
-      if(mode==='solid')this.note(label,'当前实心方案不包含文字；需要完整文字结构时请另存径向或二进制方案。现有文字对象不会删除。',true);
-      else{
-        if(ids.length===1&&first.type==='block')UXAnnotationUI.controls(this,label,first.id);
-        this.textField(label,'labelFont','新标签默认字体','如 Microsoft YaHei');
-        this.field(label,'labelSize','新标签默认字号标尺 mm');
-        this.field(label,'labelDepth','新标签默认厚度 mm');this.field(label,'labelGray','新标签默认灰度');
-        this.note(label,'这里只设新建标签的默认样式，不自动贴名字。文字、启用状态与位置在生成后的标注对象上编辑；临时查身份用鼠标悬停。厚度与灰度可全局、组、单标签逐级覆盖。');
-        this.note(label,'厚度与灰度可逐级继承。细化时显示带灰度的字形挤出实体，轻化时仍是贴图；二级切片按当时文字几何和灰度生成占用。',true);
-      }
+      if(ids.length===1&&first.type==='block')UXAnnotationUI.controls(this,label,first.id);
+      this.textField(label,'labelFont','新标签默认字体','如 Microsoft YaHei');
+      this.field(label,'labelSize','新标签默认字号标尺 mm');
+      this.field(label,'labelDepth','新标签默认厚度 mm');this.field(label,'labelGray','新标签默认灰度');
+      this.note(label,'这里只设新建标签的默认样式，不自动贴名字。文字、启用状态与位置在生成后的标注对象上编辑；临时查身份用鼠标悬停。厚度与灰度可全局、组、单标签逐级覆盖。');
+      this.note(label,mode==='solid'?'实心二级按当时文字轮廓、厚度与灰度生成尺寸采样格；字形洞保留，文字实体按 labelGray 缩放，不生成完整字形网格。':'厚度与灰度可逐级继承。细化时显示带灰度的字形挤出实体，轻化时仍是贴图；二级切片按当时文字几何和灰度生成占用。',true);
       if(global){const machine=this.section('machine','全局机台与后验参照');for(const [key,text] of [['pitch','机台点距 mm'],['dotUm','爆点点径 μm'],['speed','打点速度 / 秒']])this.field(machine,key,text);this.note(machine,'仅作未核实的工艺参照，不能推断可辨灰阶或安全。',true);}
       const calculation=this.section('calculation','后续计算边界');this.note(calculation,'一级切片按所选来源与网格显式执行；一级结果直接服务于灰度映射与二级离散化。缺匹配统计时需重切一级，不拿其他来源冒充。每格合并量n以实际 counts 为准，不是另行拍板的固定值。',true);
       this.resultsBody=this.section('results','所选真实统计与来源');this.note(this.resultsBody,'正在载入所选对象的已有统计……');this.syncPresentation();

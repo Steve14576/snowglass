@@ -129,8 +129,8 @@ def validate_source(source, *, require_gray=True):
     if not isinstance(source,dict) or source.get('kind') not in ('weight','box','glyph') or not isinstance(source.get('id'),str) or not 1<=len(source['id'])<=200 or any(ord(c)<32 or c in '/\\' for c in source['id']):
         raise ValueError('生产内容身份无效')
     mode = encoding(source)
-    if mode == 'solid' and source.get('kind') != 'weight':
-        raise ValueError('实心 cell 模式只包含权重 cell；框、壳和文字请使用径向或二进制模式')
+    if mode == 'solid' and source.get('kind') == 'box':
+        raise ValueError('实心 cell 模式不包含框和包络壳；需要这些结构时请使用径向或二进制模式')
     if mode == 'solid':
         if source.get('solid_shape','box') not in ('box','ellipsoid'):
             raise ValueError('实心实体形状无效')
@@ -306,7 +306,7 @@ def solid_meshes(source, header, path, tick=lambda *a:None):
     centers,orient,size=current_geometry(source)
     with Path(path).open('rb') as stream:
         for part_index,p in enumerate(header['pieces']):
-            current=source['parts'][part_index]
+            current=source['parts'][part_index] if source['kind']=='weight' else p
             stream.seek(p['offset']);cells=math.prod(p['grid'])
             for first in range(0,cells,4096):
                 count=min(4096,cells-first);raw=stream.read(count)

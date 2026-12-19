@@ -18,12 +18,12 @@
     return [x,y,z].map((v,a)=>r.min[a]+(v+.5)*r.size[a]/d[a]);}
   // cell 实体尺寸和中心排布是两件事；统计网格不参与尺寸设置。
   function cellGeometry(id,model){
-    const T=THREE,world=model.world(id),rotation=new T.Quaternion();world.decompose(new T.Vector3(),rotation,new T.Vector3());rotation.normalize();
+    const T=THREE,world=model.world(id),frame=model.objectFrame(id),rotation=new T.Quaternion();frame.decompose(new T.Vector3(),rotation,new T.Vector3());rotation.normalize();
     const scale=['snowScaleX','snowScaleY','snowScaleZ'].map(key=>model.resolve(id,key).value),angles=['snowRotX','snowRotY','snowRotZ'].map(key=>model.resolve(id,key).value);
     const pose=new T.Matrix4().makeRotationFromEuler(new T.Euler(...angles,'XYZ')).multiply(new T.Matrix4().makeScale(...scale));
     const centers=world.clone().multiply(pose),size=model.cellSize(id);
     return {centers,rotation,size,description:{size_abc_mm:size.slice(),orientation_xyzw:rotation.toArray(),centers_matrix_mm:centers.toArray(),
-      coordinateSystem:UXCoordinates.SYSTEM,localGeometryBasis:UXCoordinates.GEOMETRY,center_order:'x-major-y-middle-z-fast',size_basis:'cell-local-xyz'}};
+      coordinateSystem:UXCoordinates.SYSTEM,localGeometryBasis:UXCoordinates.GEOMETRY,center_order:'x-major-y-middle-z-fast',size_basis:'cell-object-xyz-z-up'}};
   }
   // 框壳的毫米实体与灰度：场景与生产快照共用同一套几何，不依赖当前视图。
   function structures(M,id){

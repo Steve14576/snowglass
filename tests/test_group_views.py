@@ -360,6 +360,18 @@ class FrontendTests(unittest.TestCase):
           progressive.clear();s.unit.dispose();
         }""")
 
+    def test_cell_abc_match_object_xyz_after_z_up(self):
+        self.js("""async () => {
+          const H=testHelpers,m=H.fresh(),d=H.syntheticData();for(const [key,v] of [['cellA',.02],['cellB',.04],['cellC',.08]])m.set('embed',key,v);
+          const shape=UXData.cellGeometry('embed',m);H.close(shape.rotation.toArray(),[0,0,0,1],'默认cell的ABC仍未依次对应世界XYZ');
+          H.assert(shape.description.size_basis==='cell-object-xyz-z-up','cell尺寸基没有显式升级');
+          const result=await d.evaluate('embed',m),s=H.bareScene(m);s.drawSnow([result]);const matrix=new THREE.Matrix4();[...s.snowMeshes.values()][0].getMatrixAt(0,matrix);
+          const axes=[0,1,2].map(i=>new THREE.Vector3().setFromMatrixColumn(matrix,i).normalize().toArray());
+          H.close(axes[0],[1,0,0],'a没有落在世界X');H.close(axes[1],[0,1,0],'b没有落在世界Y');H.close(axes[2],[0,0,1],'c没有落在世界Z');
+          m.setLocalTRS('embed',{t:[0,0,0],r:[.2,-.3,.4],s:[1,1,1]});const rotated=UXData.cellGeometry('embed',m),expected=new THREE.Quaternion();m.objectFrame('embed').decompose(new THREE.Vector3(),expected,new THREE.Vector3());
+          H.close(rotated.rotation.toArray(),expected.toArray(),'对象旋转后ABC没有跟随对象XYZ');
+        }""")
+
     def test_cell_subcell_position_geometry_is_independent_of_density(self):
         self.js("""() => {
           const H=testHelpers,m=H.fresh();for(const [key,v] of [['cellA',.02],['cellB',.04],['cellC',.08]])m.set('embed',key,v);
@@ -416,6 +428,9 @@ class FrontendTests(unittest.TestCase):
           labels.setHidden([children[0]],true);labels.setHidden([labelGroup],true);H.assert(children.every(id=>!labels.active(id)),'标签组隐藏未停用成员');
           labels.setHidden([labelGroup],false);H.assert(!labels.active(children[0])&&children.slice(1).every(id=>labels.active(id)),'标签组恢复覆盖子标签隐藏');
           H.assert(!UXProduction.catalog(labels,['work']).some(s=>s.id===children[0]),'隐藏标签仍进入生产目录');
+          const solidItems=UXProduction.catalog(labels,['work'],2,'solid');
+          H.assert(solidItems.some(s=>s.kind==='glyph'&&s.id===children[1]),'启用文字没有进入实心生产目录');
+          H.assert(!solidItems.some(s=>s.id===children[0]||s.kind==='box'),'实心目录混入隐藏文字或框壳');
         }""")
 
     def test_cell_property_labels_and_density_capacity(self):

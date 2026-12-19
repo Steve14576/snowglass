@@ -130,6 +130,26 @@ class ProductionTests(unittest.TestCase):
         np.testing.assert_allclose(list(g.solid_meshes(changed,header,path))[-1][1].max(axis=0)-list(g.solid_meshes(changed,header,path))[-1][1].min(axis=0),[.03,.05,.08])
         with self.assertRaises(ValueError):cache.write_source(self.root,{**fixture_box(self.sha),'encoding':'solid'})
 
+    def test_solid_glyph_size_cells_and_obj_layout(self):
+        source=fixture_box(self.sha);source.update({'id':'label-1','kind':'glyph','encoding':'solid','gray':.5,'shape_key':'O',
+          'vertices':g.CORNERS.tolist(),'faces':[list(f) for f in g.TRIANGLES],
+          'contours':[[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]],[[-.2,-.2],[.2,-.2],[.2,.2],[-.2,.2]]],
+          'matrix':np.diag([.08,.08,.02,1]).flatten(order='F').tolist()})
+        cache.write_source(self.root,source);header,path=cache.resolve(self.root,source)
+        self.assertEqual(header['schema'],'snowglass.slice2-solid.v1')
+        self.assertEqual(header['pieces'][0]['grid'],[4,4,1])
+        self.assertEqual(header['cells'],16);self.assertEqual(header['solids_on'],12)
+        meshes=list(g.solid_meshes(source,header,path));self.assertEqual(len(meshes),12)
+        self.assertTrue(all(scale==128/255 for *_,scale in meshes))
+        for _,vertices,_,_ in meshes:
+            np.testing.assert_allclose(vertices.max(axis=0)-vertices.min(axis=0),np.array([.02,.02,.02])*128/255)
+        jobs=ProductionJobs(export_root=self.root/'exports')
+        ident=jobs.prepare(self.project,{'action':'export','format':'obj','topology_sha256':self.sha,'source_ids':['label-1'],'document':{},'sources':[source]})['id']
+        self.assertEqual(jobs.plan(ident)['solids'],12);jobs.run(jobs.jobs[ident]);status=jobs.status(ident);self.assertEqual(status['state'],'complete',status)
+        target=Path(status['result']['directory']);manifest=json.loads((target/'manifest.json').read_text(encoding='utf-8'))
+        span=manifest['source_spans'][0];self.assertEqual(span['kind'],'glyph');self.assertEqual(span['piece_layout'],header['pieces'])
+        with zipfile.ZipFile(target/'delivery.zip') as package:self.assertIn(span['scales'],package.namelist())
+
     def test_solid_obj_export_and_ply_rejection(self):
         source=copy.deepcopy(self.source);source['encoding']='solid'
         jobs=ProductionJobs(export_root=self.root/'exports')

@@ -10,7 +10,7 @@
       if(n.id!=='mtp')out.push({id:n.id,owner:n.id,kind:'weight'});
       if(level===1||mode!=='solid')out.push(...UXData.structures(M,n.id).filter(s=>level===1||s.gray>0));
     }
-    if(level===1||mode!=='solid')for(const n of M.nodes.values())if(n.type==='label'&&M.active(n.id)&&M.resolve(n.id,'labelDepth').value>0&&(level===1||M.resolve(n.id,'labelGray').value>0)&&(all||scope.has(n.id)||n.data.members.some(id=>scope.has(id))))out.push({id:n.id,owner:n.id,kind:'glyph'});
+    for(const n of M.nodes.values())if(n.type==='label'&&M.active(n.id)&&M.resolve(n.id,'labelDepth').value>0&&(level===1||M.resolve(n.id,'labelGray').value>0)&&(all||scope.has(n.id)||n.data.members.some(id=>scope.has(id))))out.push({id:n.id,owner:n.id,kind:'glyph'});
     return out;
   }
   // 权重源只提交配方（统计文件＋通道＋灰度映射参数），灰度由服务端 gray_eval 计算；页面不上传灰度。
@@ -44,7 +44,7 @@
     showDownload(result){const a=document.getElementById('production-download');a.href=result.download_url;a.hidden=false;a.textContent='下载最近导出与清单';}
     openExport(){if(this.busy)return;const mode=this.model.resolve('global','secondaryEncoding').value,select=document.getElementById('export-format');
       const ply=select.querySelector('[value="ply"]');ply.disabled=mode==='solid';if(mode==='solid'&&!['obj','stl','step'].includes(select.value))select.value='obj';
-      document.getElementById('export-note').textContent=mode==='solid'?'当前为实心 cell：OBJ/STL/STEP按灰度缩放每个权重实体；纯点PLY会丢尺寸，已禁用。框、壳、文字不进入此模式。':'PLY只写二级占用中心，无面、无实体；3MF保留一级体积灰度；OBJ/STL/STEP保留独立实体作检查。下游兼容均需验证。';document.getElementById('export-dialog').showModal();}
+      document.getElementById('export-note').textContent=mode==='solid'?'当前为实心 cell：OBJ/STL/STEP按灰度缩放权重与文字采样实体；纯点PLY会丢尺寸，已禁用。文字复用轮廓采样并保留洞，框和壳不进入此模式。':'PLY只写二级占用中心，无面、无实体；3MF保留一级体积灰度；OBJ/STL/STEP保留独立实体作检查。下游兼容均需验证。';document.getElementById('export-dialog').showModal();}
     async prepare(action,format){
       if(this.busy||this.slicing.active||this.slicing.starting){this.callbacks.message('已有切片／生产任务进行中；等它结束或先取消，再发起新任务。');return;}
       let job=null;this.job=null;this.cancelRequested=false;this.busy=true;this.lastOwners=null;this.rejectedIds=null;
@@ -67,10 +67,10 @@
         const l2=action==='slice2'?this.slicing.l2State(owners):null;
         const firstText=action==='slice2'
           ?(target?(target.mode==='new'?`另切片为「${target.name}」；当前工作稿保留。\n`:'覆盖当前工作稿的二级结果指向；旧缓存和备选保留。\n'):'')+(l2.recorded===0?'二级未切片：将首次展开写入工程。\n':l2.stale?`参数已变化：${l2.stale}/${l2.recorded} 个源与上次二级签名不一致，将重新计算。\n`:'二级参数未变：内容相同的缓存自动复用。\n')+
-            `${items.length} 个内容源（${mode==='solid'?'仅权重 cell':'权重cell、启用框壳和文字'}）；范围：${scope==='selected'?'所选对象':'作品范围'}。\n`+
+            `${items.length} 个内容源（${mode==='solid'?'权重 cell 和启用文字':'权重cell、启用框壳和文字'}）；范围：${scope==='selected'?'所选对象':'作品范围'}。\n`+
             '灰度由本机 Python 服务按一级统计计算，与缓存一致的源直接复用；后台逐源落盘，关掉页面也不中断。\n'+
             '结果另存工程目录，旧完成版本不覆盖；可取消，已完成源保留。\n'+
-            `二级编码：${ENCODING_NAMES[mode]}。`+(mode==='solid'?`每个非零权重 cell 只生成一个同比缩放实体；明确排除 ${excluded} 个框壳/文字源，不生成 subcell。尺寸映射不是标准CAM灰度字段。`:mode==='binary'?'每个 subcell 一 bit，按高位在前编码灰度；点数不代表视觉明暗。框壳文字仍按格中心判内。':'只将已有灰度离散为0/1；框壳文字使用格中心判内的体素化近似，边界不能当作厂家加工仿真。')
+            `二级编码：${ENCODING_NAMES[mode]}。`+(mode==='solid'?`权重与文字采样格按灰度生成同比缩放实体；文字保留轮廓和洞，明确排除 ${excluded} 个框/壳源，不生成 subcell。尺寸映射不是标准CAM灰度字段。`:mode==='binary'?'每个 subcell 一 bit，按高位在前编码灰度；点数不代表视觉明暗。框壳文字仍按格中心判内。':'只将已有灰度离散为0/1；框壳文字使用格中心判内的体素化近似，边界不能当作厂家加工仿真。')
           :`${items.length} 个内容源；先核验输入并预估${format==='ply'?'点数':'实体数'}与体量，预估后弹最终确认。\n`+
             (format==='ply'?'只读二级占用中心写纯点 PLY，不重切、不实体化、不融合；完整作品也流式写出，下游尚未验收。':mode==='solid'?'只读实心尺寸缓存，按当前a/b/c写出独立闭合实体；不重切，不把尺寸当成标准CAM灰度。':'只读相应层结果，不重切；不融合subcell。');
         if(!await this.callbacks.confirm(action==='slice2'?'执行完整作品二级切片':'执行 '+format.toUpperCase()+' 导出',firstText)){

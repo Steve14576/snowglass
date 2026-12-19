@@ -2,7 +2,7 @@
  "kind": "snowglass.project.v1",
  "name": "rwkv7-0.1B-g1-iq3-no1",
  "created_at": "2026-12-06T17:29:53",
- "modified_at": "2026-12-12T00:25:50",
+ "modified_at": "2026-12-12T02:51:13",
  "models": [
   {
    "id": "m1",
@@ -115,9 +115,9 @@
      "gridX": 8,
      "gridY": 8,
      "gridZ": 10,
-     "cellA": 0.038,
-     "cellB": 0.016,
-     "cellC": 0.04,
+     "cellA": 0.048,
+     "cellB": 0.046,
+     "cellC": 0.044,
      "subI": 4,
      "subJ": 4,
      "subK": 4,
@@ -164,7 +164,10 @@
      "depth": 6.2,
      "pitch": 0.08,
      "dotUm": 60,
-     "speed": 4500
+     "speed": 4500,
+     "secondaryEncoding": "solid",
+     "solidShape": "box",
+     "solidSegments": 16
     }
    },
    {
@@ -623,7 +626,52 @@
      -0.40294096202352697,
      1
     ],
-    "overrides": {},
+    "overrides": {
+     "curve": {
+      "nodes": [
+       {
+        "x": 0,
+        "y": 0,
+        "out": [
+         0.1666666567325592,
+         0.1666666567325592
+        ]
+       },
+       {
+        "x": 0.24682492581602375,
+        "y": 0.5060267857142857,
+        "in": [
+         0.08015826908346371,
+         0.3393601289817264
+        ],
+        "out": [
+         0.3301582690834646,
+         0.5893601289817268
+        ]
+       },
+       {
+        "x": 0.5640949554896143,
+        "y": 0.8628125,
+        "in": [
+         0.5015924814484937,
+         0.8211644345249179
+        ],
+        "out": [
+         0.6265974220798577,
+         0.9044605605102457
+        ]
+       },
+       {
+        "x": 1,
+        "y": 1,
+        "in": [
+         0.916666666666667,
+         0.916666666666667
+        ]
+       }
+      ]
+     }
+    },
     "hidden": false
    },
    {
@@ -839,7 +887,11 @@
      -0.16732692150525202,
      1
     ],
-    "overrides": {},
+    "overrides": {
+     "cellA": 0.064,
+     "cellB": 0.064,
+     "cellC": 0.064
+    },
     "hidden": false
    },
    {
@@ -1055,7 +1107,11 @@
      -0.16732692150525202,
      1
     ],
-    "overrides": {},
+    "overrides": {
+     "cellA": 0.064,
+     "cellB": 0.064,
+     "cellC": 0.064
+    },
     "hidden": false
    },
    {
@@ -1271,7 +1327,11 @@
      -0.16732692150525202,
      1
     ],
-    "overrides": {},
+    "overrides": {
+     "cellA": 0.064,
+     "cellB": 0.064,
+     "cellC": 0.064
+    },
     "hidden": false
    },
    {
@@ -1487,7 +1547,11 @@
      -0.16732692150525202,
      1
     ],
-    "overrides": {},
+    "overrides": {
+     "cellA": 0.064,
+     "cellB": 0.064,
+     "cellC": 0.064
+    },
     "hidden": false
    },
    {
@@ -1703,7 +1767,11 @@
      -0.16732692150525202,
      1
     ],
-    "overrides": {},
+    "overrides": {
+     "cellA": 0.064,
+     "cellB": 0.064,
+     "cellC": 0.064
+    },
     "hidden": false
    },
    {
@@ -1919,7 +1987,11 @@
      -0.16732692150525202,
      1
     ],
-    "overrides": {},
+    "overrides": {
+     "cellA": 0.064,
+     "cellB": 0.064,
+     "cellC": 0.064
+    },
     "hidden": false
    },
    {
@@ -2135,7 +2207,11 @@
      -0.16732692150525202,
      1
     ],
-    "overrides": {},
+    "overrides": {
+     "cellA": 0.064,
+     "cellB": 0.064,
+     "cellC": 0.064
+    },
     "hidden": false
    },
    {
@@ -2351,7 +2427,11 @@
      -0.16732692150525202,
      1
     ],
-    "overrides": {},
+    "overrides": {
+     "cellA": 0.064,
+     "cellB": 0.064,
+     "cellC": 0.064
+    },
     "hidden": false
    },
    {
@@ -2567,7 +2647,11 @@
      -0.16732692150525202,
      1
     ],
-    "overrides": {},
+    "overrides": {
+     "cellA": 0.064,
+     "cellB": 0.064,
+     "cellC": 0.064
+    },
     "hidden": false
    },
    {
@@ -2783,7 +2867,11 @@
      -0.16732692150525202,
      1
     ],
-    "overrides": {},
+    "overrides": {
+     "cellA": 0.064,
+     "cellB": 0.064,
+     "cellC": 0.064
+    },
     "hidden": false
    },
    {
@@ -2999,7 +3087,11 @@
      -0.16732692150525202,
      1
     ],
-    "overrides": {},
+    "overrides": {
+     "cellA": 0.064,
+     "cellB": 0.064,
+     "cellC": 0.064
+    },
     "hidden": false
    },
    {
@@ -3215,7 +3307,11 @@
      -0.16732692150525202,
      1
     ],
-    "overrides": {},
+    "overrides": {
+     "cellA": 0.064,
+     "cellB": 0.064,
+     "cellC": 0.064
+    },
     "hidden": false
    },
    {
@@ -3269,7 +3365,55 @@
      -0.16732692150525202,
      1
     ],
-    "overrides": {},
+    "overrides": {
+     "curve": {
+      "nodes": [
+       {
+        "x": 0,
+        "y": 0,
+        "out": [
+         0.1666666567325592,
+         0.1666666567325592
+        ]
+       },
+       {
+        "x": 0.35899109792284867,
+        "y": 0.24566964285714288,
+        "in": [
+         0.19232444119028946,
+         0.07900298612458367
+        ],
+        "out": [
+         0.4423244411902896,
+         0.329002986124584
+        ]
+       },
+       {
+        "x": 0.599347181008902,
+        "y": 0.7535267857142858,
+        "in": [
+         0.4807616175715571,
+         0.6066108568218942
+        ],
+        "out": [
+         0.7179327303097457,
+         0.9004426970929353
+        ]
+       },
+       {
+        "x": 1,
+        "y": 1,
+        "in": [
+         0.916666666666667,
+         0.916666666666667
+        ]
+       }
+      ]
+     },
+     "cellA": 0.08,
+     "cellB": 0.08,
+     "cellC": 0.08
+    },
     "hidden": false
    },
    {
@@ -5335,14 +5479,14 @@
    }
   ],
   "project_dir": "E:\\E_Vault\\CC_Formed_Projs2\\snowglass\\projects\\rwkv7-0.1B-g1-iq3-no1.snowglass",
-  "captured_at_ms": 1796553268956,
+  "captured_at_ms": 1797013133558,
   "slice": {
    "tasks": [
     "slice-20261206-173006-195854",
     "slice-20261206-173119-870036"
    ],
    "active": null,
-   "production": "task-20261206-180838-2f9de336",
+   "production": "task-20261212-002549-ac005335",
    "l2Signatures": {
     "L00.norm1": "[\"4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8\",\"L00.norm1\",\"solid\",{\"channel\":\"full\",\"sourceConvention\":\"gguf\",\"extraDiagnostics\":false,\"windowMode\":\"range\",\"black\":0,\"white\":1,\"curve\":{\"nodes\":[{\"x\":0,\"y\":0},{\"x\":1,\"y\":1}]},\"filter\":false,\"cutoff\":0.25},[[\"text\",\"blk.0.attn_norm.weight\",true,\"7cdff38502c5893f53111cf6eec21c362a341a74320e96b2e0720533900c7786\",\"7cdff38502c5893f53111cf6eec21c362a341a74320e96b2e0720533900c7786\",null],[\"text\",\"blk.0.attn_norm.bias\",true,\"07baae5b76c71314ab63168afe4b5b303e1ff7b1a63a09688bac951fd8437aec\",\"07baae5b76c71314ab63168afe4b5b303e1ff7b1a63a09688bac951fd8437aec\",null]]]",
     "L00.mixer.rkv": "[\"4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8\",\"L00.mixer.rkv\",\"solid\",{\"channel\":\"full\",\"sourceConvention\":\"gguf\",\"extraDiagnostics\":false,\"windowMode\":\"range\",\"black\":0,\"white\":1,\"curve\":{\"nodes\":[{\"x\":0,\"y\":0},{\"x\":1,\"y\":1}]},\"filter\":false,\"cutoff\":0.25},[[\"text\",\"blk.0.time_mix_key.weight\",true,\"f41ed000d07bc7dcddf323d5f132090889581dcc997c7e79c37e3df28f341c0f\",\"f41ed000d07bc7dcddf323d5f132090889581dcc997c7e79c37e3df28f341c0f\",null],[\"text\",\"blk.0.time_mix_receptance.weight\",true,\"35cb6f0301ec4b7739e23882fd53ed039477e43a9f4f65f58fca07a53fa58d42\",\"35cb6f0301ec4b7739e23882fd53ed039477e43a9f4f65f58fca07a53fa58d42\",null],[\"text\",\"blk.0.time_mix_value.weight\",true,\"8f2ff7f95141953f9b677efd90ee2c5898a25f8e8a5221f86312165afe1b5220\",\"8f2ff7f95141953f9b677efd90ee2c5898a25f8e8a5221f86312165afe1b5220\",null],[\"text\",\"blk.0.time_mix_k_a.weight\",true,\"8c91d70ca110fb747fd5545d0dd286901380f541cdcac06c0a648b15ef0bda31\",\"8c91d70ca110fb747fd5545d0dd286901380f541cdcac06c0a648b15ef0bda31\",null],[\"text\",\"blk.0.time_mix_k_k.weight\",true,\"3699823e79753e134ed529e33628a0be11ddfd010c1704fd005eb244126a2645\",\"3699823e79753e134ed529e33628a0be11ddfd010c1704fd005eb244126a2645\",null],[\"text\",\"blk.0.time_mix_r_k.weight\",true,\"ebba266d0b2caee1d0c2a0e225ba29d3878490b738f6fd6ed5ebe44efb880e65\",\"ebba266d0b2caee1d0c2a0e225ba29d3878490b738f6fd6ed5ebe44efb880e65\",null],[\"text\",\"blk.0.time_mix_v0.weight\",true,\"bae6af30b80ab3146a382cdcd4d770dc3097a40e53c3da3e1a5fa29a280ad2e9\",\"bae6af30b80ab3146a382cdcd4d770dc3097a40e53c3da3e1a5fa29a280ad2e9\",null],[\"text\",\"blk.0.time_mix_v1.weight\",true,\"54a0fa0911274f83d9f5effdfc191eb81260bb1237392b9f5220b7b2ae296028\",\"54a0fa0911274f83d9f5effdfc191eb81260bb1237392b9f5220b7b2ae296028\",null],[\"text\",\"blk.0.time_mix_v2.weight\",true,\"9627e2ef94bdb501c9b0f3b1164560f9fd20256258c37051b24d1c0d03355c27\",\"9627e2ef94bdb501c9b0f3b1164560f9fd20256258c37051b24d1c0d03355c27\",null]]]",
@@ -56282,7 +56426,7 @@
       "status": "legacy"
      },
      "2": {
-      "id": "scheme-1a15095915db472da550a8f6b29fd45e",
+      "id": "scheme-3781c5e5d54a4bd2b6bef9603e7f0057",
       "level": 2,
       "name": "当前工作稿",
       "scope": "work",
@@ -57242,7 +57386,11 @@
           -0.16732692150525202,
           1
          ],
-         "overrides": {},
+         "overrides": {
+          "cellA": 0.064,
+          "cellB": 0.064,
+          "cellC": 0.064
+         },
          "hidden": false
         },
         {
@@ -57458,7 +57606,11 @@
           -0.16732692150525202,
           1
          ],
-         "overrides": {},
+         "overrides": {
+          "cellA": 0.064,
+          "cellB": 0.064,
+          "cellC": 0.064
+         },
          "hidden": false
         },
         {
@@ -57674,7 +57826,11 @@
           -0.16732692150525202,
           1
          ],
-         "overrides": {},
+         "overrides": {
+          "cellA": 0.064,
+          "cellB": 0.064,
+          "cellC": 0.064
+         },
          "hidden": false
         },
         {
@@ -57890,7 +58046,11 @@
           -0.16732692150525202,
           1
          ],
-         "overrides": {},
+         "overrides": {
+          "cellA": 0.064,
+          "cellB": 0.064,
+          "cellC": 0.064
+         },
          "hidden": false
         },
         {
@@ -58106,7 +58266,11 @@
           -0.16732692150525202,
           1
          ],
-         "overrides": {},
+         "overrides": {
+          "cellA": 0.064,
+          "cellB": 0.064,
+          "cellC": 0.064
+         },
          "hidden": false
         },
         {
@@ -58322,7 +58486,11 @@
           -0.16732692150525202,
           1
          ],
-         "overrides": {},
+         "overrides": {
+          "cellA": 0.064,
+          "cellB": 0.064,
+          "cellC": 0.064
+         },
          "hidden": false
         },
         {
@@ -58538,7 +58706,11 @@
           -0.16732692150525202,
           1
          ],
-         "overrides": {},
+         "overrides": {
+          "cellA": 0.064,
+          "cellB": 0.064,
+          "cellC": 0.064
+         },
          "hidden": false
         },
         {
@@ -58754,7 +58926,11 @@
           -0.16732692150525202,
           1
          ],
-         "overrides": {},
+         "overrides": {
+          "cellA": 0.064,
+          "cellB": 0.064,
+          "cellC": 0.064
+         },
          "hidden": false
         },
         {
@@ -58970,7 +59146,11 @@
           -0.16732692150525202,
           1
          ],
-         "overrides": {},
+         "overrides": {
+          "cellA": 0.064,
+          "cellB": 0.064,
+          "cellC": 0.064
+         },
          "hidden": false
         },
         {
@@ -59186,7 +59366,11 @@
           -0.16732692150525202,
           1
          ],
-         "overrides": {},
+         "overrides": {
+          "cellA": 0.064,
+          "cellB": 0.064,
+          "cellC": 0.064
+         },
          "hidden": false
         },
         {
@@ -59402,7 +59586,11 @@
           -0.16732692150525202,
           1
          ],
-         "overrides": {},
+         "overrides": {
+          "cellA": 0.064,
+          "cellB": 0.064,
+          "cellC": 0.064
+         },
          "hidden": false
         },
         {
@@ -59618,7 +59806,11 @@
           -0.16732692150525202,
           1
          ],
-         "overrides": {},
+         "overrides": {
+          "cellA": 0.064,
+          "cellB": 0.064,
+          "cellC": 0.064
+         },
          "hidden": false
         },
         {
@@ -59716,7 +59908,10 @@
              ]
             }
            ]
-          }
+          },
+          "cellA": 0.08,
+          "cellB": 0.08,
+          "cellC": 0.08
          },
          "hidden": false
         },
@@ -101182,9 +101377,9 @@
         "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
         "geometry": {
          "size_abc_mm": [
-          0.048,
-          0.046,
-          0.044
+          0.064,
+          0.064,
+          0.064
          ],
          "orientation_xyzw": [
           0.7071067811865475,
@@ -101598,9 +101793,9 @@
         "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
         "geometry": {
          "size_abc_mm": [
-          0.048,
-          0.046,
-          0.044
+          0.064,
+          0.064,
+          0.064
          ],
          "orientation_xyzw": [
           0.7071067811865475,
@@ -102014,9 +102209,9 @@
         "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
         "geometry": {
          "size_abc_mm": [
-          0.048,
-          0.046,
-          0.044
+          0.064,
+          0.064,
+          0.064
          ],
          "orientation_xyzw": [
           0.7071067811865475,
@@ -102430,9 +102625,9 @@
         "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
         "geometry": {
          "size_abc_mm": [
-          0.048,
-          0.046,
-          0.044
+          0.064,
+          0.064,
+          0.064
          ],
          "orientation_xyzw": [
           0.7071067811865475,
@@ -102846,9 +103041,9 @@
         "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
         "geometry": {
          "size_abc_mm": [
-          0.048,
-          0.046,
-          0.044
+          0.064,
+          0.064,
+          0.064
          ],
          "orientation_xyzw": [
           0.7071067811865475,
@@ -103262,9 +103457,9 @@
         "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
         "geometry": {
          "size_abc_mm": [
-          0.048,
-          0.046,
-          0.044
+          0.064,
+          0.064,
+          0.064
          ],
          "orientation_xyzw": [
           0.7071067811865475,
@@ -103678,9 +103873,9 @@
         "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
         "geometry": {
          "size_abc_mm": [
-          0.048,
-          0.046,
-          0.044
+          0.064,
+          0.064,
+          0.064
          ],
          "orientation_xyzw": [
           0.7071067811865475,
@@ -104094,9 +104289,9 @@
         "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
         "geometry": {
          "size_abc_mm": [
-          0.048,
-          0.046,
-          0.044
+          0.064,
+          0.064,
+          0.064
          ],
          "orientation_xyzw": [
           0.7071067811865475,
@@ -104510,9 +104705,9 @@
         "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
         "geometry": {
          "size_abc_mm": [
-          0.048,
-          0.046,
-          0.044
+          0.064,
+          0.064,
+          0.064
          ],
          "orientation_xyzw": [
           0.7071067811865475,
@@ -104926,9 +105121,9 @@
         "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
         "geometry": {
          "size_abc_mm": [
-          0.048,
-          0.046,
-          0.044
+          0.064,
+          0.064,
+          0.064
          ],
          "orientation_xyzw": [
           0.7071067811865475,
@@ -105342,9 +105537,9 @@
         "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
         "geometry": {
          "size_abc_mm": [
-          0.048,
-          0.046,
-          0.044
+          0.064,
+          0.064,
+          0.064
          ],
          "orientation_xyzw": [
           0.7071067811865475,
@@ -105758,9 +105953,9 @@
         "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
         "geometry": {
          "size_abc_mm": [
-          0.048,
-          0.046,
-          0.044
+          0.064,
+          0.064,
+          0.064
          ],
          "orientation_xyzw": [
           0.7071067811865475,
@@ -105862,9 +106057,9 @@
         "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
         "geometry": {
          "size_abc_mm": [
-          0.048,
-          0.046,
-          0.044
+          0.08,
+          0.08,
+          0.08
          ],
          "orientation_xyzw": [
           0.7071067811865475,
@@ -105905,8 +106100,8 @@
         "solid_segments": 16
        }
       ],
-      "created_at": "2026-12-12T00:25:49.905349",
-      "job": "task-20261212-002549-ac005335",
+      "created_at": "2026-12-12T02:19:01.667271",
+      "job": "task-20261212-021901-6a273aec",
       "status": "complete"
      }
     },
@@ -155453,27 +155648,36 @@
    }
   },
   "view": {
-   "mode": "preview2",
-   "primaryDetail": "settle",
+   "schemes": {
+    "1": "current",
+    "2": "current"
+   },
+   "mode": "preview",
+   "primaryDetail": "always",
    "secondaryDetail": "always",
    "selected": [
     "global"
    ],
    "preview": [
-    "embed"
+    "L00.value",
+    "L01.value",
+    "L02.value",
+    "L03.value",
+    "L04.value",
+    "L05.value"
    ],
    "isolate": false,
    "outline": false,
    "exposure": 1,
    "camera": [
-    -58.33742053379215,
-    -2.5830277306223595,
-    45.685314242073254
+    9.43375702644624,
+    -35.041196938015624,
+    7.854506037365374
    ],
    "target": [
-    -6.393472125887716,
-    5.285576165712942,
-    -2.9860420026066548
+    5.3192462881916045,
+    1.8701302778132651,
+    -3.195109345954864
    ],
    "open": [
     "project",
@@ -155492,11 +155696,13 @@
     "layer-10",
     "layer-11",
     "label-group-27",
-    "label-group-25"
+    "label-group-25",
+    "label-group-14"
    ],
    "groupOpen": [],
    "treeSections": [
-    "labels"
+    "labels",
+    "ownership"
    ]
   }
  },
@@ -172343,6 +172549,5168 @@
      }
     ]
    }
+  },
+  {
+   "id": "task-20261212-021901-6a273aec",
+   "created_at": "2026-12-12T02:19:01.669196",
+   "format": null,
+   "scope": "work",
+   "result": {
+    "sources": 99,
+    "reused": 99,
+    "failures": [],
+    "cache": "blocks/l2",
+    "versions": [
+     {
+      "id": "embed",
+      "owner": "embed",
+      "kind": "weight",
+      "source_signature": "1d7b8a6d33ffb04580c791df8cf8a1a6cfea88ca86e97e5862ba0114e900eb90",
+      "bytes": 1280,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        22.754931893121217,
+        0,
+        0,
+        0,
+        0,
+        1.2261958535518397e-16,
+        2.398944863726961,
+        0,
+        0,
+        -9.271452895125204,
+        6.800955474087561e-16,
+        0,
+        0.08155425504070497,
+        0,
+        -9.377175611329385,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L00.norm1",
+      "owner": "L00.norm1",
+      "kind": "weight",
+      "source_signature": "960c8c89b9613831fa5acf7f9e4316f3be0971c7eb189026e22e3cc62553be2a",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -9.077533216174995,
+        0,
+        -5.6806162779634635,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L00.mixer.rkv",
+      "owner": "L00.mixer.rkv",
+      "kind": "weight",
+      "source_signature": "7c43e0ff6bf5e9f5807766cca0d3990beda6a67882b7c281dd0b41b28d4f83af",
+      "bytes": 4480,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -7.398367179785452,
+        0,
+        -5.6806162779634635,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L00.mixer.decay",
+      "owner": "L00.mixer.decay",
+      "kind": "weight",
+      "source_signature": "93d2899b0cd6413c35a85d8aa3e63604864198bf5a019fcf8a2050b4df3e62c2",
+      "bytes": 3200,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -5.584508680583911,
+        0,
+        -5.6806162779634635,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L00.mixer.gate",
+      "owner": "L00.mixer.gate",
+      "kind": "weight",
+      "source_signature": "4009fe0a0928691709d276893318b2aa2553b68851b20c53ffbd4e441cd5b3aa",
+      "bytes": 2304,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -3.77065018138237,
+        0,
+        -5.6806162779634635,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L00.mixer.out",
+      "owner": "L00.mixer.out",
+      "kind": "weight",
+      "source_signature": "1cfe98a420458238bad6d0b564bd3cc955594824e9507ac9e7a4ef6677dbbe1d",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -1.956791682180829,
+        0,
+        -5.6806162779634635,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L00.norm2",
+      "owner": "L00.norm2",
+      "kind": "weight",
+      "source_signature": "893b600d13b663bb23b1307edef2a2cc0eb96bd6dc8f8eb7a9bb8ba70c45052e",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -0.4123181086032792,
+        0,
+        -5.6806162779634635,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L00.key",
+      "owner": "L00.key",
+      "kind": "weight",
+      "source_signature": "91c4e412ff7338d9208bd8ab2f4102a56e44792789718266422fbb72bfa1ad36",
+      "bytes": 960,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        2.523977580698225,
+        0,
+        -5.6806162779634635,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L00.value",
+      "owner": "L00.value",
+      "kind": "weight",
+      "source_signature": "053cde0210547f8d02ce8c152f8980525efb31d7a23592af5f3763e727b7b8b9",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.064,
+        0.064,
+        0.064
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        6.97780835101488,
+        0,
+        -5.6806162779634635,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L01.norm1",
+      "owner": "L01.norm1",
+      "kind": "weight",
+      "source_signature": "3ddf33b10bdf473f08ee9456c5d1759e62fc116f890b2ad95e9b1e38b0eb3391",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -9.077533216174995,
+        0,
+        -4.678200031334697,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L01.mixer.rkv",
+      "owner": "L01.mixer.rkv",
+      "kind": "weight",
+      "source_signature": "332ce7dbabc5508cc5dcd2e5ce0dbd1155c00cfd2c78fb9af7ebc0032a93b0ed",
+      "bytes": 4480,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -7.398367179785452,
+        0,
+        -4.678200031334697,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L01.mixer.decay",
+      "owner": "L01.mixer.decay",
+      "kind": "weight",
+      "source_signature": "17c2bc0f69e9c9df7fb79612284174aef53721e4ec6bb43f3b0c8861a740353c",
+      "bytes": 3200,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -5.584508680583911,
+        0,
+        -4.678200031334697,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L01.mixer.gate",
+      "owner": "L01.mixer.gate",
+      "kind": "weight",
+      "source_signature": "4843bab11eb26f7f9099e90d65d902a42e03ec65301a8e0e80edd7bb8af8ddf8",
+      "bytes": 2304,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -3.77065018138237,
+        0,
+        -4.678200031334697,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L01.mixer.out",
+      "owner": "L01.mixer.out",
+      "kind": "weight",
+      "source_signature": "0f69918521507ed68fb6d88012e18c413cc8e1ac7e357678e517cfced0200ab7",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -1.956791682180829,
+        0,
+        -4.678200031334697,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L01.norm2",
+      "owner": "L01.norm2",
+      "kind": "weight",
+      "source_signature": "fc7139f3bb4b4087f4fe2e9607cc181bdda9dc6de3284ee4e5f9a7e5fddac871",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -0.4123181086032792,
+        0,
+        -4.678200031334697,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L01.key",
+      "owner": "L01.key",
+      "kind": "weight",
+      "source_signature": "bc0b602e05fedeadf624705632f4c08826e149782af31c4c8b04fd0b62e512eb",
+      "bytes": 960,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        2.523977580698225,
+        0,
+        -4.678200031334697,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L01.value",
+      "owner": "L01.value",
+      "kind": "weight",
+      "source_signature": "7a885508b7a3790f3f3c9ee9b9af0bc281e1ae045bef2fe6dadb4fbc114b6d14",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.064,
+        0.064,
+        0.064
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        6.97780835101488,
+        0,
+        -4.678200031334697,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L02.norm1",
+      "owner": "L02.norm1",
+      "kind": "weight",
+      "source_signature": "1ad5c0127e0fcc7ae7f97fa4bc4c5f22dd52df2fd44b0de8718897024c638304",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -9.077533216174995,
+        0,
+        -3.6757837847059327,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L02.mixer.rkv",
+      "owner": "L02.mixer.rkv",
+      "kind": "weight",
+      "source_signature": "e93defc8d07233d169937117fa815b9ac664ce2f9060ee448df9c075b021e855",
+      "bytes": 4480,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -7.398367179785452,
+        0,
+        -3.6757837847059327,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L02.mixer.decay",
+      "owner": "L02.mixer.decay",
+      "kind": "weight",
+      "source_signature": "0a8a8e1d765bd09a827ab1937887bd1d49802f65e6a282bce0811b98ac368264",
+      "bytes": 3200,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -5.584508680583911,
+        0,
+        -3.6757837847059327,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L02.mixer.gate",
+      "owner": "L02.mixer.gate",
+      "kind": "weight",
+      "source_signature": "1a821fb65686f42af951199db106a5d51cd1599e7873324e7a1d290db5268782",
+      "bytes": 2304,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -3.77065018138237,
+        0,
+        -3.6757837847059327,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L02.mixer.out",
+      "owner": "L02.mixer.out",
+      "kind": "weight",
+      "source_signature": "c93cfcbc62fe231b94877501eb55fc1933fcfb2317da5462f98dd1a2c7faaf8a",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -1.956791682180829,
+        0,
+        -3.6757837847059327,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L02.norm2",
+      "owner": "L02.norm2",
+      "kind": "weight",
+      "source_signature": "720cc1e07555be38ecc07aa8205ee241c970196b1b4a1a396b05b1d657e66d66",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -0.4123181086032792,
+        0,
+        -3.6757837847059327,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L02.key",
+      "owner": "L02.key",
+      "kind": "weight",
+      "source_signature": "c0c28e61478b3f044b8d7712ebde1b3f3038728e374af0b4b72a7ddfefebb315",
+      "bytes": 960,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        2.523977580698225,
+        0,
+        -3.6757837847059327,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L02.value",
+      "owner": "L02.value",
+      "kind": "weight",
+      "source_signature": "a140ba6466277f9bccb03a0630006ebe223e7a25e351a2346d0edf87ccfbcdb6",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.064,
+        0.064,
+        0.064
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        6.97780835101488,
+        0,
+        -3.6757837847059327,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L03.norm1",
+      "owner": "L03.norm1",
+      "kind": "weight",
+      "source_signature": "71e93448fc27878ffe556594d45258cf481c052700cf8ac2998a884d131b80dd",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -9.077533216174995,
+        0,
+        -2.673367538077166,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L03.mixer.rkv",
+      "owner": "L03.mixer.rkv",
+      "kind": "weight",
+      "source_signature": "a04fa13a37b4891f10803db65243ea372b2affa2cc962f9f2a0f397e37ac66a0",
+      "bytes": 4480,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -7.398367179785452,
+        0,
+        -2.673367538077166,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L03.mixer.decay",
+      "owner": "L03.mixer.decay",
+      "kind": "weight",
+      "source_signature": "0ffd0ffe2afa7af2602b935526aeca030b2917d422c46bb2a4730eb6e1313971",
+      "bytes": 3200,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -5.584508680583911,
+        0,
+        -2.673367538077166,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L03.mixer.gate",
+      "owner": "L03.mixer.gate",
+      "kind": "weight",
+      "source_signature": "e16ebd281527aa66dd64b8857300c1d43e7d24d93e1e0a23dd01029285cafdb1",
+      "bytes": 2304,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -3.77065018138237,
+        0,
+        -2.673367538077166,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L03.mixer.out",
+      "owner": "L03.mixer.out",
+      "kind": "weight",
+      "source_signature": "d8ff758cf2bfd18606a6902628fb939fe736ad1904999df7bf8274c5eaa6bf71",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -1.956791682180829,
+        0,
+        -2.673367538077166,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L03.norm2",
+      "owner": "L03.norm2",
+      "kind": "weight",
+      "source_signature": "50f1949688e69d1136d9dec9ab7cbcb2ac3a508f9e1a9e113583ae970245dd36",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -0.4123181086032792,
+        0,
+        -2.673367538077166,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L03.key",
+      "owner": "L03.key",
+      "kind": "weight",
+      "source_signature": "d7c4244ec253de8290faf53db62111c377c7efa420cde69d893e23c33d824ca5",
+      "bytes": 960,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        2.523977580698225,
+        0,
+        -2.673367538077166,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L03.value",
+      "owner": "L03.value",
+      "kind": "weight",
+      "source_signature": "0df5882506284ad22a50a425ad8df3e6521a1b450116d1b74e675b28ad9832ce",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.064,
+        0.064,
+        0.064
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        6.97780835101488,
+        0,
+        -2.673367538077166,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L04.norm1",
+      "owner": "L04.norm1",
+      "kind": "weight",
+      "source_signature": "11e2e2212fdb39ae3eb636524921b6c6b2f7ac02ae81cfafd4a291cf37164bf4",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -9.077533216174995,
+        0,
+        -1.6709512914484008,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L04.mixer.rkv",
+      "owner": "L04.mixer.rkv",
+      "kind": "weight",
+      "source_signature": "e79c0906987f91e168227512a89f593ba5e4166f324bf9b0b9b8522d12a82946",
+      "bytes": 4480,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -7.398367179785452,
+        0,
+        -1.6709512914484008,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L04.mixer.decay",
+      "owner": "L04.mixer.decay",
+      "kind": "weight",
+      "source_signature": "76ab789487ff6d7afc33db53c0a60b23a0cbe9b1f840239de5eb8a9cede7cda0",
+      "bytes": 3200,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -5.584508680583911,
+        0,
+        -1.6709512914484008,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L04.mixer.gate",
+      "owner": "L04.mixer.gate",
+      "kind": "weight",
+      "source_signature": "311a04fdf9b43fafe2980b0d713bfd6de423515fbede6bff60ac54ffd557c7db",
+      "bytes": 2304,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -3.77065018138237,
+        0,
+        -1.6709512914484008,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L04.mixer.out",
+      "owner": "L04.mixer.out",
+      "kind": "weight",
+      "source_signature": "b69808a0adf31be88709777d316c14e7be758a1388f829ae8f8e523c449b05c2",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -1.956791682180829,
+        0,
+        -1.6709512914484008,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L04.norm2",
+      "owner": "L04.norm2",
+      "kind": "weight",
+      "source_signature": "4fc8034c7bec8d866c655e3d4a2728d4f111d798e54fe720ad9f8f43d1f064cc",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -0.4123181086032792,
+        0,
+        -1.6709512914484008,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L04.key",
+      "owner": "L04.key",
+      "kind": "weight",
+      "source_signature": "bfbd2b57cf0b853a8b865f8cd68fa28fb83dccd89c95eb1bf8287bb87d246ecb",
+      "bytes": 960,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        2.523977580698225,
+        0,
+        -1.6709512914484008,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L04.value",
+      "owner": "L04.value",
+      "kind": "weight",
+      "source_signature": "3bf0697f2e672c6019aaf2f50a26ec46c570959a4be7a1e6e882b19c595efbb6",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.064,
+        0.064,
+        0.064
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        6.97780835101488,
+        0,
+        -1.6709512914484008,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L05.norm1",
+      "owner": "L05.norm1",
+      "kind": "weight",
+      "source_signature": "e4915ee019b5e1245f27b3e5372e652c778fa9b566e2cce50be8bb1a0a3d91f4",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -9.077533216174995,
+        0,
+        -0.6685350448196345,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L05.mixer.rkv",
+      "owner": "L05.mixer.rkv",
+      "kind": "weight",
+      "source_signature": "c4ffdd7677c6c92b894a58fb71bcf21e741acbed5cf6f87f32cc898d193bb1e7",
+      "bytes": 4480,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -7.398367179785452,
+        0,
+        -0.6685350448196345,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L05.mixer.decay",
+      "owner": "L05.mixer.decay",
+      "kind": "weight",
+      "source_signature": "2f041201a89dd8f3a5e68d7fb2bae2991ee347194f28cc6629cf8ff2e9c0dcd6",
+      "bytes": 3200,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -5.584508680583911,
+        0,
+        -0.6685350448196345,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L05.mixer.gate",
+      "owner": "L05.mixer.gate",
+      "kind": "weight",
+      "source_signature": "b392f1e1be4e89308e8f7419c4208dbbdd0e66e1183c7d6c7ad736a4f3c65b6d",
+      "bytes": 2304,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -3.77065018138237,
+        0,
+        -0.6685350448196345,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L05.mixer.out",
+      "owner": "L05.mixer.out",
+      "kind": "weight",
+      "source_signature": "bedf447af1610634eff39504bf2044286363b1c4bc4c6c1c1bf1ad658a075f16",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -1.956791682180829,
+        0,
+        -0.6685350448196345,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L05.norm2",
+      "owner": "L05.norm2",
+      "kind": "weight",
+      "source_signature": "b65a6281a611def8100d1b54c32215b07037dc8efa042017ff6fecbcf1fc02f0",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -0.4123181086032792,
+        0,
+        -0.6685350448196345,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L05.key",
+      "owner": "L05.key",
+      "kind": "weight",
+      "source_signature": "baa04633e63cb15e581940659f3c3aabb2ebd0b11ac71cab5f932d0255ac9ade",
+      "bytes": 960,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        2.523977580698225,
+        0,
+        -0.6685350448196345,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L05.value",
+      "owner": "L05.value",
+      "kind": "weight",
+      "source_signature": "20bdc5b2f10ebb023c265cb0261fa227f5c872c2be807b0607d790dd3fc17c88",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.064,
+        0.064,
+        0.064
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        6.97780835101488,
+        0,
+        -0.6685350448196345,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L06.norm1",
+      "owner": "L06.norm1",
+      "kind": "weight",
+      "source_signature": "5c4ce370f7fbe527e4009dc9c963e719a2ee661410072335fca8af7e82fd522a",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -9.077533216174995,
+        0,
+        0.33388120180913045,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L06.mixer.rkv",
+      "owner": "L06.mixer.rkv",
+      "kind": "weight",
+      "source_signature": "01901cc0ab043489e01dc14fbfa8da04477864ff3a627ac6032106fe8c615152",
+      "bytes": 4480,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -7.398367179785452,
+        0,
+        0.33388120180913045,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L06.mixer.decay",
+      "owner": "L06.mixer.decay",
+      "kind": "weight",
+      "source_signature": "569dcca748b4a5e20b48e26ddf78458fd1777228ba5a0ea841abe01c26e05df4",
+      "bytes": 3200,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -5.584508680583911,
+        0,
+        0.33388120180913045,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L06.mixer.gate",
+      "owner": "L06.mixer.gate",
+      "kind": "weight",
+      "source_signature": "646bc4ad0a2ba4b5450c0666f970566f065098a797d99b66b72eb6e46e071c1c",
+      "bytes": 2304,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -3.77065018138237,
+        0,
+        0.33388120180913045,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L06.mixer.out",
+      "owner": "L06.mixer.out",
+      "kind": "weight",
+      "source_signature": "d6806730bbb78795db8e1be9b467cced44724e10a59ea49eaf16b5f0f3aca63b",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -1.956791682180829,
+        0,
+        0.33388120180913045,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L06.norm2",
+      "owner": "L06.norm2",
+      "kind": "weight",
+      "source_signature": "3a3231d99360ac3b6e52acbc2708722b4a59259276481f6420a81eaa8c52356e",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -0.4123181086032792,
+        0,
+        0.33388120180913045,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L06.key",
+      "owner": "L06.key",
+      "kind": "weight",
+      "source_signature": "97d46bab429d38515e76b0e18fd5577321cc074d461655041e9ced69bb7148cd",
+      "bytes": 960,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        2.523977580698225,
+        0,
+        0.33388120180913045,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L06.value",
+      "owner": "L06.value",
+      "kind": "weight",
+      "source_signature": "b5e8d2b89150a5735af927505947e75f26da0234ca599a64d57dc554c5d77e27",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.064,
+        0.064,
+        0.064
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        6.97780835101488,
+        0,
+        0.33388120180913045,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L07.norm1",
+      "owner": "L07.norm1",
+      "kind": "weight",
+      "source_signature": "f7f8269dfe2b07cbd0bac3839a021c572a20c784afccbc3bc46ac5fa6b958439",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -9.077533216174995,
+        0,
+        1.3362974484378969,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L07.mixer.rkv",
+      "owner": "L07.mixer.rkv",
+      "kind": "weight",
+      "source_signature": "9c20e6a82c77c89155ad420bf87744be474e8624303f2900210bd78e0f937fcc",
+      "bytes": 4480,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -7.398367179785452,
+        0,
+        1.3362974484378969,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L07.mixer.decay",
+      "owner": "L07.mixer.decay",
+      "kind": "weight",
+      "source_signature": "7733fc6be83b75d6c46d8f85c4c42cd00f427582e7a7ac75643e648d02e492e1",
+      "bytes": 3200,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -5.584508680583911,
+        0,
+        1.3362974484378969,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L07.mixer.gate",
+      "owner": "L07.mixer.gate",
+      "kind": "weight",
+      "source_signature": "eba085ee19c837b3138b4ab7488f6f81a84a466c756fc1d902b4293a55e78957",
+      "bytes": 2304,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -3.77065018138237,
+        0,
+        1.3362974484378969,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L07.mixer.out",
+      "owner": "L07.mixer.out",
+      "kind": "weight",
+      "source_signature": "1777bf851a5d96093f61f88e85f0b92bfc02296f6872aac9c0938763ecdd4ce9",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -1.956791682180829,
+        0,
+        1.3362974484378969,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L07.norm2",
+      "owner": "L07.norm2",
+      "kind": "weight",
+      "source_signature": "6fbd0e1852ea4af631671f78f1eac3ca9dd18421327585e8d8b7196b7430a753",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -0.4123181086032792,
+        0,
+        1.3362974484378969,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L07.key",
+      "owner": "L07.key",
+      "kind": "weight",
+      "source_signature": "940188a6dc845a2bd9c6fc7ce845a5132b6ceff475b4e8e6617560df63c5aa20",
+      "bytes": 960,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        2.523977580698225,
+        0,
+        1.3362974484378969,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L07.value",
+      "owner": "L07.value",
+      "kind": "weight",
+      "source_signature": "e4c51407f11b516a95f68b68e1723edf55498c41d9f39816831d15de4314ce82",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.064,
+        0.064,
+        0.064
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        6.97780835101488,
+        0,
+        1.3362974484378969,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L08.norm1",
+      "owner": "L08.norm1",
+      "kind": "weight",
+      "source_signature": "3adecc80524e3d5240bd42ba7f07f45716126f2778b578a99ec3dac90bc60c5d",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -9.077533216174995,
+        0,
+        2.338713695066662,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L08.mixer.rkv",
+      "owner": "L08.mixer.rkv",
+      "kind": "weight",
+      "source_signature": "db8e2c1b9521c6bdad4c83ee3787565e442f5055ccf38dfbd7b8046873871e74",
+      "bytes": 4480,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -7.398367179785452,
+        0,
+        2.338713695066662,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L08.mixer.decay",
+      "owner": "L08.mixer.decay",
+      "kind": "weight",
+      "source_signature": "b90e5e6cede7f825d3e7c599cd1967a557ac4fd5e51c36075c2f99b86240478c",
+      "bytes": 3200,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -5.584508680583911,
+        0,
+        2.338713695066662,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L08.mixer.gate",
+      "owner": "L08.mixer.gate",
+      "kind": "weight",
+      "source_signature": "d69de678c03af9abb1b87a4e15661c3eb8fa017b1ea328ad3a8dd66f2392d369",
+      "bytes": 2304,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -3.77065018138237,
+        0,
+        2.338713695066662,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L08.mixer.out",
+      "owner": "L08.mixer.out",
+      "kind": "weight",
+      "source_signature": "f9d5d9ae976533b010bc99f95caae24112cc8c4339ba04f7f8100e00b093e220",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -1.956791682180829,
+        0,
+        2.338713695066662,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L08.norm2",
+      "owner": "L08.norm2",
+      "kind": "weight",
+      "source_signature": "d369916b896b784f4d1ca53534a0563d0bdb70e72876d0864df1f49a77a80daa",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -0.4123181086032792,
+        0,
+        2.338713695066662,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L08.key",
+      "owner": "L08.key",
+      "kind": "weight",
+      "source_signature": "9eb9a491fff27254f72d46d027ad58d10aaf66702cf766a8fae611d5238bde91",
+      "bytes": 960,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        2.523977580698225,
+        0,
+        2.338713695066662,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L08.value",
+      "owner": "L08.value",
+      "kind": "weight",
+      "source_signature": "a6c0df181c806659c853ca95e617290cb12348126ae33ad02370329e1068d9ac",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.064,
+        0.064,
+        0.064
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        6.97780835101488,
+        0,
+        2.338713695066662,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L09.norm1",
+      "owner": "L09.norm1",
+      "kind": "weight",
+      "source_signature": "4a0a5b7a990d12cac6a20b7d7a5ae59f27e546bed2d999093433f406cf70494f",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -9.077533216174995,
+        0,
+        3.3411299416954283,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L09.mixer.rkv",
+      "owner": "L09.mixer.rkv",
+      "kind": "weight",
+      "source_signature": "8312021af17632973536388ad9b3d2eac09e0841ea5bca1786605e5a9f0c7024",
+      "bytes": 4480,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -7.398367179785452,
+        0,
+        3.3411299416954283,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L09.mixer.decay",
+      "owner": "L09.mixer.decay",
+      "kind": "weight",
+      "source_signature": "8275e677750529b5c475505ab4f039f9c1351f5017b47205955cb2cf1be53b6e",
+      "bytes": 3200,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -5.584508680583911,
+        0,
+        3.3411299416954283,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L09.mixer.gate",
+      "owner": "L09.mixer.gate",
+      "kind": "weight",
+      "source_signature": "e8091e6fbcf8a9d6be89002bfc295dae8117d90fead32937e55a3783a1886bd2",
+      "bytes": 2304,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -3.77065018138237,
+        0,
+        3.3411299416954283,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L09.mixer.out",
+      "owner": "L09.mixer.out",
+      "kind": "weight",
+      "source_signature": "9f6cb922c2ef70a6f057cff54939908c96e29375c382d4980ea30ede6aa1c9a7",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -1.956791682180829,
+        0,
+        3.3411299416954283,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L09.norm2",
+      "owner": "L09.norm2",
+      "kind": "weight",
+      "source_signature": "adc42d3441d3b131386c179aaea8dfd913f87eb452c790ccf3cf1b5833de4fff",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -0.4123181086032792,
+        0,
+        3.3411299416954283,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L09.key",
+      "owner": "L09.key",
+      "kind": "weight",
+      "source_signature": "8453d8fe60c96a988fd725ed3a202b4d367b703606bfbd19f651aee8603c9027",
+      "bytes": 960,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        2.523977580698225,
+        0,
+        3.3411299416954283,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L09.value",
+      "owner": "L09.value",
+      "kind": "weight",
+      "source_signature": "d309770c6e9dbc9fde1a23c1c94018c6dbf84a7b77eff23f0a02ebda685b7750",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.064,
+        0.064,
+        0.064
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        6.97780835101488,
+        0,
+        3.3411299416954283,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L10.norm1",
+      "owner": "L10.norm1",
+      "kind": "weight",
+      "source_signature": "431f891f6e3cc9ab3a6946ced16e9494813b4ffd23545aae29103c5d2b9d6b7f",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -9.077533216174995,
+        0,
+        4.3435461883241935,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L10.mixer.rkv",
+      "owner": "L10.mixer.rkv",
+      "kind": "weight",
+      "source_signature": "6d2bb48871aacec430591c940d68e99f0eaad588a979cf67b34c4d57177bca4b",
+      "bytes": 4480,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -7.398367179785452,
+        0,
+        4.3435461883241935,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L10.mixer.decay",
+      "owner": "L10.mixer.decay",
+      "kind": "weight",
+      "source_signature": "dce2786f3566228e76a414160268e798f64cb869dab3ec87f5493f0ab3144e86",
+      "bytes": 3200,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -5.584508680583911,
+        0,
+        4.3435461883241935,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L10.mixer.gate",
+      "owner": "L10.mixer.gate",
+      "kind": "weight",
+      "source_signature": "e449db4c2485d96261a149f64cec34d2d2f00be9e22a3231f21e0cfccc7802f9",
+      "bytes": 2304,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -3.77065018138237,
+        0,
+        4.3435461883241935,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L10.mixer.out",
+      "owner": "L10.mixer.out",
+      "kind": "weight",
+      "source_signature": "db59ad96b6115efa76c6e5bdd9bc1663d5f071eaf1a3fdd8281f301e0f9e6d89",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -1.956791682180829,
+        0,
+        4.3435461883241935,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L10.norm2",
+      "owner": "L10.norm2",
+      "kind": "weight",
+      "source_signature": "d0f8b55cc29143dc9e0adf1043c8284b906137c204e803b60939d7695222e2af",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -0.4123181086032792,
+        0,
+        4.3435461883241935,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L10.key",
+      "owner": "L10.key",
+      "kind": "weight",
+      "source_signature": "dbf8ac960038ba1f73a3ee802b6bcaa59364d19e826871e524355ba1517de534",
+      "bytes": 960,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        2.523977580698225,
+        0,
+        4.3435461883241935,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L10.value",
+      "owner": "L10.value",
+      "kind": "weight",
+      "source_signature": "2bcbb264602540f487968bc0922fd49d7efd74695e0043f4b19147f09f1b2704",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.064,
+        0.064,
+        0.064
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        6.97780835101488,
+        0,
+        4.3435461883241935,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L11.norm1",
+      "owner": "L11.norm1",
+      "kind": "weight",
+      "source_signature": "4fb0ebcaafebaae3e389a0aa6ba6e390b57cfa5d061c17456971064509d81f8f",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -9.077533216174995,
+        0,
+        5.34596243495296,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L11.mixer.rkv",
+      "owner": "L11.mixer.rkv",
+      "kind": "weight",
+      "source_signature": "a3a88e5d4b31ca6da78b1ce550f5d2820d7a4572ae75da5a5839c55b3784db8c",
+      "bytes": 4480,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -7.398367179785452,
+        0,
+        5.34596243495296,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L11.mixer.decay",
+      "owner": "L11.mixer.decay",
+      "kind": "weight",
+      "source_signature": "cbf7a8f0b4febf00a487b3c52139859d2dca4d989ea79d96ddb8b7d6bf531a0c",
+      "bytes": 3200,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -5.584508680583911,
+        0,
+        5.34596243495296,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L11.mixer.gate",
+      "owner": "L11.mixer.gate",
+      "kind": "weight",
+      "source_signature": "964c5bf8a605efceec4debfec085c5045995fb12046a1b55cb3904e8d417951b",
+      "bytes": 2304,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -3.77065018138237,
+        0,
+        5.34596243495296,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L11.mixer.out",
+      "owner": "L11.mixer.out",
+      "kind": "weight",
+      "source_signature": "6cfea21222a3d588f7581de9167e358aeda177272e5a14a1a36f84407f51f574",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        1.6881455339103448,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        -1.956791682180829,
+        0,
+        5.34596243495296,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L11.norm2",
+      "owner": "L11.norm2",
+      "kind": "weight",
+      "source_signature": "764c8d1a9054336a5294be7b6896cec5fe8e819cdf8882f92a6550cee4670970",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        0.7093803041431769,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        -0.4123181086032792,
+        0,
+        5.34596243495296,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L11.key",
+      "owner": "L11.key",
+      "kind": "weight",
+      "source_signature": "a57e7252a625d027b652153c019c41369ca7455fb956eadbf3cff004466777d3",
+      "bytes": 960,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        2.523977580698225,
+        0,
+        5.34596243495296,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "L11.value",
+      "owner": "L11.value",
+      "kind": "weight",
+      "source_signature": "24d28610e15c39dd03d722bd5eb3082a1c51018fdf270043c8bd60712c064933",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.064,
+        0.064,
+        0.064
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        4.2921998149422596,
+        0,
+        0,
+        0,
+        0,
+        4.2677985552193904e-17,
+        0.8349574330893839,
+        0,
+        0,
+        -8.062132952282786,
+        5.913874325293531e-16,
+        0,
+        6.97780835101488,
+        0,
+        5.34596243495296,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "final_norm",
+      "owner": "final_norm",
+      "kind": "weight",
+      "source_signature": "c34f107d7daa2d70ae229ba17ccca87e53bde993d97250e38f08ca16c1bd209d",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.048,
+        0.046,
+        0.044
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        5.962386353811006,
+        0,
+        0,
+        0,
+        0,
+        4.299647798168789e-17,
+        0.8411884587094538,
+        0,
+        0,
+        -4.837279771369671,
+        3.548324595176119e-16,
+        0,
+        0.08155425504070477,
+        0,
+        7.171263502532223,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     },
+     {
+      "id": "lm_head",
+      "owner": "lm_head",
+      "kind": "weight",
+      "source_signature": "7cca30d956e5a2aa72901801f7909aa4fd565c1895822e607fda0691c3a51c5f",
+      "bytes": 640,
+      "encoding": "solid",
+      "topology_sha256": "4199f5256e6d8c5a3858224ab066f66b3893d91a702c09a76f992e5e0358c6b8",
+      "geometry": {
+       "size_abc_mm": [
+        0.08,
+        0.08,
+        0.08
+       ],
+       "orientation_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+       ],
+       "centers_matrix_mm": [
+        24.372233167037425,
+        0,
+        0,
+        0,
+        0,
+        1.2261958535518397e-16,
+        2.398944863726961,
+        0,
+        0,
+        -9.271452895125204,
+        6.800955474087561e-16,
+        0,
+        0.081554255040705,
+        0,
+        9.74156157081111,
+        1
+       ],
+       "coordinateSystem": "snowglass.xyz-z-up.v1",
+       "localGeometryBasis": "legacy-grid-and-primitive-xyz",
+       "center_order": "x-major-y-middle-z-fast",
+       "size_basis": "cell-local-xyz"
+      },
+      "matrix": null,
+      "ijk": [
+       1,
+       1,
+       1
+      ],
+      "solid_shape": "box",
+      "solid_segments": 16
+     }
+    ]
+   }
   }
  ],
  "exports": [
@@ -172386,6 +177754,20 @@
     "solids": 5864009,
     "points": 5864009,
     "bytes": 347365584
+   }
+  },
+  {
+   "id": "task-20261212-025055-73cfaed5",
+   "created_at": "2026-12-12T02:50:55.934078",
+   "format": "obj",
+   "scope": "work",
+   "result": {
+    "directory": "E:\\E_Vault\\CC_Formed_Projs2\\snowglass\\out\\exports\\rwkv7-0.1B-g1-iq3-no1\\task-20261212-025055-73cfaed5",
+    "download_url": "/p/export/task-20261212-025055-73cfaed5/delivery.zip",
+    "file_url": "/p/export/task-20261212-025055-73cfaed5/snowglass_20261212-025055-73cfaed5.obj",
+    "solids": 163878,
+    "points": 0,
+    "bytes": 129604168
    }
   }
  ]
