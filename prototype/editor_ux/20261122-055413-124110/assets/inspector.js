@@ -1,7 +1,7 @@
 /* 所选对象属性：继承值可直接改，改这一项才覆盖；固有身份不继承。 */
 (() => {
   'use strict';
-  const typeNames={global:'全局配置',root:'模型根',tower:'塔',layer:'层',group:'操作组',block:'权重功能块',ghost:'幽灵毛坯',reference:'参照集合',project:'工程',annotationRoot:'文本与标注',labelGroup:'文本组',label:'文本对象'};
+  const typeNames={global:'全局配置',root:'权重主体',tower:'塔',layer:'层',group:'操作组',block:'权重功能块',ghost:'毛坯',reference:'毛坯参照',project:'工程',annotationRoot:'文本与标注',labelGroup:'文本组',label:'文本对象'};
   const VIEWS=[['all','通用'],['slice','一级切片 Critical'],['subcell','二级切片 Critical']];
   // 唯一子选项卡注册表：父视图只能选择这里的完整子栏，不能改名称或内容。
   const TAB_REGISTRY={

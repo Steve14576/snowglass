@@ -51,7 +51,7 @@
     initialize(){
       this.nodes.clear();const add=(...args)=>{const n=new Node(...args);this.nodes.set(n.id,n);return n;};
       add('project','project','snowglass 工程',null);add('global','global','全局','project').values=clone(DEFAULTS);
-      add('work','root','作品／模型','project');add('text','tower','文本塔','work');add('vision','tower','视觉塔','work');add('refs','reference','幽灵毛坯','project');
+      add('work','root','权重主体','project');add('text','tower','文本塔','work');add('vision','tower','视觉塔','work');add('refs','reference','毛坯参照','project');
       for(let i=0;i<this.topo.model.n_layers;i++)add('layer-'+i,'layer','L'+String(i).padStart(2,'0'),'text');
       for(let i=0;i<this.topo.model.vision_layers;i++)add('vlayer-'+i,'layer','V'+String(i).padStart(2,'0'),'vision');
       for(const b of this.topo.blocks){const parent=b.id.startsWith('V')?(Number.isInteger(b.vlayer)?'vlayer-'+b.vlayer:'vision'):(Number.isInteger(b.layer)?'layer-'+b.layer:'text');add(b.id,'block',b.label,parent,b.id);}
@@ -116,6 +116,8 @@
       bundle:this.provenance.bundle,coordinateSystem:UXCoordinates.SYSTEM,localGeometryBasis:UXCoordinates.GEOMETRY,annotationPolicy:UXCoordinates.LABEL_POLICY,annotationVersion:1,seq:this.seq,primaryGhost:this.primaryGhost,nodes:clone([...this.nodes.values()])};}
     emit(transient=false){this.rebase();this.listeners.forEach(fn=>fn(transient));}
     restore(s){s=UXCoordinates.prepare(s);this.nodes=new Map(s.nodes.map(v=>[v.id,Object.assign(new Node(v.id,v.type,v.name,v.parent,v.sourceId),clone(v))]));
+      // 系统根统一当前显示名；只改载入副本，不迁移对象、改统计或覆盖旧文件。
+      for(const [id,name] of [['work','权重主体'],['refs','毛坯参照']])if(this.nodes.has(id))this.nodes.get(id).name=name;
       // 旧工程没有网格字段时，沿用当时的固定统计网格；不更换已有统计来源。新增参数（如文字厚度、灰度）缺值时回落当前默认。
       this.nodes.get('global').values={...DEFAULTS,...LEGACY_DEFAULTS,...this.nodes.get('global').values};this.seq=s.seq;this.primaryGhost=s.primaryGhost;UXAnnotationState.ensureRoot(this);this.rebase();}
     commit(fn,preserveWorld=false){

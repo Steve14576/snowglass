@@ -27,21 +27,20 @@
       const put=(n,view,parent,section=false,virtual=false)=>{const key=view+':'+n.id;
         this.entries.set(key,{key,id:n.id,n,view,parent,section,virtual});
         if(parent){if(!this.entryChildren.has(parent))this.entryChildren.set(parent,[]);this.entryChildren.get(parent).push(key);}return key;};
-      const visit=(id,view,parent,children)=>{const n=M.nodes.get(id);if(!n)return;const key=put(n,view,parent);children(id).forEach(child=>visit(child,view,key,children));};
+      const visit=(id,view,parent,children)=>{const n=M.nodes.get(id);if(!n)return;const section=parent==='main:project'&&['work','refs'].includes(id),key=put(n,view,parent,section);children(id).forEach(child=>visit(child,view,key,children));};
       const project=put(M.nodes.get('project'),'main',null);put(M.nodes.get('global'),'main',project);
-      const ownership=put({id:'$ownership',name:'默认对象树',type:'section',overrides:{}},'ownership',project,true,true);
+      const source=id=>this.childIds.get(id)||[];
+      [...source('project'),...this.rootIds.filter(id=>id!=='project')].filter(id=>id!=='global').forEach(id=>visit(id,'ownership',project,source));
       const labels=put({...M.nodes.get('annotations'),name:'文本标签树'},'labels',project,true);
       const groups=put({id:'$groups',name:'组树',type:'section',overrides:{}},'groups',project,true,true);
       const actual=id=>M.children(id).map(n=>n.id);
       [...M.nodes.values()].filter(n=>n.type==='group'&&!M.ancestors(n.id).some(id=>isGroup(M.nodes.get(id)))).forEach(n=>visit(n.id,'groups',groups,actual));
       actual('annotations').forEach(id=>visit(id,'labels',labels,actual));
-      const source=id=>this.childIds.get(id)||[];
-      [...source('project'),...this.rootIds.filter(id=>id!=='project')].filter(id=>id!=='global').forEach(id=>visit(id,'ownership',ownership,source));
     }
     ancestors(id){const out=[];let p=this.parents?.get(id);while(p){out.push(p);p=this.parents.get(p);}return out;}
     entryAncestors(key){const out=[];let parent=this.entries.get(key)?.parent;while(parent){out.push(parent);parent=this.entries.get(parent)?.parent;}return out;}
-    openState(entry){return entry.section?this.sections:entry.view==='groups'?this.groupOpen:this.open;}
-    openId(entry){return entry.section?entry.view:entry.id;}
+    openState(entry){return entry.section&&!['work','refs'].includes(entry.id)?this.sections:entry.view==='groups'?this.groupOpen:this.open;}
+    openId(entry){return entry.section&&!['work','refs'].includes(entry.id)?entry.view:entry.id;}
     expand(key){const entry=this.entries.get(key);if(entry)this.openState(entry).add(this.openId(entry));}
     toggle(key){const entry=this.entries.get(key),state=this.openState(entry),id=this.openId(entry);state.has(id)?state.delete(id):state.add(id);this.render();this.onChange();}
     setAnchor(id){this.anchor=id||null;if(!id){this.anchorKey=null;return;}const active=this.entries.get(this.activeKey);this.anchorKey=active&&active.id===id?active.key:[...this.entries.values()].find(e=>e.id===id&&e.view===active?.view)?.key||[...this.entries.values()].find(e=>e.id===id)?.key||null;}
@@ -62,7 +61,7 @@
       const append=(key,depth)=>{
         if(query&&!shown.has(key))return;const entry=this.entries.get(key),{id,n,view,virtual}=entry,children=this.entryChildren.get(key)||[],row=document.createElement('div');
         if(!virtual)this.flat.push(id);this.rowKeys.push(key);
-        row.className='tree-row'+(entry.section?' tree-section':'')+(this.selected.includes(id)?' selected':'')+(!virtual&&!M.active(id)?' is-hidden':'');if(!virtual)row.dataset.id=id;row.dataset.key=key;row.dataset.view=view;if(entry.section)row.dataset.section=view;row.setAttribute('role','treeitem');if(!virtual)row.setAttribute('aria-selected',String(this.selected.includes(id)));row.setAttribute('aria-level',String(depth+1));row.tabIndex=this.selected.includes(id)||id==='project'?0:-1;row.style.paddingLeft=depth*13+'px';
+        row.className='tree-row'+(entry.section?' tree-section':'')+(this.selected.includes(id)?' selected':'')+(!virtual&&!M.active(id)?' is-hidden':'');if(!virtual)row.dataset.id=id;row.dataset.key=key;row.dataset.view=view;if(entry.section)row.dataset.section=['work','refs'].includes(id)?id:view;row.setAttribute('role','treeitem');if(!virtual)row.setAttribute('aria-selected',String(this.selected.includes(id)));row.setAttribute('aria-level',String(depth+1));row.tabIndex=this.selected.includes(id)||id==='project'?0:-1;row.style.paddingLeft=depth*13+'px';
         const expanded=query||this.openState(entry).has(this.openId(entry));if(children.length||entry.section)row.setAttribute('aria-expanded',String(!!expanded));
         const disclose=document.createElement('button');disclose.className='disclose';disclose.textContent=children.length||entry.section?(expanded?'▾':'▸'):'';disclose.tabIndex=-1;disclose.setAttribute('aria-label','展开／折叠 '+n.name);
         disclose.onclick=e=>{e.stopPropagation();this.toggle(key);};row.append(disclose);

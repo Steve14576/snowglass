@@ -2,7 +2,7 @@
 (async()=>{
   'use strict';
   const $=id=>document.getElementById(id),storageKey='snowglass.editor-ux.20261122-055413-124110.v4-reset',legacyStorageKey='snowglass.editor-ux.20261122-055413-124110.v2';
-  const kindName={global:'全局配置',root:'模型根',tower:'塔',layer:'层',group:'操作组',block:'权重功能块',ghost:'幽灵毛坯',reference:'参照集合',project:'工程',annotationRoot:'标注',labelGroup:'标签组',label:'独立标签'};
+  const kindName={global:'全局配置',root:'权重主体',tower:'塔',layer:'层',group:'操作组',block:'权重功能块',ghost:'毛坯',reference:'毛坯参照',project:'工程',annotationRoot:'标注',labelGroup:'标签组',label:'独立标签'};
   const message=text=>$('status').textContent=text;
   function bootFail(title,body,hint,cmd){
     const box=$('boot-error');if(!box)return;
@@ -316,7 +316,7 @@
     async function group(){if(commands?.active){message('先完成当前命令，或按Esc取消。');return;}try{const ids=model.roots(contentSelection(selected)),parents=ids.map(id=>model.ancestors(id));if(!ids.length)throw Error('请选择模型或文本成员；毛坯不参与打组');
       const parent=parents[0].find(p=>parents.every(a=>a.includes(p))),changes=ids.flatMap(id=>model.changes(id,parent));
       if(changes.length&&!await confirmAction('打组将改变部分继承参数','成员移动到共同上级下的新组，以下参数的继承来源将变化：\n'+[...new Set(changes)].join('、')+'\n世界变换保留；不会复制整套参数。'))return;
-      const id=model.group(ids);tree.groupOpen.add(id);tree.reveal=true;select([id]);message('组已显示在文件树的组树分支；成员仍可在默认对象树查看，状态只有一份');}catch(e){message(e.message);}}
+      const id=model.group(ids);tree.groupOpen.add(id);tree.reveal=true;select([id]);message('组已显示在组树分支；成员仍可在权重主体分支查看，状态只有一份');}catch(e){message(e.message);}}
     async function ungroup(keep){if(commands?.active){message('先完成当前命令，或按Esc取消。');return;}const id=selected.length===1?selected[0]:null,g=model.nodes.get(id);if(!UXEditActions.contentSelectable(model,id)||!['group','labelGroup'].includes(g?.type)){message('先选一个模型操作组或标签组');return;}
       const children=model.children(id).map(n=>n.id),keys=Object.keys(g.overrides);
       if(keys.length&&!await confirmAction(keep?'解组并保留组局部设置':'解组后继续继承',keep?'仅将组实际覆盖的适用项下放为成员本地值，不盖过成员已有覆盖：\n'+keys.join('、'):'组的这些局部覆盖随组撤销，成员未覆盖项改为继承上级：\n'+keys.join('、')))return;

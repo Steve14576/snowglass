@@ -76,12 +76,17 @@ class FrontendTests(unittest.TestCase):
           const row=(view,id)=>tree.element.querySelector('[data-view="'+view+'"][data-id="'+id+'"]');
           H.assert(document.querySelectorAll('[role="tree"]').length===1&&!document.getElementById('group-tree'),'仍有两个独立树窗口');
           const sections=[...tree.element.querySelectorAll('[data-section]')];
-          H.assert(sections.map(r=>r.querySelector('.tree-name').textContent).join('|')==='默认对象树|文本标签树|组树','三个并列子树的名称或顺序错误');
+          H.assert(sections.map(r=>r.querySelector('.tree-name').textContent).join('|')==='权重主体|毛坯参照|文本标签树|组树','四个并列分支的名称或顺序错误');
+          H.assert(!tree.entries.has('ownership:$ownership'),'默认对象树外层仍存在');
+          H.assert(tree.openState(tree.entries.get('ownership:work'))===tree.open&&tree.openId(tree.entries.get('ownership:work'))==='work','权重主体未沿用真实节点展开状态');
+          H.assert(tree.openState(tree.entries.get('ownership:refs'))===tree.open&&tree.openId(tree.entries.get('ownership:refs'))==='refs','毛坯参照的展开状态不独立');
           sections.forEach(r=>H.assert(tree.entries.get(r.dataset.key).parent==='main:project'&&r.getAttribute('aria-level')==='2','子树不属于同一工程根'));
           H.assert(row('groups',group)&&!row('ownership',group),'组混入归属树');
           ids.forEach(id=>H.assert(row('ownership',id)&&row('groups',id),'成员没有在并列子树显示同一身份'));
           H.assert(tree.parents.get('L16.down')==='layer-16','打组改变了归属树源层');
           H.assert(JSON.stringify(m.snapshot())===before,'渲染树修改了模型或复制身份');
+          const legacy=JSON.parse(before);legacy.nodes.find(n=>n.id==='work').name='作品／模型';legacy.nodes.find(n=>n.id==='refs').name='幽灵毛坯';m.restore(legacy);
+          H.assert(m.nodes.get('work').name==='权重主体'&&m.nodes.get('refs').name==='毛坯参照','旧工程系统根名称未更新');
           const labels=m.createLabels(m.planLabels('embed')),label=m.children(labels)[0].id;tree.revealTo([label]);
           H.assert(row('labels',labels)&&row('labels',label),'标签组与文字没有显示在文本标签子树');
           H.assert(!row('ownership',labels)&&!row('groups',labels)&&!row('ownership',label),'文本标签仍混入组树或归属树');
