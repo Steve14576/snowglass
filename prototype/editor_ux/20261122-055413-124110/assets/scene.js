@@ -7,6 +7,7 @@
       this.renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));this.renderer.setClearColor(0x000000);element.append(this.renderer.domElement);
       this.initWorldAxes();
       this.scene=new T.Scene();this.camera=new T.PerspectiveCamera(42,1,.001,2000);this.camera.up.set(0,0,1);this.orbit=new T.OrbitControls(this.camera,this.renderer.domElement);this.orbit.addEventListener('change',()=>this.render());
+      this.initXYReference();
       this.unit=new T.BoxGeometry(1,1,1);this.frames=new T.InstancedMesh(this.unit,new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending}),5000);
       this.shells=new T.InstancedMesh(this.unit,new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}),2500);
       this.proxy=new T.InstancedMesh(this.unit,new T.MeshBasicMaterial({visible:false}),1000);
@@ -54,6 +55,28 @@
       canvas.addEventListener('pointerleave',()=>this.onHover(null));new ResizeObserver(()=>this.resize()).observe(element);this.fit();this.resize();
     }
     clear(group){for(const o of group.children.slice()){group.remove(o);o.traverse(n=>{if(n.geometry&&n.geometry!==this.unit)n.geometry.dispose();if(n.material){if(n.material.map)n.material.map.dispose();n.material.dispose();}});}}
+    initXYReference(){
+      const T=THREE,half=100,spacing=5,grid=new T.Group();grid.name='世界 XY 参考网格';
+      const style=getComputedStyle(this.element),color=(key,fallback)=>{
+        const [h,s,l]=style.getPropertyValue(key).trim().split(/\s+/).map(parseFloat);
+        return [h,s,l].every(Number.isFinite)?new T.Color().setHSL(h/360,s/100,l/100):fallback;
+      };
+      // 纯视口辅助层：没有面，不写深度，不加入模型或拾取清单。
+      const material={transparent:true,depthWrite:false,blending:T.AdditiveBlending};
+      const addLines=(positions,tint,opacity)=>{
+        const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+        const lines=new T.LineSegments(geometry,new T.LineBasicMaterial({...material,color:tint,opacity}));
+        lines.renderOrder=-10;grid.add(lines);
+      };
+      const lines=[];
+      for(let i=-half;i<=half;i+=spacing){if(i!==0)lines.push(i,-half,0,i,half,0,-half,i,0,half,i,0);}
+      addLines(lines,color('--xy-grid',0x728093),.20);
+      addLines([-half,0,0,half,0,0],color('--axis-x',0xe58080),.30);
+      addLines([0,-half,0,0,half,0],color('--axis-y',0x80cc90),.30);
+      const origin=new T.BufferGeometry().setFromPoints([new T.Vector3()]);
+      const mark=new T.Points(origin,new T.PointsMaterial({...material,color:color('--ink',0xeeeeee),opacity:.65,size:4,sizeAttenuation:false}));
+      mark.renderOrder=-9;grid.add(mark);this.scene.add(grid);
+    }
     initWorldAxes(){
       const box=document.createElement('div');box.id='world-axis';box.dataset.frame='world';box.setAttribute('role','img');
       box.setAttribute('aria-label','世界坐标：X正向右、负向左；Y正向后、负向前；Z正向上、负向下。轴图随相机转动，不随对象转动。');
@@ -112,8 +135,16 @@
       const distance=Math.max(1+need,.5)*1.06;
       this.orbit.target.set(0,0,0);this.camera.position.copy(dir).multiplyScalar(distance);this.orbit.update();this.render();}
     screen(id){const p=this.model.bounds([id]).getCenter(new THREE.Vector3()).project(this.camera),r=this.renderer.domElement.getBoundingClientRect();return {x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};}
-    pick(e,forCommand=false){const r=this.renderer.domElement.getBoundingClientRect();this.mouse.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);this.scene.updateMatrixWorld();this.ray.setFromCamera(this.mouse,this.camera);
+    pick(e,forCommand=false,accept=null){const r=this.renderer.domElement.getBoundingClientRect();this.mouse.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);this.scene.updateMatrixWorld();this.ray.setFromCamera(this.mouse,this.camera);
       if(e.altKey&&!forCommand){const h=this.ray.intersectObjects(this.ghostHits||[],false)[0];return h?.object.userData.id||null;}
+      if(forCommand&&accept){
+        // 先过滤候选，再按距离选中，透明毛坯不能挡住后方合法成员。
+        const labels=this.ray.intersectObjects([...this.annotationView.meshes.values()].filter(m=>m.userData.enabled&&accept(m.userData.id)),false);
+        const blocks=this.ray.intersectObject(this.proxy,false),ghosts=this.ray.intersectObjects((this.ghostHits||[]).filter(m=>accept(m.userData.id)),false);
+        const candidates=[...labels,...ghosts].map(h=>({id:h.object.userData.id,d:h.distance}));
+        candidates.push(...blocks.map(h=>({id:this.blockIds[h.instanceId],d:h.distance})).filter(h=>accept(h.id)));
+        candidates.sort((a,b)=>a.d-b.d);return candidates[0]?.id||null;
+      }
       const label=forCommand?this.ray.intersectObjects([...this.annotationView.meshes.values()].filter(m=>m.userData.enabled),false)[0]:this.annotationView.pick(this.ray),hit=this.ray.intersectObject(this.proxy,false)[0],ghost=forCommand?this.ray.intersectObjects(this.ghostHits||[],false)[0]:null;
       const candidates=[label&&{id:label.object.userData.id,d:label.distance},hit&&{id:this.blockIds[hit.instanceId],d:hit.distance},ghost&&{id:ghost.object.userData.id,d:ghost.distance}].filter(Boolean).sort((a,b)=>a.d-b.d);return candidates[0]?.id||null;}
     structure(){

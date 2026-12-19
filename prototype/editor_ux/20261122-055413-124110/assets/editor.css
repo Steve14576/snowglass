@@ -6,7 +6,7 @@
   --warning:38 78% 66%; --danger:2 65% 66%;
   --line:240 4% 27%; --curve-bg:240 5% 5%; --blue:205 45% 70%;
   --support-panel:240 5% 8%; --profile-guide:240 4% 27%;
-  --axis-x:2 82% 72%; --axis-y:130 55% 69%; --axis-z:210 90% 73%;
+  --axis-x:2 82% 72%; --axis-y:130 55% 69%; --axis-z:210 90% 73%; --xy-grid:215 14% 52%;
   --sidebar-width:380px; --tree-height:400px; --row:21px;
   --split-arrow-width:22px;
   --edit-gap:6px; --edit-inset:10px; --edit-radius:5px;
@@ -23,14 +23,16 @@
 .edit-cli:focus-visible{outline:none;box-shadow:none}
 #text-edit-content{width:100%;background:hsl(var(--surface));color:hsl(var(--ink));border:1px solid hsl(var(--border));border-radius:3px;padding:6px;font:inherit}
 #text-edit-error{color:hsl(var(--danger))}
-.edit-cli-prompt,.edit-cli-options{display:inline-flex;align-items:center;gap:2px;white-space:nowrap;flex:none}
+.edit-cli-prompt,.edit-cli-options{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;flex:none}
 .edit-cli-prompt{margin:0;font:inherit}
+.edit-cli-node{color:hsl(var(--muted))}
+.edit-cli-options:empty,.edit-cli-readout:empty,.edit-cli-error:empty{display:none}
 .edit-cli .edit-cli-link{appearance:none;display:inline;padding:0 2px;border:0;border-radius:0;background:none;box-shadow:none;font:inherit;color:hsl(var(--info));line-height:1.5;text-decoration:underline;text-underline-offset:3px}
-.edit-cli .edit-cli-link:hover,.edit-cli .edit-cli-link:focus-visible{background:none;color:hsl(var(--ink));outline:none;box-shadow:none}
-.edit-cli .edit-cli-link[aria-pressed='true']{color:hsl(var(--ink));font-weight:600}
+.edit-cli .edit-cli-link:hover,.edit-cli .edit-cli-link:focus-visible{background:none;color:hsl(var(--ink));box-shadow:none}
+.edit-cli .edit-cli-link:focus-visible{outline:1px solid currentColor;outline-offset:1px}
+.edit-cli .edit-cli-link[aria-current='true']{font-weight:600}
 .edit-cli .edit-cli-input{flex:1 0 140px;min-width:140px;max-width:280px;border:0;border-radius:0;background:transparent;color:hsl(var(--ink));padding:0 3px;font:inherit;box-shadow:none;outline:none}
-.edit-cli .edit-cli-param{width:6ch;min-width:4ch;max-width:150px;border:0;border-radius:0;background:transparent;color:hsl(var(--ink));padding:0;font:inherit;box-shadow:none}
-.edit-cli .edit-cli-param[type='text']{width:18ch}
+.edit-cli-options>.edit-cli-input{width:18ch;flex:0 0 auto}
 .edit-cli-error{color:hsl(var(--danger));white-space:nowrap;flex:none}
 .edit-cli-readout{color:hsl(var(--muted));white-space:nowrap;flex:none;font:inherit}
 #view[data-edit-command] canvas{cursor:crosshair}

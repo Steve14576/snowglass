@@ -2,7 +2,10 @@
 (() => {
   'use strict';
   const PLANES={xy:[0,1,2],xz:[0,2,1],yz:[1,2,0]},axis=i=>new THREE.Vector3().setComponent(i,1);
-  const tint=(token='--edit-preview')=>new THREE.Color('hsl('+getComputedStyle(document.documentElement).getPropertyValue(token).trim()+')');
+  const tint=(token='--edit-preview')=>{
+    const [h,s,l]=getComputedStyle(document.documentElement).getPropertyValue(token).trim().split(/\s+/).map(parseFloat);
+    return [h,s,l].every(Number.isFinite)?new THREE.Color().setHSL(h/360,s/100,l/100):new THREE.Color(0xffbd69);
+  };
   const numbers=text=>{const raw=String(text).trim(),tokens=/[,，;；]/.test(raw)?raw.split(/[,，;；]/):raw.split(/\s+/);if(tokens.some(v=>!v.trim()))throw Error('数值不能留空');return tokens.map(Number);};
   function vector(text){const v=numbers(text);if(v.length!==3||v.some(n=>!Number.isFinite(n)))throw Error('输入三个世界坐标，例如 0, 0, 0（mm）');return v;}
   function scalar(text,positive=true){const v=numbers(text);if(v.length!==1||!Number.isFinite(v[0])||(positive?v[0]<=0:v[0]===0))throw Error(positive?'输入正的长度数值（mm）':'输入非零高度（mm，可负）');return v[0];}
@@ -42,7 +45,7 @@
     }
     wire(geometry,matrix){const line=new THREE.LineSegments(new THREE.EdgesGeometry(geometry),new THREE.LineBasicMaterial({color:tint(),depthTest:false}));geometry.dispose();line.matrixAutoUpdate=false;line.matrix.copy(matrix);this.preview.add(line);}
     box(c){const v=c.values,current=c.current();if(c.id!=='box')return null;
-      if((v.boxMode||'center')==='center'){
+      if((v.boxMode||'three')==='center'){
         let center=v.center?.slice(),dims=(v.dims||[0,0,0]).slice();
         if(c.step().key==='center')center=current||c.hover;
         const i=c.step().dimension;if(i!==undefined)dims[i]=current||c.hover||0;
