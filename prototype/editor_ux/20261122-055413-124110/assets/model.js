@@ -107,7 +107,7 @@
     roots(ids){const set=new Set(ids.filter(id=>this.nodes.has(id)));return [...set].filter(id=>{let n=this.nodes.get(id);while(n.parent){if(set.has(n.parent))return false;n=this.nodes.get(n.parent);}return true;});}
     chain(id){const n=this.nodes.get(id);if(!n||!n.parent)return I();if(UXAnnotationState.is(n))return UXAnnotationState.frame(this,id);return this.chain(n.parent).multiply(matrix(n.local));}
     world(id){const n=this.nodes.get(id);if(UXAnnotationState.is(n))return UXAnnotationState.world(this,id);const m=this.chain(id);if(n.type==='block')return clampAxes(m.multiply(this.bases.get(id).matrix));
-      if(n.type==='ghost'){const d=n.data;return m.multiply(UXCoordinates.basis()).multiply(I().makeScale(...(d.shape==='box'?d.dims:[2*d.radius,d.height,2*d.radius])));}return m;}
+      if(n.type==='ghost'){const d=n.data;return m.multiply(UXCoordinates.basis()).multiply(I().makeScale(...(d.shape==='box'?d.dims:d.shape==='sphere'?[2*d.radius,2*d.radius,2*d.radius]:[2*d.radius,d.height,2*d.radius])));}return m;}
     objectFrame(id){const w=this.world(id);return ['block','ghost','label'].includes(this.nodes.get(id).type)?w.multiply(UXCoordinates.inverse()):w;}
     geometryFrame(id){return this.chain(id).multiply(UXCoordinates.basis());}
     leaves(ids){return [...new Set(ids.flatMap(id=>[id,...this.descendants(id)]))].filter(id=>['block','ghost','label'].includes(this.nodes.get(id)?.type));}
@@ -161,13 +161,15 @@
     rename(id,name){if(this.nodes.get(id).type==='label'){UXAnnotationState.text(this,id,String(name));return;}if(!['group','ghost','labelGroup'].includes(this.nodes.get(id).type))throw Error('只改操作组／毛坯／标签名，不改源张量身份');this.commit(()=>this.nodes.get(id).name=String(name).slice(0,120));}
     geometryBase(id){const n=this.nodes.get(id);
       if(n.type==='block')return this.bases.get(id).matrix.clone();
-      if(n.type==='ghost'){const d=n.data;return UXCoordinates.basis().multiply(I().makeScale(...(d.shape==='box'?d.dims:[2*d.radius,d.height,2*d.radius])));}
+      if(n.type==='ghost'){const d=n.data;return UXCoordinates.basis().multiply(I().makeScale(...(d.shape==='box'?d.dims:d.shape==='sphere'?[2*d.radius,2*d.radius,2*d.radius]:[2*d.radius,d.height,2*d.radius])));}
       return I();
     }
     individualFrames(ids){return this.leaves(ids).map(id=>({id,frame:UXAnnotationState.is(this.nodes.get(id))?this.chain(id):this.world(id)}));}
     applyIndividualFrames(records,change,translation=null){
       const linear=change.clone();linear.elements[12]=linear.elements[13]=linear.elements[14]=0;
-      for(const {id,frame} of records){
+      // 先更新源，再按操作起点的世界帧写文字，避免混选时跟随累计两遍。
+      const ordered=records.slice().sort((a,b)=>Number(UXAnnotationState.is(this.nodes.get(a.id)))-Number(UXAnnotationState.is(this.nodes.get(b.id))));
+      for(const {id,frame} of ordered){
         const position=new THREE.Vector3().setFromMatrixPosition(frame);if(translation)position.add(translation);
         const target=linear.clone().multiply(frame).setPosition(position),n=this.nodes.get(id);
         if(UXAnnotationState.is(n)){UXAnnotationState.setFrame(this,id,target);continue;}
@@ -190,11 +192,14 @@
       if(center==='individual'&&operation!=='translate'&&(operation||hasLinear)){
         this.applyIndividualFrames(this.individualFrames(roots),delta);return;
       }
-      for(const id of roots){const n=this.nodes.get(id);if(['project','global','reference','annotationRoot'].includes(n.type))continue;
-        if(UXAnnotationState.is(n)){UXAnnotationState.delta(this,id,delta,operation);continue;}
-        const parent=this.chain(n.parent),local=parent.clone().invert().multiply(delta).multiply(parent).multiply(matrix(n.local));
-        this.setLocal(id,local,operation);
+      const annotations=roots.filter(id=>UXAnnotationState.is(this.nodes.get(id))&&this.nodes.get(id).type!=='annotationRoot');
+      const frames=[...new Set(annotations.flatMap(id=>[id,...this.descendants(id)]))].map(id=>({id,frame:this.chain(id)})).sort((a,b)=>this.ancestors(a.id).length-this.ancestors(b.id).length);
+      for(const id of roots){const n=this.nodes.get(id);if(['project','global','reference','annotationRoot'].includes(n.type)||UXAnnotationState.is(n))continue;
+        const parent=this.chain(n.parent),local=parent.clone().invert().multiply(delta).multiply(parent).multiply(matrix(n.local));this.setLocal(id,local,operation);
       }
+      // 跟随已因源变化更新；先恢复明确选中文字的起点世界帧，再施加本次直接变换。
+      for(const r of frames)UXAnnotationState.setFrame(this,r.id,r.frame);
+      for(const id of annotations)UXAnnotationState.delta(this,id,delta,operation);
     }
     transform(ids,delta,operation=null,center='group'){this.commit(()=>this.delta(ids,delta,operation,center));}
     /** 相对默认位置的参数化变换：偏移(mm)、旋转(弧度)、缩放倍数。 */
@@ -225,12 +230,12 @@
     }
     ancestors(id){const out=[];let n=this.nodes.get(id);while(n?.parent){out.push(n.parent);n=this.nodes.get(n.parent);}return out;}
     changes(id,parent){const keys=(UXAnnotationState.is(this.nodes.get(id))?UXAnnotationState.STYLE:LOCAL).filter(k=>!Object.hasOwn(this.nodes.get(id).overrides,k));return keys.filter(k=>JSON.stringify(this.resolve(id,k).value)!==JSON.stringify(this.resolve(parent,k).value));}
-    group(ids){if(ids.some(id=>UXAnnotationState.is(this.nodes.get(id))))return UXAnnotationState.group(this,ids);let result;this.commit(()=>{
+    group(ids,name=null){if(ids.some(id=>UXAnnotationState.is(this.nodes.get(id))))return UXAnnotationState.group(this,ids,name);let result;this.commit(()=>{
       ids=this.roots(ids);if(!ids.length||ids.some(id=>['project','global','work','text','vision','refs'].includes(id)))throw Error('请选择块、层、操作组或毛坯');
       const chains=ids.map(id=>this.ancestors(id));const parent=chains[0].find(id=>chains.every(c=>c.includes(id)));
       if(!parent||parent==='project')throw Error('首批不跨作品与参照打组');
       const center=this.bounds(ids).getCenter(new THREE.Vector3()).applyMatrix4(this.chain(parent).invert());
-      let id;do{id='group-'+this.seq++;}while(this.nodes.has(id));const n=new Node(id,'group','组 '+(this.seq-1),parent);n.local=arr(I().makeTranslation(...center.toArray()));
+      let id;do{id='group-'+this.seq++;}while(this.nodes.has(id));const n=new Node(id,'group',name||'组 '+(this.seq-1),parent);n.local=arr(I().makeTranslation(...center.toArray()));
       // 变换中心默认“总体”；与标签组同一个词与同一个语义（annotation_state 的实践）。
       n.data={transformCenter:'group'};this.nodes.set(id,n);
       ids.forEach(v=>this.move(v,id));result=id;
@@ -243,6 +248,8 @@
     removeMany(ids){UXAnnotationState.remove(this,ids);}
     planLabels(id,options){return UXAnnotationMath.generate(this,id,options);}
     createLabels(plan,append=false){return UXAnnotationState.create(this,plan,append);}
+    createFreeText(text,frame,styles){return UXAnnotationState.createFree(this,text,frame,styles);}
+    detachText(ids){return UXAnnotationState.detach(this,ids);}
     setLabelText(id,text){UXAnnotationState.text(this,id,text);}
     setLabelCenter(id,value){UXAnnotationState.setCenter(this,id,value);}
     /** 操作组的变换中心：'group'（总体，绕组中心）| 'individual'（各自，绕每块自身中心）。 */
@@ -250,7 +257,9 @@
     groupCenter(id){const n=this.nodes.get(id);return n?.type==='group'?(n.data?.transformCenter||'group'):'group';}
     setLabelAlignment(id,value){UXAnnotationState.setAlignment(this,id,value);}
     annotations(ids){return UXAnnotationState.exportLabels(this,ids);}
-    newGhost(shape){let id;this.commit(()=>{id='ghost-'+Date.now().toString(36)+'-'+this.seq++;const n=new Node(id,'ghost','参照毛坯 '+this.seq,'refs');n.data={shape,dims:[25,40,25],radius:12.5,height:40,margin:2.5};this.nodes.set(id,n);if(!this.primaryGhost)this.primaryGhost=id;});return id;}
+    newGhost(shape,options={}){if(!['box','cylinder','sphere'].includes(shape))throw Error('未知毛坯形状');const position=options.position||[0,0,0],dims=options.dims||[25,40,25],radius=options.radius??12.5;
+      if(!Array.isArray(position)||position.length!==3||position.some(v=>!Number.isFinite(v))||!Array.isArray(dims)||dims.length!==3||dims.some(v=>!Number.isFinite(v)||v<=0)||!Number.isFinite(radius)||radius<=0)throw Error('毛坯位置或尺寸无效');
+      let id;this.commit(()=>{id='ghost-'+Date.now().toString(36)+'-'+this.seq++;const n=new Node(id,'ghost','参照毛坯 '+this.seq,'refs');n.data={shape,dims:shape==='sphere'?[2*radius,2*radius,2*radius]:dims.slice(),radius,height:shape==='sphere'?2*radius:40,margin:2.5};n.local=arr(I().makeTranslation(...position));this.nodes.set(id,n);if(!this.primaryGhost)this.primaryGhost=id;});return id;}
     ghostField(id,key,v){this.commit(()=>{const n=this.nodes.get(id);if(n.type!=='ghost'||!Number.isFinite(v)||(key==='margin'?v<0:v<=0))throw Error('毛坯尺寸须为正，预留可为零');
       if(typeof key==='number')n.data.dims[key]=v;else n.data[key]=v;});}
     load(doc){
@@ -270,7 +279,7 @@
         for(const [key,v] of Object.entries(n.overrides||{})){if(!LOCAL.includes(key)||['global','project','reference','ghost'].includes(n.type)||(key==='labelEnabled'&&!UXAnnotationState.is(n)))throw Error('非法局部参数');validParam(key,v);}
         if(n.type==='block'){if(n.id!==n.sourceId||(!this.topo.blocks.some(b=>b.id===n.sourceId)&&n.sourceId!=='mtp')||sources.has(n.sourceId))throw Error('源块身份不能重复或更换');sources.add(n.sourceId);}
         if(n.type==='group'&&n.data?.transformCenter!==undefined&&!['group','individual'].includes(n.data.transformCenter))throw Error('操作组变换中心无效');
-        if(n.type==='ghost'){const d=n.data;if(!d||!['box','cylinder'].includes(d.shape)||!Array.isArray(d.dims)||d.dims.length!==3||[...d.dims,d.radius,d.height].some(v=>!Number.isFinite(v)||v<=0)||!Number.isFinite(d.margin)||d.margin<0)throw Error('毛坯属性无效');}
+        if(n.type==='ghost'){const d=n.data;if(!d||!['box','cylinder','sphere'].includes(d.shape)||!Array.isArray(d.dims)||d.dims.length!==3||[...d.dims,d.radius,d.height].some(v=>!Number.isFinite(v)||v<=0)||!Number.isFinite(d.margin)||d.margin<0)throw Error('毛坯属性无效');}
         map.set(n.id,n);
       }
       const roots={project:['project',null],global:['global','project'],work:['root','project'],text:['tower','work'],vision:['tower','work'],refs:['reference','project']};

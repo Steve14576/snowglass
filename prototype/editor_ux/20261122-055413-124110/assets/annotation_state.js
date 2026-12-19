@@ -6,7 +6,7 @@
   function ensureRoot(model){if(!model.nodes.has('annotations'))model.nodes.set('annotations',new UXModel.Node('annotations','annotationRoot','标注','project'));}
   function effective(model,id){let n=model.nodes.get(id);while(is(n)){if(n.data?.follow)return n.data.follow;n=model.nodes.get(n.parent);}return null;}
   function follow(model,id){
-    const f=effective(model,id);if(!f)return I();if(f.frozen)return mat(f.frozen);
+    const f=effective(model,id);if(!f||f.detached)return I();if(f.frozen)return mat(f.frozen);
     return UXAnnotationMath.pose(model,f.sourceId).multiply(mat(f.reference).invert());
   }
   function beforeLocal(model,id){
@@ -66,13 +66,13 @@
     n.parent=parent;setFrame(model,id,w);
   }
   function next(model,prefix){let id;do{id=prefix+'-'+model.seq++;}while(model.nodes.has(id));return id;}
-  function group(model,ids){
+  function group(model,ids,name=null){
     let result;model.commit(()=>{
       ids=model.roots(ids);if(!ids.length||ids.some(id=>!is(model.nodes.get(id))||id==='annotations'))throw Error('只选择标注分支里的标签或标签组');
       const chains=ids.map(id=>model.ancestors(id)),parent=chains[0].find(id=>chains.every(c=>c.includes(id)));
       if(!is(model.nodes.get(parent)))throw Error('标注不能跨分支打组');
       const center=model.bounds(ids).getCenter(new THREE.Vector3()).applyMatrix4(model.chain(parent).invert()),id=next(model,'label-group');
-      const n=new UXModel.Node(id,'labelGroup','标签组 '+id.split('-').pop(),parent);n.data={base:I().makeTranslation(...center.toArray()).toArray(),recipe:null};model.nodes.set(id,n);
+      const n=new UXModel.Node(id,'labelGroup',name||'标签组 '+id.split('-').pop(),parent);n.data={base:I().makeTranslation(...center.toArray()).toArray(),recipe:null};model.nodes.set(id,n);
       ids.forEach(child=>move(model,child,id));result=id;
     });return result;
   }
@@ -94,6 +94,19 @@
       model.validate(model.snapshot());result=id;
     });return result;
   }
+  function createFree(model,value,worldFrame,styles={}){
+    UXAnnotationMath.measure(value,styles.labelFont||model.resolve('global','labelFont').value);validateMatrix(worldFrame.toArray());
+    for(const [key,v] of Object.entries(styles)){if(!STYLE.includes(key))throw Error('自由文本样式无效');UXModel.validParam(key,v);}
+    let result;model.commit(()=>{ensureRoot(model);const id=next(model,'label'),n=new UXModel.Node(id,'label',value,'annotations');
+      n.data={text:value,fontSizing:UXAnnotationMath.FONT_SIZING,members:[],base:worldFrame.toArray(),follow:{detached:true}};n.overrides=copy(styles);model.nodes.set(id,n);model.validate(model.snapshot());result=id;});return result;
+  }
+  function detach(model,ids){model.commit(()=>{
+    const nodes=[...new Set(model.roots(ids).flatMap(id=>[id,...model.descendants(id)]))].map(id=>model.nodes.get(id));
+    if(nodes.some(n=>!is(n)||n.type==='annotationRoot'))throw Error('只对文本或标签组解绑');
+    const frames=nodes.map(n=>({id:n.id,world:frame(model,n.id)})).sort((a,b)=>model.ancestors(a.id).length-model.ancestors(b.id).length);
+    for(const n of nodes){n.data.follow={detached:true};if(n.type==='label')n.data.members=[];else n.data.recipe=null;}
+    for(const r of frames)setFrame(model,r.id,r.world);model.validate(model.snapshot());
+  });}
   function remove(model,ids){
     model.commit(()=>{
       const removed=new Set(model.roots(ids).flatMap(id=>[id,...model.descendants(id)]));
@@ -120,10 +133,12 @@
       if(n.type==='labelGroup'&&d.transformCenter!==undefined&&!['group','individual'].includes(d.transformCenter))throw Error('标签组变换中心无效');
       if(n.type==='label'&&d.fontSizing!==undefined&&d.fontSizing!==UXAnnotationMath.FONT_SIZING)throw Error('标签字号标尺无效');
       if(n.type==='labelGroup'&&((d.textAlign!==undefined&&!['left','right','center'].includes(d.textAlign))||(d.alignmentGuide!==undefined&&(!d.textAlign||!Number.isFinite(d.alignmentGuide)))))throw Error('标签组对齐属性无效');
-      if(n.type==='label'){if(!ids(d.members)||!d.members.length)throw Error('标签成员身份无效');UXAnnotationMath.measure(d.text,'Microsoft YaHei');}
+      if(n.type==='label'){let p=n,binding=null;while(is(p)){if(p.data?.follow){binding=p.data.follow;break;}p=map.get(p.parent);}
+        if(!ids(d.members)||!d.members.length&&binding&&!binding.detached)throw Error('标签成员身份无效');UXAnnotationMath.measure(d.text,'Microsoft YaHei');}
       if(n.type==='labelGroup'&&d.recipe!==null){const r=d.recipe;if(!r||Object.keys(r).some(k=>!['sourceId','axis','mode','side','face','gap','tolerance','scopeIds','font','height'].includes(k))||!known.has(r.sourceId)||!['x','y','z'].includes(r.axis)||!Number.isInteger(r.mode)||r.mode<0||r.mode>2||!ids(r.scopeIds)||!r.scopeIds.length||!Number.isFinite(r.gap)||r.gap<0||!/^[-+][xyz]$/.test(r.side)||!['-y','+z'].includes(r.face)||r.tolerance!==UXAnnotationMath.EPS)throw Error('标注生成配方无效');UXModel.validParam('labelFont',r.font);UXModel.validParam('labelSize',r.height);}
-      if(d.follow){const f=d.follow;if(Object.keys(f).some(k=>!['sourceId','reference','frozen','lostSource'].includes(k)))throw Error('跟随字段无效');
-        if(f.frozen){if(f.sourceId!==null||!known.has(f.lostSource))throw Error('失源标记无效');validateRigid(f.frozen);}
+      if(d.follow){const f=d.follow;if(Object.keys(f).some(k=>!['sourceId','reference','frozen','lostSource','detached'].includes(k)))throw Error('跟随字段无效');
+        if(f.detached===true){if(Object.keys(f).length!==1)throw Error('自由文本不能同时保存源跟随');}
+        else if(f.frozen){if(f.sourceId!==null||!known.has(f.lostSource))throw Error('失源标记无效');validateRigid(f.frozen);}
         else{if(!known.has(f.sourceId)||map.get(f.sourceId)?.type!=='block')throw Error('跟随必须引用存在的源块');validateRigid(f.reference);}
       }
     }
@@ -150,5 +165,5 @@
         glyph_geometry:depth>0&&outline&&outline.groups.length?'字形轮廓＋沿法向挤出；加工点化与厂家读取契约未接入':'未接入：仅固定朝向纹理平面'};
     });
   }
-  window.UXAnnotationState={TYPES,STYLE,is,ensureRoot,effective,follow,beforeLocal,frame,world,setFrame,setLocal,alignRows,setAlignment,fontChanged,centerMode,setCenter,delta,inBranch,move,group,ungroup,create,remove,text,validate,exportLabels};
+  window.UXAnnotationState={TYPES,STYLE,is,ensureRoot,effective,follow,beforeLocal,frame,world,setFrame,setLocal,alignRows,setAlignment,fontChanged,centerMode,setCenter,delta,inBranch,move,group,ungroup,create,createFree,detach,remove,text,validate,exportLabels};
 })();

@@ -93,7 +93,7 @@
     resize(){const w=this.element.clientWidth,h=this.element.clientHeight;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.render();}
     setMode(mode){this.mode=mode;if(mode==='off')this.gumball.detach();else this.gumball.setMode(mode);this.syncPivot();}
     select(ids){this.selected=ids;this.syncPivot();}
-    syncPivot(){if(this.previewReadOnly){this.gumball.detach();return;}if(this.gumball.dragging)return;const T=THREE,ids=this.selected.filter(id=>this.model.nodes.has(id)&&this.model.active(id)&&!['project','global','reference','annotationRoot'].includes(this.model.nodes.get(id).type));
+    syncPivot(){if(this.previewReadOnly||this.commandTool?.active){this.gumball.detach();return;}if(this.gumball.dragging)return;const T=THREE,ids=this.selected.filter(id=>this.model.nodes.has(id)&&this.model.active(id)&&!['project','global','reference','annotationRoot'].includes(this.model.nodes.get(id).type));
       if(!ids.length||this.mode==='off'){this.gumball.detach();return;}const bounds=this.model.bounds(ids);if(bounds.isEmpty()){this.gumball.detach();return;}
       this.pivot.position.copy(bounds.getCenter(new T.Vector3()));
       // 单选时手柄姿态跟随对象自身旋转；多选保持世界轴，避免每个对象各转一个角度而无语义。
@@ -112,8 +112,10 @@
       const distance=Math.max(1+need,.5)*1.06;
       this.orbit.target.set(0,0,0);this.camera.position.copy(dir).multiplyScalar(distance);this.orbit.update();this.render();}
     screen(id){const p=this.model.bounds([id]).getCenter(new THREE.Vector3()).project(this.camera),r=this.renderer.domElement.getBoundingClientRect();return {x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};}
-    pick(e){const r=this.renderer.domElement.getBoundingClientRect();this.mouse.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);this.scene.updateMatrixWorld();this.ray.setFromCamera(this.mouse,this.camera);
-      if(e.altKey){const h=this.ray.intersectObjects(this.ghostHits||[],false)[0];return h?.object.userData.id||null;}const label=this.annotationView.pick(this.ray),hit=this.ray.intersectObject(this.proxy,false)[0];return label&&(!hit||label.distance<hit.distance)?label.object.userData.id:hit?this.blockIds[hit.instanceId]:null;}
+    pick(e,forCommand=false){const r=this.renderer.domElement.getBoundingClientRect();this.mouse.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);this.scene.updateMatrixWorld();this.ray.setFromCamera(this.mouse,this.camera);
+      if(e.altKey&&!forCommand){const h=this.ray.intersectObjects(this.ghostHits||[],false)[0];return h?.object.userData.id||null;}
+      const label=forCommand?this.ray.intersectObjects([...this.annotationView.meshes.values()].filter(m=>m.userData.enabled),false)[0]:this.annotationView.pick(this.ray),hit=this.ray.intersectObject(this.proxy,false)[0],ghost=forCommand?this.ray.intersectObjects(this.ghostHits||[],false)[0]:null;
+      const candidates=[label&&{id:label.object.userData.id,d:label.distance},hit&&{id:this.blockIds[hit.instanceId],d:hit.distance},ghost&&{id:ghost.object.userData.id,d:ghost.distance}].filter(Boolean).sort((a,b)=>a.d-b.d);return candidates[0]?.id||null;}
     structure(){
       const T=THREE,M=this.model;let fi=0,si=0,pi=0,di=0,oi=0;this.blockIds=[];this.clear(this.highlights);
       const parOf=new Map((M.topo.blocks||[]).map(b=>[b.id,b.parallel||1]));
@@ -164,6 +166,7 @@
         const d=n.data,inner=UXChecks.inset(M,n.id),world=M.geometryFrame(n.id);
         for(const inset of [false,true]){
           let geo;if(d.shape==='box'){const dims=inset?inner.dims:d.dims;if(dims.some(v=>v<=0))continue;geo=new T.BoxGeometry(...dims);}
+          else if(d.shape==='sphere'){const r=inset?inner.radius:d.radius;if(r<=0)continue;geo=new T.SphereGeometry(r,32,20);}
           else{const r=inset?inner.radius:d.radius,h=inset?inner.height:d.height;if(r<=0||h<=0)continue;geo=new T.CylinderGeometry(r,r,h,40);}
           const selected=this.selected.includes(n.id),line=new T.LineSegments(new T.EdgesGeometry(geo),new T.LineBasicMaterial({color:selected?0x88d8c2:inset?0x4b6262:0x64747b,transparent:true,opacity:inset?.35:.6}));
           line.matrixAutoUpdate=false;line.matrix.copy(world);this.ghosts.add(line);

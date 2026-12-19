@@ -6,10 +6,10 @@
     if(!ids.every(id=>UXAnnotationState.is(M.nodes.get(id)))){ins.note(ins.element,'模型与标注混合选择时仅显示变换读数；请分开编辑样式。');return true;}
     const body=ins.section('labels','文字与输出'),single=ids.length===1?M.nodes.get(ids[0]):null;
     if(single?.type==='label'){
-      const row=document.createElement('div');row.className='prop-row';const label=document.createElement('label');label.textContent='标签自己的文字';label.htmlFor='annotation-text';
+      const row=document.createElement('div');row.className='prop-row';const label=document.createElement('label');label.textContent='文本内容';label.htmlFor='annotation-text';
       const input=document.createElement('input');input.id=label.htmlFor;input.type='text';input.maxLength=80;input.value=single.data.text;
       input.onchange=()=>ins.safe(()=>M.setLabelText(single.id,input.value));row.append(label,input);body.append(row);
-      ins.note(body,'对应源块：'+single.data.members.join('、'));
+      ins.note(body,single.data.members.length?'对应源块：'+single.data.members.join('、'):'自由文本：不绑定源对象，可双击编辑内容。');
     }
     if(single?.type==='labelGroup'){
       const row=document.createElement('div');row.className='prop-row';const label=document.createElement('label');label.textContent='组内文字对齐';label.htmlFor='label-text-align';
@@ -24,7 +24,7 @@
     ins.note(body,'厚度是沿字面法向的挤出深度，灰度是文字进入输出的灰度；两者可逐级继承或锁定；点距不跟随文字，由全局灰度到加工参数统一决定。');
     if(single?.type==='labelGroup'&&M.leaves([single.id]).some(id=>M.nodes.get(id).data.fontSizing!==UXAnnotationMath.FONT_SIZING))ins.note(body,'此组含旧字号口径的标签，先保留原尺寸；实际修改本组字号时，跟随它的成员采用统一标尺。仅查看或锁定同值不改变尺寸。');
     const f=single&&UXAnnotationState.effective(M,single.id);
-    if(f)ins.note(body,f.lostSource?'源块已删除：'+f.lostSource+'；保留最后位置，跟随已解除。':'跟随源块：'+f.sourceId+'；跟随平移／旋转，不继承源缩放。');
+    if(f)ins.note(body,f.detached?'自由文本：没有源跟随；可独立移动、旋转和缩放。':f.lostSource?'源块已删除：'+f.lostSource+'；保留最后位置，跟随已解除。':'跟随源块：'+f.sourceId+'；跟随平移／旋转，不继承源缩放。');
     if(single?.data?.recipe){const r=single.data.recipe;ins.note(body,r.sourceId+' · '+UXAnnotationMath.MODES[r.axis][r.mode].name+' · 初始放置'+r.side+' · 初始朝向'+r.face+'；包含'+M.leaves([single.id]).length+'个标签。');}
     ins.note(body,'显示时进入切片与输出；隐藏后对象和缓存仍留在工程里。隐藏标签组会停用整组，恢复组不会清除成员自己的隐藏状态。镜头外或背面不等于隐藏。');
     const save=document.createElement('button');save.textContent='保存标注定义';save.onclick=()=>ins.actions.saveAnnotations?.(ids.slice());body.append(save);
@@ -63,7 +63,7 @@
     if(node.type==='label')lines.push('文字：'+node.data.text,'源成员：'+node.data.members.join('、'));
     else if(node.type==='labelGroup')lines.push('标签组 · '+model.leaves([node.id]).length+'个标签');
     else lines.push('独立标注分支，不计入权重块');
-    if(f)lines.push(f.lostSource?'跟随已解除 · 源缺失 '+f.lostSource:'跟随 '+f.sourceId+' · 平移／旋转');
+    if(f)lines.push(f.detached?'自由文本 · 无源绑定':f.lostSource?'跟随已解除 · 源缺失 '+f.lostSource:'跟随 '+f.sourceId+' · 平移／旋转');
     if(node.type==='label'){const normal=new THREE.Vector3(0,0,1).applyMatrix3(new THREE.Matrix3().getNormalMatrix(model.world(node.id))).normalize();lines.push('字面世界方向：'+normal.toArray().map(v=>v.toFixed(3)).join('、'));}
     lines.push('轻化：固定朝向贴图；细化：带灰度的字形挤出实体；加工点化未接入');return lines;
   }

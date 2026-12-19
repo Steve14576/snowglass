@@ -73,6 +73,8 @@
     <p id="boot-hint"></p>
     <p id="boot-cmd" class="boot-cmd"></p>
   </div>
+  <div id="edit-tools" class="edit-tools" role="toolbar" aria-label="编辑工具"></div>
+  <section id="edit-cli" class="edit-cli" aria-label="编辑命令与参数"></section>
   <div class="view-tools">
     <div class="seg" role="group" aria-label="变换手柄">
       <button data-mode="translate" title="W">移动</button><button data-mode="rotate" title="E">旋转</button><button data-mode="scale" title="R">缩放</button><button data-mode="off" title="Q">关</button>
@@ -135,6 +137,7 @@
   <div class="context-separator" role="separator"></div>
   <button id="context-remove" class="danger" role="menuitem"><span>删除</span><kbd>Delete</kbd></button>
 </div>
+<dialog id="text-edit-dialog"><h2>编辑文本</h2><p>只改文字内容；保留位置、样式和源跟随。</p><label class="dialog-row">文字<textarea id="text-edit-content" maxlength="80" rows="3"></textarea></label><p id="text-edit-error" role="alert"></p><div class="dialog-actions"><button id="text-edit-cancel" type="button">取消</button><button id="text-edit-save" type="button">保存文字</button></div></dialog>
 <dialog id="scheme-dialog"><form method="dialog"><h2 id="scheme-title">另切片为</h2><label class="dialog-row">方案名称<input id="scheme-name" maxlength="80" autocomplete="off"></label><p id="scheme-note" class="dialog-note" role="status"></p><div class="dialog-actions"><button value="cancel">取消</button><button id="scheme-ok" type="button">继续</button></div></form></dialog>
 <dialog id="confirm-dialog"><form method="dialog"><h2 id="confirm-title"></h2><pre id="confirm-body"></pre><div class="dialog-actions"><button value="cancel">取消</button><button id="confirm-ok" value="ok">确认</button></div></form></dialog>
 <dialog id="export-dialog"><h2>导出当前范围</h2><label class="dialog-row">格式<select id="export-format"><option value="3mf">3MF · 一级连续灰度</option><option value="ply">PLY · 二级纯点（未做下游验收）</option><option value="obj">OBJ · 二级独立实体</option><option value="stl">STL · 二级独立实体</option><option value="step">STEP · 二级封闭分面实体</option></select></label><p id="export-note" class="dialog-note"></p><div class="dialog-actions"><button id="export-close" type="button">关闭</button><button id="export-start" type="button">核验输入与预估</button></div></dialog>
@@ -168,5 +171,5 @@
   <p id="open-note" class="dialog-note"></p>
   <div class="dialog-actions"><button type="button" id="open-cancel">取消</button><button type="button" id="open-local">从本地 JSON 导入…</button></div>
 </form></dialog>
-<script src="assets/curve_math.js"></script><script src="assets/coordinates.js"></script><script src="assets/layout.js"></script><script src="assets/model.js"></script><script src="assets/annotation_math.js"></script><script src="assets/annotation_state.js"></script><script src="assets/glyph_geometry.js"></script><script src="assets/annotation_view.js"></script><script src="assets/annotation_ui.js"></script><script src="assets/data.js"></script><script src="assets/checks.js"></script><script src="assets/production.js"></script><script src="assets/scene.js"></script><script src="assets/pixel_layers.js"></script><script src="assets/progressive_snow.js"></script><script src="assets/secondary_preview.js"></script><script src="assets/tree.js"></script><script src="assets/curve_ui.js"></script><script src="assets/inspector.js"></script><script src="assets/slicing.js"></script><script src="assets/slice_schemes.js"></script><script src="assets/app.js"></script>
+<script src="assets/curve_math.js"></script><script src="assets/coordinates.js"></script><script src="assets/layout.js"></script><script src="assets/model.js"></script><script src="assets/annotation_math.js"></script><script src="assets/annotation_state.js"></script><script src="assets/glyph_geometry.js"></script><script src="assets/annotation_view.js"></script><script src="assets/annotation_ui.js"></script><script src="assets/data.js"></script><script src="assets/checks.js"></script><script src="assets/production.js"></script><script src="assets/scene.js"></script><script src="assets/pixel_layers.js"></script><script src="assets/progressive_snow.js"></script><script src="assets/secondary_preview.js"></script><script src="assets/tree.js"></script><script src="assets/curve_ui.js"></script><script src="assets/inspector.js"></script><script src="assets/slicing.js"></script><script src="assets/slice_schemes.js"></script><script src="assets/edit_geometry.js"></script><script src="assets/edit_actions.js"></script><script src="assets/edit_commands.js"></script><script src="assets/app.js"></script>
 </body></html>

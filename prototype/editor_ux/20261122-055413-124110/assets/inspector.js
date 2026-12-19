@@ -1,7 +1,7 @@
 /* 所选对象属性：继承值可直接改，改这一项才覆盖；固有身份不继承。 */
 (() => {
   'use strict';
-  const typeNames={global:'全局配置',root:'模型根',tower:'塔',layer:'层',group:'操作组',block:'权重功能块',ghost:'幽灵毛坯',reference:'参照集合',project:'工程',annotationRoot:'标注',labelGroup:'标签组',label:'独立标签'};
+  const typeNames={global:'全局配置',root:'模型根',tower:'塔',layer:'层',group:'操作组',block:'权重功能块',ghost:'幽灵毛坯',reference:'参照集合',project:'工程',annotationRoot:'文本与标注',labelGroup:'文本组',label:'文本对象'};
   const VIEWS=[['all','通用'],['slice','一级切片 Critical'],['subcell','二级切片 Critical']];
   // 唯一子选项卡注册表：父视图只能选择这里的完整子栏，不能改名称或内容。
   const TAB_REGISTRY={
@@ -184,10 +184,10 @@
       if(ids.every(id=>!['global','project','reference','annotationRoot'].includes(M.nodes.get(id).type)))this.transform(this.section('transform','变换 · 相对默认位置'));
       if(UXAnnotationUI.render(this)){this.syncPresentation();return;}
       if(ids.length===1&&first.type==='ghost'){
-        const body=this.section('ghost','毛坯基本特征与参照'),d=first.data;this.note(body,'形状：'+(d.shape==='box'?'长方体':'圆柱')+'；切换形状的换算未拍板，可新建另一形状。');
-        const fields=d.shape==='box'?[['宽 mm · 局部X',0,d.dims[0]],['高 mm · 局部Z',1,d.dims[1]],['深 mm · 局部Y',2,d.dims[2]]]:[['半径 mm','radius',d.radius],['高度 mm','height',d.height]];
+        const body=this.section('ghost','毛坯基本特征与参照'),d=first.data;this.note(body,'形状：'+(d.shape==='box'?'长方体':d.shape==='sphere'?'球':'圆柱')+'；可用编辑工具新建另一形状。');
+        const fields=d.shape==='box'?[['宽 mm · 局部X',0,d.dims[0]],['高 mm · 局部Z',1,d.dims[1]],['深 mm · 局部Y',2,d.dims[2]]]:d.shape==='sphere'?[['半径 mm','radius',d.radius]]:[['半径 mm','radius',d.radius],['高度 mm','height',d.height]];
         fields.push(['向内预留 mm','margin',d.margin]);for(const [name,key,value] of fields){const label=document.createElement('div');label.className='prop-row';const span=document.createElement('span');span.textContent=name;const input=document.createElement('input');input.type='number';input.step='any';input.value=value;input.dataset.ghostKey=key;input.setAttribute('aria-label',name);input.onchange=()=>this.safe(()=>{if(!input.value.trim())throw Error('请输入尺寸');M.ghostField(first.id,key,+input.value);});label.append(span,input);body.append(label);}
-        const button=document.createElement('button');button.textContent=M.primaryGhost===first.id?'当前主参照':'设为主参照';button.disabled=M.primaryGhost===first.id;button.onclick=()=>M.commit(()=>M.primaryGhost=first.id);body.append(button);this.note(body,'毛坯只作参照；改变它不缩模型、不重算权重。圆柱非均匀变换下内偏移为保守近似。',true);this.syncPresentation();return;
+        const button=document.createElement('button');button.textContent=M.primaryGhost===first.id?'当前主参照':'设为主参照';button.disabled=M.primaryGhost===first.id;button.onclick=()=>M.commit(()=>M.primaryGhost=first.id);body.append(button);this.note(body,'毛坯只作参照；改变它不缩模型、不重算权重。球和圆柱非均匀变换下内偏移为保守近似。',true);this.syncPresentation();return;
       }
       if(ids.some(id=>['project','reference','ghost'].includes(M.nodes.get(id).type))){this.note(this.content,'此选择仅支持适用的几何管理；没有雪花算法属性。');this.syncPresentation();return;}
       const slice=this.section('slice','一级切片 · 统计生成');

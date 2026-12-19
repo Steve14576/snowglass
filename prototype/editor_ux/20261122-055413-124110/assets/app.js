@@ -56,7 +56,7 @@
   try{
     await refreshProject();
     const [topo,manifest,provenance]=await Promise.all([json((project.files||{}).topology||'data/topology.json'),json((project.files||{}).manifest||'data/manifest.json'),json((project.files||{}).provenance||'provenance.json')]);await libraries();
-    const model=new UXModel.Model(topo,provenance),data=new UXData.Data(manifest);let selected=['L16.down'],preview=['L16.down'],results=[],serial=0,saveTimer,inspector,tree,scene,dataTimer=null,structPending=false,viewMode='prepare',previewLoading=false,previewResults=[],slicing=null,bootDoc=null,production=null,primary=null,secondary=null,secondaryReader=null,secondaryLoad=null,schemes=null;
+    const model=new UXModel.Model(topo,provenance),data=new UXData.Data(manifest);let selected=['L16.down'],preview=['L16.down'],results=[],serial=0,saveTimer,inspector,tree,scene,dataTimer=null,structPending=false,viewMode='prepare',previewLoading=false,previewResults=[],slicing=null,bootDoc=null,production=null,primary=null,secondary=null,secondaryReader=null,secondaryLoad=null,schemes=null,commands=null;
     // 工程里存着排布、覆盖与视图；打开工程时先恢复它，而不是只加载拓扑。
     let savedDoc=project.open&&project.document&&Array.isArray(project.document.nodes)&&project.document.nodes.length?project.document:null;
     if(savedDoc){try{model.load(savedDoc);}catch(e){savedDoc=null;message('工程快照未恢复（文件保留）：'+e.message);}}
@@ -240,6 +240,7 @@
       data.prune(model.leaves(observed()));message('准备：结构编辑；切片结果保留，不显示雪花。');refreshData();
     }
     async function setView(mode){
+      if(commands?.active)commands.cancel();
       if(mode==='prepare'){if(viewMode!=='prepare')exitPreview();return;}
       if(!['preview','preview2'].includes(mode))throw Error('视图无效');
       if(viewMode!==mode)await enterPreview(mode);
@@ -271,7 +272,7 @@
         row('包络 '+size.toArray().map(v=>v.toFixed(3)).join(' × ')+' mm');
         row('当前选定约定：'+(model.resolve(n.id,'sourceConvention').value==='gguf'?'GGUF文件原值':'HF数值约定')+'；额外诊断 '+(model.resolve(n.id,'extraDiagnostics').value?'启用':'关闭'));
       }else if(n.type==='ghost'){
-        const d=n.data;row(`形状 ${d.shape==='box'?'长方体':'圆柱'} · 向内预留 ${d.margin} mm${model.primaryGhost===n.id?' · 主参照':''}`);
+        const d=n.data;row(`形状 ${d.shape==='box'?'长方体':d.shape==='sphere'?'球':'圆柱'} · 向内预留 ${d.margin} mm${model.primaryGhost===n.id?' · 主参照':''}`);
       }else if(n.type==='group'){
         row(`操作组 · 成员 ${model.descendants(n.id).length} 个节点 · 覆盖 ${Object.keys(n.overrides).length} 项`);
       }else if(n.type==='global'){
@@ -280,7 +281,8 @@
         row(`包含 ${model.descendants(n.id).length} 个节点`);
       }
     }
-    function select(ids,mode='replace',sourceTree=tree){
+    function select(ids,mode='replace',sourceTree=tree,commandSelection=false){
+      if(commands?.active&&!commandSelection){commands.offer(mode==='range'?sourceTree.rangeTo(ids[ids.length-1]):ids,mode==='toggle'?'toggle':'add');return;}
       ids=ids.filter(id=>model.nodes.has(id));const before=selected.join('\n');
       if(mode==='toggle'){const set=new Set(selected);ids.forEach(id=>set.has(id)?set.delete(id):set.add(id));selected=[...set];if(ids.length)sourceTree.setAnchor(ids[ids.length-1]);}
       else if(mode==='range'){const last=ids[ids.length-1],scope=sourceTree.rangeTo(last);selected=scope.filter(id=>model.nodes.has(id));if(!sourceTree.anchor)sourceTree.setAnchor(last);}
@@ -293,6 +295,7 @@
       tree.selection(selected);inspector.selection(selected);scene.observation=observed();scene.select(selected);scene.structure();if(viewMode!=='preview2')refreshData();else scene.render();renderReport();
     }
     async function reparent(ids,parent){
+      if(commands?.active){message('先完成当前命令，或按Esc取消后再拖拽迁组。');return;}
       try{ids=model.roots(ids);const changes=ids.flatMap(id=>model.changes(id,parent).map(k=>model.nodes.get(id).name+'：'+k+' 将按新上级继承'));
         if(changes.length&&!await confirmAction('迁组会改变继承值',changes.join('\n')))return;
         model.commit(()=>ids.forEach(id=>model.move(id,parent)),true);select(ids);message('已迁组：保持世界变换，未覆盖项继承新上级');
@@ -309,11 +312,11 @@
     $('preview-detail').onchange=()=>{scene.progressive.setMode($('preview-detail').value);renderViewState();};
     $('preview-detail-limit').onchange=e=>{try{(viewMode==='preview2'?secondary:primary).setDetailLimit(e.target.value);}catch(error){message(error.message);}renderViewState();};
     window.addEventListener('pagehide',()=>{scene.pixelLayers.dispose();data.reader?.close();},{once:true});model.listeners.push(refresh);
-    async function group(){try{const ids=model.roots(selected),parents=ids.map(id=>model.ancestors(id));if(!ids.length)throw Error('先多选或框选对象');
+    async function group(){if(commands?.active){message('先完成当前命令，或按Esc取消。');return;}try{const ids=model.roots(selected),parents=ids.map(id=>model.ancestors(id));if(!ids.length)throw Error('先多选或框选对象');
       const parent=parents[0].find(p=>parents.every(a=>a.includes(p))),changes=ids.flatMap(id=>model.changes(id,parent));
       if(changes.length&&!await confirmAction('打组将改变部分继承参数','成员移动到共同上级下的新组，以下参数的继承来源将变化：\n'+[...new Set(changes)].join('、')+'\n世界变换保留；不会复制整套参数。'))return;
       const id=model.group(ids);tree.groupOpen.add(id);tree.reveal=true;select([id]);message('组已显示在文件树的组树分支；成员仍可在默认对象树查看，状态只有一份');}catch(e){message(e.message);}}
-    async function ungroup(keep){const id=selected.length===1?selected[0]:null,g=model.nodes.get(id);if(!['group','labelGroup'].includes(g?.type)){message('先选一个操作组或标签组');return;}
+    async function ungroup(keep){if(commands?.active){message('先完成当前命令，或按Esc取消。');return;}const id=selected.length===1?selected[0]:null,g=model.nodes.get(id);if(!['group','labelGroup'].includes(g?.type)){message('先选一个操作组或标签组');return;}
       const children=model.children(id).map(n=>n.id),keys=Object.keys(g.overrides);
       if(keys.length&&!await confirmAction(keep?'解组并保留组局部设置':'解组后继续继承',keep?'仅将组实际覆盖的适用项下放为成员本地值，不盖过成员已有覆盖：\n'+keys.join('、'):'组的这些局部覆盖随组撤销，成员未覆盖项改为继承上级：\n'+keys.join('、')))return;
       safe(()=>model.ungroup(id,keep));select(children);message(keep?'已解组，明确保留了相关局部覆盖':'已解组，未覆盖项继续继承');}
@@ -509,7 +512,7 @@
     },'y');
     document.addEventListener('keydown',e=>{
       const typing=!!(e.target instanceof Element&&e.target.closest('input,select,textarea'));
-      if(document.querySelector('dialog[open]'))return;
+      if(document.querySelector('dialog[open]')||commands?.active)return;
       const key=e.key.toLowerCase();
       if(e.ctrlKey&&key==='z'){e.preventDefault();e.shiftKey?model.redo():model.undo();return;}
       if(e.ctrlKey&&key==='y'){e.preventDefault();model.redo();return;}
@@ -546,8 +549,9 @@
     secondaryReader=new UXSecondary.Reader(slicing,()=>project.dir);
     production=new UXProduction.Controller(model,data,slicing,{selected:()=>selected,message,confirm:confirmAction,snapshot,projectDirectory:()=>project.dir,dirty:saveView,progress:showProgress,hideProgress,
       secondaryReady:async()=>{await slicing.restore2();if(viewMode==='preview2')await refreshSecondary();else await setView('preview2');}});slicing.production=production;
+    commands=new UXEditCommands(model,scene,{selected:()=>selected,select:ids=>{tree.reveal=true;select(ids,'replace',tree,true);},message});
     $('slice-2').onclick=()=>production.prepare('slice2');
-    window.uxEditor={model,data,scene,tree,inspector,slicing,production,secondary,primary,schemes,setView,select,get selected(){return selected;},get results(){return results;},get viewMode(){return viewMode;},get previewStatus(){return {...scene.progressive.status(),load:{...previewLoad}};},refreshData,refresh,group,ungroup,reparent,getProject:snapshot,renderIdentity,
+    window.uxEditor={model,data,scene,tree,inspector,slicing,production,secondary,primary,schemes,commands,setView,select,get selected(){return selected;},get results(){return results;},get viewMode(){return viewMode;},get previewStatus(){return {...scene.progressive.status(),load:{...previewLoad}};},refreshData,refresh,group,ungroup,reparent,getProject:snapshot,renderIdentity,
       loadProject:async doc=>{doc=UXCoordinates.prepare(doc);model.load(doc);schemes.restore(doc);await slicing.restore(doc);restoreCamera(doc);restoreTrees(doc);select(['work']);},mapping:ids=>data.mapping(ids.length===1&&ids[0]==='global'?['work']:ids,model),saveAnnotations,storageKey};
     const restored=bootDoc||savedDoc;
 await slicing.initialize(restored);
