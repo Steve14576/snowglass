@@ -5,7 +5,7 @@
   const VIEWS=[['all','通用'],['slice','一级切片 Critical'],['subcell','二级切片 Critical']];
   // 唯一子选项卡注册表：父视图只能选择这里的完整子栏，不能改名称或内容。
   const TAB_REGISTRY={
-    space:['空间与排布',['transform','snowpose','layout']],statistics:['一级统计',['slice']],
+    space:['空间与排布',['transform','snowpose','layout']],statistics:['模型到数据',['slice']],
     gray:['数据到灰度',['gray']],filter:['位置筛选',['filter']],geometry:['cell 尺寸',['cell']],
     processing:['灰度到加工',['encoding','subcell','solid']],labels:['框壳与文字',['structure','labels']],
     output:['显示与参照',['compose','machine']],results:['结果与边界',['calculation','results']],ghost:['毛坯',['ghost']]
