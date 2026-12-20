@@ -22,9 +22,10 @@
       [this.frames,this.shells,this.proxy,this.dividers].forEach(m=>{m.count=0;m.frustumCulled=false;this.scene.add(m);});
       this.outline.count=0;this.outline.frustumCulled=false;this.scene.add(this.outline);
       this.highlights=new T.Group();this.ghosts=new T.Group();this.snow=new T.Group();[this.highlights,this.ghosts,this.snow].forEach(g=>this.scene.add(g));this.annotationView=new UXAnnotationView(this);
-      this.pivot=new T.Object3D();this.scene.add(this.pivot);this.gumball=new T.TransformControls(this.camera,this.renderer.domElement);this.gumball.setSize(.75);this.scene.add(this.gumball);this.gumball.addEventListener('change',()=>this.render());this.mode='translate';
-      this.gumball.addEventListener('dragging-changed',e=>{this.orbit.enabled=!e.value;if(e.value){model.beginGesture();this.startSelectionCenter=this.selectionCenter;this.startPivot=this.pivot.matrixWorld.clone();this.startLocals=new Map(model.roots(this.selected).flatMap(id=>[id,...model.descendants(id)]).map(id=>[id,model.nodes.get(id).local.slice()]));}
-        else{model.endGesture();this.syncPivot();this.onGesture(false);}});
+      this.pivot=new T.Object3D();this.scene.add(this.pivot);this.gumball=new T.TransformControls(this.camera,this.renderer.domElement);this.gumball.setSize(.75);this.scene.add(this.gumball);this.gumball.addEventListener('change',()=>{if(!(this.gumball.dragging&&this.gumball.mode==='rotate'))this.render();});this.mode='translate';
+      this.rotationSnap=new UXRotationSnap(this);
+      this.gumball.addEventListener('dragging-changed',e=>{this.orbit.enabled=!e.value;if(e.value){model.beginGesture();this.startSelectionCenter=this.selectionCenter;this.startPivot=this.pivot.matrixWorld.clone();this.startLocals=new Map(model.roots(this.selected).flatMap(id=>[id,...model.descendants(id)]).map(id=>[id,model.nodes.get(id).local.slice()]));this.rotationSnap.begin();}
+        else{this.rotationSnap.end();model.endGesture();this.syncPivot();this.onGesture(false);}});
       this.gumball.addEventListener('objectChange',()=>{if(!this.startPivot||!this.gumball.dragging)return;this.pivot.updateMatrixWorld();const d=this.pivot.matrixWorld.clone().multiply(this.startPivot.clone().invert());
         if(Math.abs(d.determinant())<1e-12)return;model.updateGesture(()=>{for(const [id,local] of this.startLocals)model.nodes.get(id).local=local.slice();model.delta(this.selected,d,this.mode,this.startSelectionCenter);});this.onGesture(true);});
       this.ray=new T.Raycaster();this.mouse=new T.Vector2();this.blockIds=[];this.boxMode=false;this.down=null;
@@ -113,15 +114,20 @@
       }
       ctx.globalAlpha=1;ctx.fillStyle=color('--ink');ctx.beginPath();ctx.arc(72,54,2,0,Math.PI*2);ctx.fill();
     }
-    render(){this.renderer.render(this.scene,this.camera);this.drawWorldAxes();}
+    render(){this.renderer.render(this.scene,this.camera);this.drawWorldAxes();this.drawRotationGuide();}
+    drawRotationGuide(){
+      // PixelLayers 也走这里：辅助层故障不阻断三维视口，但要留下可报告的错误。
+      if(this.rotationSnap)try{this.rotationSnap.draw();}catch(e){this.rotationSnapError=e.message;console.error('旋转辅助显示失败',e);this.rotationSnap.canvas.hidden=this.rotationSnap.note.hidden=true;}
+    }
     resize(){const w=this.element.clientWidth,h=this.element.clientHeight;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.render();}
     setMode(mode){this.mode=mode;if(mode==='off')this.gumball.detach();else this.gumball.setMode(mode);this.syncPivot();}
     select(ids){this.selected=ids;this.syncPivot();}
     syncPivot(){if(this.previewReadOnly||this.commandTool?.active){this.gumball.detach();return;}if(this.gumball.dragging)return;const T=THREE,ids=this.selected.filter(id=>this.model.nodes.has(id)&&this.model.active(id)&&!['project','global','reference','annotationRoot'].includes(this.model.nodes.get(id).type));
       if(!ids.length||this.mode==='off'){this.gumball.detach();return;}const bounds=this.model.bounds(ids);if(bounds.isEmpty()){this.gumball.detach();return;}
       this.pivot.position.copy(bounds.getCenter(new T.Vector3()));
-      // 单选时手柄姿态跟随对象自身旋转；多选保持世界轴，避免每个对象各转一个角度而无语义。
-      if(ids.length===1){const q=new T.Quaternion();this.model.objectFrame(ids[0]).decompose(new T.Vector3(),q,new T.Vector3());this.pivot.quaternion.copy(q);}
+      // 旋转抓手每次从世界正交方向起步；只重设代理手柄，不旋转对象。
+      // 移动和缩放单选仍沿用对象朝向，多选保持世界轴。
+      if(this.mode!=='rotate'&&ids.length===1){const q=new T.Quaternion();this.model.objectFrame(ids[0]).decompose(new T.Vector3(),q,new T.Vector3());this.pivot.quaternion.copy(q);}
       else this.pivot.quaternion.identity();
       this.pivot.scale.set(1,1,1);this.pivot.updateMatrixWorld();this.gumball.attach(this.pivot);this.gumball.setMode(this.mode);this.render();}
     fit(ids=['work'],front=false){

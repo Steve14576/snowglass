@@ -47,7 +47,8 @@
         for(const [child,visible] of saved.visible)child.visible=visible;annotation.visible=saved.annotationVisible;s.scene.background=saved.background;
         r.setRenderTarget(saved.target);r.setViewport(saved.viewport);r.setScissor(saved.scissor);r.setScissorTest(saved.scissorTest);r.autoClear=saved.autoClear;r.info.autoReset=saved.infoAutoReset;
       }
-      s.drawWorldAxes();
+      // 本类接管了 scene.render；二维辅助层也必须由这个实际渲染出口调用。
+      s.drawWorldAxes();s.drawRotationGuide();
     }
     dispose(){this.target?.dispose();this.quad?.geometry.dispose();this.material?.dispose();this.target=null;}
   }

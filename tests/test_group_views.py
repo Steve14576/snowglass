@@ -34,7 +34,7 @@ class FrontendTests(unittest.TestCase):
         cls.page.add_style_tag(content=(BUNDLE / "assets/editor.css").read_text(encoding="utf-8"))
         cls.page.add_script_tag(url="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js")
         for name in ("curve_math", "coordinates", "layout", "model", "annotation_math",
-                     "annotation_state", "annotation_ui", "tree", "curve_ui", "inspector", "data", "scene", "progressive_snow", "slicing", "production"):
+                     "annotation_state", "annotation_ui", "tree", "curve_ui", "inspector", "data", "rotation_snap", "scene", "progressive_snow", "slicing", "production"):
             cls.page.add_script_tag(path=str(BUNDLE / "assets" / (name + ".js")))
         topology = json.loads((ROOT / "prototype/data/qwen35_9b.topo.json").read_text(encoding="utf-8"))
         cls.page.evaluate("topo => window.testTopo = topo", topology)
@@ -68,6 +68,65 @@ class FrontendTests(unittest.TestCase):
 
     def js(self, source):
         return self.page.evaluate(source)
+
+    def test_rotation_snap_regions_and_quaternion(self):
+        # 只用合成手势检查角度，不操作真实工程；运行须由用户授权。
+        self.js("""() => {
+          const H=testHelpers,T=THREE,step=Math.PI/12,snap=Object.create(UXRotationSnap.prototype);
+          let outside=true,polar=0;
+          const g={dragging:true,mode:'rotate',axis:'Z',space:'world',rotationAxis:new T.Vector3(0,0,1),object:new T.Object3D(),rotationAngle:0};
+          snap.control=g;snap.sample=()=>({angle:polar,outside});
+          H.assert(snap.projected(null,0)===null,'空参考面不能读取默认radius或抛错');
+          const fresh=(outside)=>({frame:{},outside,offset:0,last:0,unwrapped:0,previous:0,start:0,acquiring:null,valid:true,quaternion:new T.Quaternion()});
+          snap.state=fresh(true);
+          const move=angle=>{polar=angle;g.rotationAngle=angle;g.object.quaternion.setFromAxisAngle(g.rotationAxis,angle);snap.correct();return snap.state.last;};
+          const close=(a,b)=>H.assert(Math.abs(a-b)<1e-9,'旋转转角错误：'+a+' / '+b);
+          close(move(.1),.1);outside=false;close(move(.11),.1);
+          H.assert(snap.state.acquiring,'跨内圈没有等待刻度');
+          close(move(.11+step-.1),step);
+          H.assert(!snap.state.acquiring,'到刻度没有吸附');
+          close(move(.11+2*step-.1),2*step);
+          H.assert(g.object.quaternion.angleTo(new T.Quaternion().setFromAxisAngle(g.rotationAxis,2*step))<1e-7,'吸附仅改读数未改姿态');
+          outside=true;close(move(.6),2*step);close(move(.65),2*step+.05);
+          H.assert(!snap.state.acquiring,'回外圈仍有捕获状态');
+          outside=false;const current=snap.state.last;close(move(.66),current);
+          snap.state=fresh(false);
+          close(move(-.30),-step);
+          g.space='local';close(move(.30),step);
+          H.assert(g.object.quaternion.angleTo(new T.Quaternion().setFromAxisAngle(g.rotationAxis,step))<1e-7,'局部轴吸附四元数错误');
+          outside=true;g.space='world';g.axis='E';snap.state=fresh(true);
+          close(move(3.1),3.1);close(move(-3.1),2*Math.PI-3.1);
+        }""")
+
+    def test_rotation_gizmo_cardinal_geometry_and_ticks(self):
+        # 检查真实r128抓手，不只检查代理四元数；不会写用户工程。
+        self.js("""() => {
+          const H=testHelpers,T=THREE,world=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.01,1000),canvas=document.createElement('canvas');
+          const object=new T.Object3D(),g=new T.TransformControls(camera,canvas);world.add(object,g);g.attach(object);g.setMode('rotate');
+          const snap=Object.create(UXRotationSnap.prototype);snap.control=g;snap.state=null;snap.scene={element:document.documentElement};snap.installGizmo();
+          const visual=g._gizmo.gizmo.rotate,picker=g._gizmo.picker.rotate,before=object.quaternion.toArray();
+          H.assert(!visual.children.some(c=>c.name==='E')&&!picker.children.some(c=>c.name==='E'),'黄E圈或不可见E拾取目标仍在');
+          H.assert(visual.children.filter(c=>c.userData.rotationTicks).length===3,'三轴实体刻度没有装入抓手');
+          for(const position of [[4,-6,5],[-8,5,3]]){
+            camera.position.set(...position);camera.lookAt(0,0,0);g.updateMatrixWorld();
+            for(const [axis,v] of Object.entries({X:[0,0,1],Y:[1,0,0],Z:[0,1,0]})){
+              const handle=visual.children.find(c=>c.name===axis&&c.userData.rotationGrabber);
+              handle.geometry.computeBoundingBox();const direction=handle.geometry.boundingBox.getCenter(new T.Vector3()).applyMatrix4(handle.matrixWorld).normalize();
+              H.assert(direction.distanceTo(new T.Vector3(...v))<1e-6,axis+'抓手仍随相机偏离正90度');
+              const ticks=visual.children.find(c=>c.name===axis&&c.userData.rotationTicks);
+              H.assert(ticks.visible&&ticks.geometry.attributes.position.count===48,'轴面15度刻度缺失');
+            }
+          }
+          H.close(object.quaternion.toArray(),before,'调整抓手误转了对象');g.dispose();
+        }""")
+
+    def test_rotation_guide_reaches_layered_render_exit(self):
+        # 主页面用PixelLayers接管scene.render；接线回归必须检查这个实际出口，而不只Scene.render。
+        scene=(BUNDLE/'assets/scene.js').read_text(encoding='utf-8')
+        layered=(BUNDLE/'assets/pixel_layers.js').read_text(encoding='utf-8')
+        self.assertIn('drawRotationGuide(){',scene)
+        self.assertIn('this.drawWorldAxes();this.drawRotationGuide();',scene)
+        self.assertIn('s.drawWorldAxes();s.drawRotationGuide();',layered)
 
     def test_tree_views_preserve_identity_and_source_location(self):
         self.js("""() => {

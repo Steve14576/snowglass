@@ -36,7 +36,7 @@ class SlicingUnitTests(unittest.TestCase):
         cls.page.add_style_tag(content=(BUNDLE / "assets/editor.css").read_text(encoding="utf-8"))
         cls.page.add_script_tag(url="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js")
         for name in ("curve_math", "coordinates", "layout", "model", "annotation_math",
-                     "annotation_state", "annotation_ui", "tree", "curve_ui", "inspector", "data", "scene",
+                     "annotation_state", "annotation_ui", "tree", "curve_ui", "inspector", "data", "rotation_snap", "scene",
                      "progressive_snow", "slicing"):
             cls.page.add_script_tag(path=str(BUNDLE / "assets" / (name + ".js")))
         topology = json.loads((ROOT / "prototype/data/qwen35_9b.topo.json").read_text(encoding="utf-8"))

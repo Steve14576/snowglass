@@ -6,7 +6,7 @@
   --warning:38 78% 66%; --danger:2 65% 66%;
   --line:240 4% 27%; --curve-bg:240 5% 5%; --blue:205 45% 70%;
   --support-panel:240 5% 8%; --profile-guide:240 4% 27%;
-  --axis-x:2 82% 72%; --axis-y:130 55% 69%; --axis-z:210 90% 73%; --xy-grid:215 14% 52%;
+  --axis-x:2 82% 72%; --axis-y:130 55% 69%; --axis-z:210 90% 73%; --xy-grid:215 14% 52%; --rotation-guide:215 14% 60%;
   --sidebar-width:380px; --tree-height:400px; --row:21px;
   --split-arrow-width:22px;
   --edit-gap:6px; --edit-inset:10px; --edit-radius:5px;
@@ -232,6 +232,8 @@ h2{font-size:11px;font-weight:550;letter-spacing:-.01em;margin:0}
 /* 视口 */
 #view{position:relative;min-height:0;overflow:hidden;background:hsl(var(--bg))}
 #view>canvas{display:block;width:100%;height:100%;touch-action:none}
+#view>.rotation-guide{position:absolute;inset:0;pointer-events:none;z-index:2}
+.rotation-readout{position:absolute;z-index:3;pointer-events:none;white-space:nowrap;font:11px/1.4 Consolas,'Microsoft YaHei',monospace;color:hsl(var(--ink));background:hsl(var(--panel)/.85);padding:2px 5px;border-radius:3px}
 #world-axis{
   position:absolute;left:10px;bottom:32px;z-index:2;width:144px;pointer-events:none;
   background:hsl(var(--panel)/.88);border:1px solid hsl(var(--border));border-radius:5px;
