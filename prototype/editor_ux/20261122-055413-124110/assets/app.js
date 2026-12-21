@@ -202,12 +202,12 @@
         badge.hidden=false;badge.textContent=`一级切片${st.total?(st.ready===st.total?'完成':'未完成 '+st.ready+'/'+st.total+' 块'):'未切片'} · ${previewResults.length} 块 · ${previewResults.reduce((n,r)=>n+r.count,0)} 候选格`;
         // 过期角标：签名比对显示旧结果仍在，但不冒充当前参数的输出。
         if(slicing&&previewResults.some(r=>!slicing.fresh(r.id))){stale.hidden=false;stale.textContent='一级结果已过期：参数已变化；点「一级切片」重算';}}
-      else if(viewMode==='preview2'){const items=UXProduction.catalog(model,['work']),weights=items.filter(i=>i.kind==='weight').length,owners=[...new Set(items.map(i=>i.owner))],l2=slicing?.l2State(owners)||{recorded:0,stale:0},done2=slicing?Math.min(slicing.ready2.size,weights):0,mode=scene.model.resolve('global','secondaryEncoding').value;
+      else if(viewMode==='preview2'){const items=UXProduction.catalog(model,['work']),weights=items.filter(i=>i.kind==='weight').length,owners=slicing?.secondaryIds(['work'])||[...new Set(items.map(i=>i.owner))],l2=slicing?.l2State(owners)||{recorded:0,stale:0,missing:0},done2=slicing?Math.min(slicing.ready2.size,weights):0,mode=scene.model.resolve('global','secondaryEncoding').value;
         if(!secondary.sources.size&&!previewLoad.loading){badge.hidden=false;badge.textContent='二级预览：尚无当前编码缓存或参数不匹配；点「二级切片」开始';}
-        else{badge.hidden=false;badge.textContent=`二级切片${weights?(done2===weights?'完成':'未完成 '+done2+'/'+weights+' 源'):'未切片'} · ${secondary.status().occupied} ${mode==='solid'?'个实心cell':'个占用subcell'}`;}
+        else{badge.hidden=false;badge.textContent=`二级切片${weights?(done2===weights?'完成':'未完成 '+done2+'/'+weights+' 源'):l2.recorded?(l2.stale||l2.missing?'待更新':'完成'):'未切片'} · ${secondary.status().occupied} ${mode==='solid'?'个实心cell':'个占用subcell'}`;}
         // 过期说明与剩余可显示源数量无关；全部源失配时也必须常驻，不能只剩闪现。
         if(l2.recorded===0){stale.hidden=false;stale.textContent='工程内无二级签名记录';}
-        else if(l2.stale){stale.hidden=false;stale.textContent=`二级结果已过期：${l2.stale}/${l2.recorded} 个源参数已变化；点「二级切片」重算`;}}
+        else if(l2.stale||l2.missing){stale.hidden=false;stale.textContent=(l2.stale?`二级结果已过期：${l2.stale}/${l2.recorded} 个源参数已变化`:'二级待切片')+(l2.missing?'；'+l2.missing+' 个文字源未记录':'')+'；点「二级切片」重算';}}
       else if(viewMode==='preview'&&!previewResults.length&&!previewLoad.loading){badge.hidden=false;badge.textContent='一级预览：尚无统计；点「一级切片」开始';}
       else badge.hidden=true;
       const record=viewMode==='prepare'?null:schemes?.record(viewMode==='preview2'?2:1);
@@ -543,7 +543,7 @@
       persist:async id=>{if(!project.open)return null;const result=await projectApi('/api/project/ingest',{job:id});
         message(`切片结果已写入工程：${result.tensors} 张量 / ${result.blocks} 块`);return result;}});
     schemes=new UXSliceSchemes(model,data,{selected:()=>selected,render:()=>slicing.render(),project:()=>projectApi('/api/project'),view:level=>setView(level===1?'preview':'preview2'),
-      signatures:()=>Object.fromEntries(slicing.blocks().map(id=>[id,slicing.l2Signature(id)])),restoreSignatures:value=>{slicing.l2Signatures={...slicing.l2Signatures,...value};},
+      signatures:frozen=>slicing.l2Snapshot(['work'],frozen||model),restoreSignatures:value=>{slicing.l2Signatures={...slicing.l2Signatures,...value};},
       changed:async level=>{saveView();await enterPreview(level===1?'preview':'preview2');}});slicing.schemes=schemes;
     schemes.restore(bootDoc||savedDoc);
     // 后台完成记录以工程磁盘为准，旧浏览器兜底不能吞掉已发布方案。

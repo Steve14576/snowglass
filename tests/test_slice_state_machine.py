@@ -135,6 +135,33 @@ class SlicingUnitTests(unittest.TestCase):
           document.getElementById('slice-scope').value='work';
         }""")
 
+    def test_text_gray_tracks_all_encodings_and_enables_text_only_scope(self):
+        self.js("""async () => {
+          const H=testHelpers,m=H.model(),d=H.syntheticData(),s=H.makeSlicing(m,d);
+          const id=m.createFreeText('独立文字',new THREE.Matrix4(),{labelGray:.5,labelDepth:.1});
+          s.online=true;d.fresh=()=>false;s.callbacks.selected=()=>[id];
+          document.getElementById('slice-scope').value='selected';
+          for(const encoding of ['radial','binary','solid']){
+            m.set('global','secondaryEncoding',encoding);s.l2Signatures={};s.render();
+            const button=document.getElementById('slice-2');
+            H.assert(!button.disabled,'纯文字不应依赖权重一级结果');
+            H.assert(s.l2State(s.secondaryIds([id])).missing===1,'新文字应表示未记录而非最新');
+            s.recordL2([id]);s.render();H.assert(!button.classList.contains('needs-attention'),'记录后应回到最新');
+            m.set(id,'labelGray',.7);s.render();
+            H.assert(button.classList.contains('needs-attention')&&button.textContent.includes('*'),'文字灰度变化没有提醒：'+encoding);
+            H.assert(s.l2State(s.secondaryIds(['work'])).stale===1,'作品范围漏掉独立文字');
+            m.set(id,'labelGray',.5);s.render();H.assert(!button.classList.contains('needs-attention'),'灰度调回应消退');
+            const frozen=new UXModel.Model(m.topo,m.provenance);frozen.restore(m.snapshot());
+            const captured=s.l2Snapshot([id],frozen);m.set(id,'labelGray',.8);s.recordL2([id],captured);
+            H.assert(s.l2State([id]).stale===1,'完成记录误用了任务期间的新值');
+            m.set(id,'labelGray',.5);await s.restore({slice:{tasks:[],l2Signatures:captured}});
+            H.assert(s.l2State([id]).stale===0,'文字签名没有恢复');
+            m.setHidden([id],true);H.assert(s.l2State(s.secondaryIds([id])).stale===1,'隐藏已记录文字不应从过期检查中消失');m.setHidden([id],false);
+          }
+          s.online=false;s.render();H.assert(document.getElementById('slice-2').disabled,'离线不能切文字');
+          document.getElementById('slice-scope').value='work';
+        }""")
+
     def test_snapshot_restore_roundtrip(self):
         self.js("""() => {
           const H=testHelpers,m=H.model(),d=H.syntheticData(),s=H.makeSlicing(m,d);

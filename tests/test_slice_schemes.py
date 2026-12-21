@@ -84,6 +84,20 @@ class SchemeTests(unittest.TestCase):
         self.assertEqual(len(schemes.state(project)['alternatives']), 1)
         self.assertEqual(pinned.read_bytes(), before)
 
+    def test_secondary_publish_records_frozen_text_only_after_success(self):
+        project = self.project()
+        for mode in ('replace', 'new'):
+            target = self.target(project, level=2, mode=mode, name='文字方案')
+            target['secondary'] = []
+            target['l2Signatures'] = {'A': '冻结权重', 'text-ok': '冻结文字灰度', 'text-failed': '失败输入'}
+            secondary = [{'id': 'A', 'owner': 'A', 'kind': 'weight'},
+                         {'id': 'text-ok', 'owner': 'text-ok', 'kind': 'glyph'}]
+            record = schemes.publish(project, target, 'text-job-' + mode, 'partial', secondary=secondary)
+            self.assertEqual(record['l2Signatures']['text-ok'], '冻结文字灰度')
+            self.assertNotIn('text-failed', record['l2Signatures'])
+            if mode == 'replace':
+                self.assertEqual(project.doc['document']['slice']['l2Signatures']['text-ok'], '冻结文字灰度')
+
     def test_secondary_partial_cancel_and_explicit_version(self):
         project = self.project()
         records = []

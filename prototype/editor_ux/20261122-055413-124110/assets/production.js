@@ -47,7 +47,7 @@
       document.getElementById('export-note').textContent=mode==='solid'?'当前为实心 cell：OBJ/STL/STEP按灰度缩放权重与文字采样实体；纯点PLY会丢尺寸，已禁用。文字复用轮廓采样并保留洞，框和壳不进入此模式。':'PLY只写二级占用中心，无面、无实体；3MF保留一级体积灰度；OBJ/STL/STEP保留独立实体作检查。下游兼容均需验证。';document.getElementById('export-dialog').showModal();}
     async prepare(action,format){
       if(this.busy||this.slicing.active||this.slicing.starting){this.callbacks.message('已有切片／生产任务进行中；等它结束或先取消，再发起新任务。');return;}
-      let job=null;this.job=null;this.cancelRequested=false;this.busy=true;this.lastOwners=null;this.rejectedIds=null;
+      let job=null;this.job=null;this.cancelRequested=false;this.busy=true;this.lastOwners=null;this.lastSignatures=null;this.rejectedIds=null;
       this.label=action==='slice2'?'完整作品二级切片':format.toUpperCase()+' 导出';
       this.noteText=action==='slice2'?'逐源写入工程；取消在当前源完成后停止，已完成源保留。':'取消后不生成交付包；已上传的源缓存保留。';
       document.getElementById('production-download').hidden=true;this.slicing.render();
@@ -63,10 +63,11 @@
         if(action==='export'&&format==='ply'&&mode==='solid')throw Error('实心 cell 的数值在尺寸里，纯点 PLY 会丢失尺寸；请改选 OBJ/STL/STEP');
         const excluded=action==='slice2'&&mode==='solid'?catalog(frozen,ids,2,'radial').length-items.length:0;
         const owners=[...new Set(items.map(i=>i.owner))];this.lastOwners=owners;
+        this.lastSignatures=this.slicing.l2Snapshot(ids,frozen);
         // 第一道确认在一切重活之前：与一级同为「先确认后干活」；导出额外保留预估后的终确认。
         const l2=action==='slice2'?this.slicing.l2State(owners):null;
         const firstText=action==='slice2'
-          ?(target?(target.mode==='new'?`另切片为「${target.name}」；当前工作稿保留。\n`:'覆盖当前工作稿的二级结果指向；旧缓存和备选保留。\n'):'')+(l2.recorded===0?'二级未切片：将首次展开写入工程。\n':l2.stale?`参数已变化：${l2.stale}/${l2.recorded} 个源与上次二级签名不一致，将重新计算。\n`:'二级参数未变：内容相同的缓存自动复用。\n')+
+          ?(target?(target.mode==='new'?`另切片为「${target.name}」；当前工作稿保留。\n`:'覆盖当前工作稿的二级结果指向；旧缓存和备选保留。\n'):'')+(l2.recorded===0?'二级未切片：将首次展开写入工程。\n':l2.stale||l2.missing?`参数已变化：${l2.stale}/${l2.recorded} 个已记录源不一致，${l2.missing} 个文字源未记录；匹配缓存仍复用。\n`:'二级参数未变：内容相同的缓存自动复用。\n')+
             `${items.length} 个内容源（${mode==='solid'?'权重 cell 和启用文字':'权重cell、启用框壳和文字'}）；范围：${scope==='selected'?'所选对象':'作品范围'}。\n`+
             '灰度由本机 Python 服务按一级统计计算，与缓存一致的源直接复用；后台逐源落盘，关掉页面也不中断。\n'+
             '结果另存工程目录，旧完成版本不覆盖；可取消，已完成源保留。\n'+
@@ -136,7 +137,7 @@
         if(s.action==='slice2'&&(s.state==='complete'||s.state==='partial')){
           const failed=new Set([...(s.result?.failures||[]).map(f=>f.id),...this.rejectedIds||[]]);
           if(s.scheme_target&&this.slicing.schemes){await this.slicing.schemes.completed(s);await this.slicing.restore2();}
-          else if(this.lastOwners)this.slicing.recordL2(this.lastOwners.filter(id=>!failed.has(id)));this.lastOwners=null;this.callbacks.dirty?.();
+          else if(this.lastOwners)this.slicing.recordL2(this.lastOwners.filter(id=>!failed.has(id)),this.lastSignatures);this.lastOwners=null;this.lastSignatures=null;this.callbacks.dirty?.();
           const fail=failed.size?`；${failed.size} 源失败或被跳过：`+((s.result?.failures||[]).slice(0,3).map(f=>f.id+'：'+f.error).join('；')||'几何退化/非法，详见上方消息'):'';
           const partial=s.state==='partial';
           this.callbacks.message(`二级${partial?'部分完成':'完成'}：${s.result?.sources??'?'} 源写入，其中复用 ${s.result?.reused??0}${fail}；进入二级预览。`);if(!s.scheme_target)await this.callbacks.secondaryReady().catch(e=>this.callbacks.message('二级已写入；预览未载入：'+e.message));}

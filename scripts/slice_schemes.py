@@ -158,7 +158,8 @@ def publish(project, target, job_id, outcome, primary=None, secondary=None):
         selected = set(target['scope_ids'])
         record['secondary'] = [r for r in target['secondary'] if target['scope'] != 'work' and r['owner'] not in selected] + secondary
         previous = schemes['current'].get('2', {}).get('l2Signatures', {})
-        completed = {r['owner'] for r in secondary if r['kind'] == 'weight'}
+        # 文字也是独立二级内容源；只记录本次成功版本的冻结签名，不取任务期间的新参数。
+        completed = {r['owner'] for r in secondary if r['kind'] in ('weight', 'glyph')}
         record['l2Signatures'] = {**previous, **{k:v for k,v in target.get('l2Signatures', {}).items() if k in completed}}
     if target['mode'] == 'new':
         if any(r['level'] == record['level'] and r['name'].casefold() == record['name'].casefold() for r in schemes['alternatives']):

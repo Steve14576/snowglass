@@ -21,6 +21,15 @@
       const ids=scope==='selected'?this.callbacks.selected():['work'];
       return this.model.leaves(ids).filter(id=>this.model.nodes.get(id)?.type==='block'&&id!=='mtp'&&this.model.active(id));
     }
+    secondaryIds(roots=['work'],model=this.model){
+      const scope=new Set(roots.flatMap(id=>[id,...model.descendants(id)])),all=['work','project','global'].some(id=>scope.has(id)),ids=[];
+      for(const n of model.nodes.values()){
+        if(n.type==='block'&&n.id!=='mtp'&&model.active(n.id)&&(all||scope.has(n.id)))ids.push(n.id);
+        if(n.type==='label'&&(all||scope.has(n.id)||(n.data.members||[]).some(id=>scope.has(id)))&&
+          (typeof this.l2Signatures[n.id]==='string'||model.active(n.id)&&model.resolve(n.id,'labelDepth').value>0&&model.resolve(n.id,'labelGray').value>0))ids.push(n.id);
+      }return ids;
+    }
+    l2Snapshot(roots=['work'],model=this.model){return Object.fromEntries(this.secondaryIds(roots,model).map(id=>[id,this.l2Signature(id,model)]));}
     grid(id){return ['gridX','gridY','gridZ'].map(k=>this.model.resolve(id,k).value);}
     fresh(id){return this.data.fresh(id,this.model);}
     requestFor(id){return {id,grid:this.grid(id),source:this.model.resolve(id,'channel').value,
@@ -43,14 +52,25 @@
           this.model.resolve(n.id,'labelGray').value,n.data.text,this.model.resolve(n.id,'labelFont').value]);
       return {frameT:r('frameT'),shellT:r('shellT'),frameGray:r('frameGray'),shellGray:r('shellGray'),labels};
     }
-    l2Signature(id){
+    l2Signature(id,model=this.model){
+      const node=model.nodes.get(id);if(node?.type==='label'){
+        const r=k=>model.resolve(id,k).value,encoding=model.resolve('global','secondaryEncoding').value;
+        return JSON.stringify([model.provenance.topology_sha256,id,encoding,'glyph-v1',model.active(id),node.data.text,
+          r('labelFont'),node.data.fontSizing||'legacy-ink-height',r('labelDepth'),r('labelGray'),...(encoding==='solid'?[]:[model.subcellCounts(id)])]);
+      }
+      if(model!==this.model){const proxy=Object.create(this);proxy.model=model;return proxy.l2Signature(id);}
       const keys=['channel','sourceConvention','extraDiagnostics','windowMode','black','white','curve','filter','cutoff'];
       const params=Object.fromEntries(keys.map(k=>[k,this.model.resolve(id,k).value])),encoding=this.model.resolve('global','secondaryEncoding').value;
       return JSON.stringify([this.model.provenance.topology_sha256,id,encoding,...(encoding==='solid'?[]:[this.model.subcellCounts(id),this.structureFingerprint(id)]),params,this.l1Fingerprint(id)]);
     }
-    l2State(ids){let recorded=0,stale=0;for(const id of ids){const sig=this.l2Signatures[id];
-      if(typeof sig!=='string')continue;recorded++;if(sig!==this.l2Signature(id))stale++;}return {recorded,stale};}
-    recordL2(ids){for(const id of ids)if(this.model.nodes.get(id)?.type==='block')this.l2Signatures[id]=this.l2Signature(id);}
+    l2State(ids){let recorded=0,stale=0,missing=0;for(const id of new Set(ids)){
+      if(!['block','label'].includes(this.model.nodes.get(id)?.type))continue;
+      const sig=this.l2Signatures[id];if(typeof sig!=='string'){if(this.model.nodes.get(id).type==='label')missing++;continue;}
+      recorded++;if(sig!==this.l2Signature(id))stale++;
+    }return {recorded,stale,missing};}
+    recordL2(ids,signatures=null){for(const id of ids)if(['block','label'].includes(this.model.nodes.get(id)?.type)){
+      const sig=signatures?signatures[id]:this.l2Signature(id);if(typeof sig==='string')this.l2Signatures[id]=sig;
+    }}
     render(){
       const busy=!!this.active||!!this.production?.busy||!!this.starting;
       this.schemes?.busy(busy||!this.online);
@@ -61,12 +81,14 @@
       button.textContent=this.active?'切片中…':(this.schemes?.label(1)||'一级切片')+(attention?' *':'');
       button.classList.toggle('needs-attention',attention&&!this.active);
       button.title=!this.online?'请用本机计算服务启动；静态预览不能执行 Python':this.active?'一级任务正在运行；可取消，视图仍可自由查看':this.production?.busy?'生产任务进行中':attention?'当前范围有一级统计不匹配；点击后确认重切，匹配项仍复用':'随时可执行一次保险重切；点击后确认，匹配的完成块自动复用';
-      const b2=$('slice-2'),l2=this.l2State(ids),attention2=l2.recorded>0&&l2.stale>0;
+      const roots=scope==='selected'?this.callbacks.selected():['work'],secondaryIds=this.secondaryIds(roots);
+      const b2=$('slice-2'),l2=this.l2State(secondaryIds),attention2=l2.stale>0||l2.missing>0;
       const anyL1=[...this.data.groups.keys()].some(id=>this.model.nodes.get(id)?.type==='block'&&this.data.fresh(id,this.model));
-      b2.disabled=!this.online||!anyL1;
+      const hasText=secondaryIds.some(id=>this.model.nodes.get(id)?.type==='label'&&this.model.active(id)&&this.model.resolve(id,'labelDepth').value>0&&this.model.resolve(id,'labelGray').value>0);
+      b2.disabled=!this.online||!(anyL1||hasText);
       b2.textContent=this.production?.busy&&this.production.label==='完整作品二级切片'?'二级切片中…':(this.schemes?.label(2)||'二级切片')+(attention2?' *':'');
       b2.classList.toggle('needs-attention',attention2&&!this.production?.busy);
-      b2.title=!this.online?'请用本机计算服务启动；静态预览不能执行 Python':!anyL1?'工程内还没有任何有效一级结果；先跑一级切片':this.active?'一级任务正在运行':this.production?.busy?'生产任务进行中':attention2?`二级结果有 ${l2.stale}/${l2.recorded} 个已记录源与当前输入不匹配；点击后确认，匹配缓存仍复用`:'随时可执行一次保险二级重切；点击后确认，内容相同的缓存自动复用';
+      b2.title=!this.online?'请用本机计算服务启动；静态预览不能执行 Python':!(anyL1||hasText)?'工程内无有效一级结果，当前范围也无启用实体文字；权重先跑一级切片':this.active?'一级任务正在运行':this.production?.busy?'生产任务进行中':attention2?`二级：${l2.stale} 个已记录源参数变化，${l2.missing} 个文字源未记录；点击后确认，匹配缓存仍复用`:'随时可执行一次保险二级重切；文字不需要权重一级统计，匹配缓存自动复用';
       const exp=$('export');
       exp.disabled=!(this.ready2.size&&!busy);
       exp.title=this.production?.busy?'生产任务进行中':this.ready2.size?'选择格式导出；导出不重切':'先跑二级切片，工程里还没有二级结果';
@@ -76,11 +98,11 @@
       // 全局状态看左侧模型卡的"雪花"行，不要用这个徽标去推断整个模型。
       const scopeName=scope==='selected'?'选中范围':'全模型';
       const l1Word=s.total===0?'':s.ready<s.total?' · 一级已过期':' · 一级最新';
-      const l2Word=l2.recorded===0?' · 二级未切片':l2.stale?' · 二级已过期':' · 二级最新';
-      badge.textContent=this.active?'计算任务进行中':(s.total===0?`${scopeName}没有可切片的功能块`:
+      const l2Word=l2.recorded===0?' · 二级未切片':l2.stale?' · 二级已过期':l2.missing?' · 二级有未记录文字':' · 二级最新';
+      badge.textContent=this.active?'计算任务进行中':(s.total===0?(secondaryIds.length?`${scopeName}：文字${l2Word}`:`${scopeName}没有可切片的功能块`):
         `${s.ready}/${s.total} 块统计匹配${l1Word}${l2Word}`+(this.ready2.size?` · l2 缓存 ${this.ready2.size} 块`:''));
       badge.title=badge.textContent;
-      badge.classList.toggle('warning',s.total===0||s.ready<s.total||l2.stale>0);this.production?.render();
+      badge.classList.toggle('warning',s.total===0||s.ready<s.total||l2.stale>0||l2.missing>0);this.production?.render();
       // 落点状态直接挂在视图入口上：不进视图也能看到两级切片落到哪一步。
       $('view-preview').title='一级预览：'+(s.total?(s.ready===s.total?'一级切片完成（'+s.ready+'/'+s.total+' 块）':'一级切片未完成 '+s.ready+'/'+s.total+' 块'):'尚无统计；点「一级切片」开始');
       $('view-secondary').title='二级预览：'+(this.ready2.size?'已有二级缓存 '+this.ready2.size+' 块；当前编码需在属性中选择':'尚无二级缓存；点「二级切片」开始');
@@ -111,7 +133,15 @@
     async restore(doc){
       const l2=doc?.slice?.l2Signatures;
       if(l2&&typeof l2==='object'&&!Array.isArray(l2))
-        for(const [id,sig] of Object.entries(l2))if(this.model.nodes.get(id)?.type==='block'&&typeof sig==='string')this.l2Signatures[id]=sig;
+        for(const [id,sig] of Object.entries(l2))if(['block','label'].includes(this.model.nodes.get(id)?.type)&&typeof sig==='string')this.l2Signatures[id]=sig;
+      // 旧服务没有单独发布文字签名；只用已完成当前方案的冻结输入补齐，不能用当前编辑值冒充。
+      const record=doc?.slice?.schemes?.current?.[2];
+      if(record?.model&&['complete','partial'].includes(record.status)){
+        const frozen=new UXModel.Model(this.model.topo,this.model.provenance);frozen.restore(record.model);
+        const scope=new Set(record.scope_ids||[]);
+        for(const ref of record.secondary||[])if(ref.kind==='glyph'&&typeof this.l2Signatures[ref.owner]!=='string'&&frozen.nodes.get(ref.owner)?.type==='label'&&
+          (record.scope==='work'||scope.has(ref.owner)))this.l2Signatures[ref.owner]=this.l2Signature(ref.owner,frozen);
+      }
       for(const id of doc?.slice?.tasks||[]){
         if(typeof id!=='string'||!/^slice-[0-9-]+$/.test(id))throw Error('工程切片编号无效');
         if(this.tasks.includes(id))continue;

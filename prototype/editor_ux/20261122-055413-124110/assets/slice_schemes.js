@@ -63,14 +63,22 @@
         else{const source=await UXProduction.source(model,this.data,item);geometries[item.id]={geometry:source.geometry,matrix:source.matrix};}
       }
       return {id:'scheme-'+crypto.randomUUID().replaceAll('-',''),level,mode,name,scope,scope_ids,model:model.snapshot(),primary:this.data.snapshot(),geometries,
-        l2Signatures:copy(this.callbacks.signatures?.()||{})};
+        l2Signatures:copy(this.callbacks.signatures?.(model)||{})};
     }
     async completed(status){
       const project=await this.callbacks.project();this.restore(project.document,true);
       const target=status.scheme_target,record=target.mode==='new'?this.state.alternatives.find(r=>r.id===target.id):this.state.current[target.level];
       if(!record)throw Error('任务已结束，但方案尚未发布；完成缓存保留');
       if(target.mode==='replace'&&target.level===1)this.data.restore(record.primary);
-      if(target.mode==='replace'&&target.level===2)this.callbacks.restoreSignatures(record.l2Signatures||{});
+      if(target.level===2){
+        // 旧服务只发布权重签名：成功文字用方案冻结模型补齐，不读取用户任务期间的新值。
+        const frozen=new UXModel.Model(this.model.topo,this.model.provenance);frozen.restore(record.model);
+        const signatures=this.callbacks.signatures?.(frozen)||{},scope=new Set(record.scope_ids);
+        record.l2Signatures||={};
+        const successful=status.result?.versions||(record.secondary||[]).filter(ref=>record.scope==='work'||scope.has(ref.owner));
+        for(const ref of successful)if(ref.kind==='glyph'&&typeof signatures[ref.owner]==='string')record.l2Signatures[ref.owner]=signatures[ref.owner];
+        if(target.mode==='replace')this.callbacks.restoreSignatures(record.l2Signatures);
+      }
       this.selected[target.level]=target.mode==='new'?record.id:'current';this.render();await this.callbacks.changed(target.level);return record;
     }
   }
