@@ -1,0 +1,20 @@
+/* 模型导入使用既有设计变量；只有报告区滚动，不改变编辑器布局。 */
+#new-dialog { width: min(760px, calc(100vw - 32px)); max-width: 760px; max-height: calc(100vh - 40px); }
+#new-dialog h2 { margin-bottom: 8px; }
+#new-dialog .import-intro { color: hsl(var(--muted)); font-size: 12px; margin-bottom: 16px; }
+#new-dialog .dialog-row { grid-template-columns: 150px minmax(0,1fr); }
+#new-dialog input, #new-dialog select { width: 100%; min-width: 0; }
+#new-dialog .import-steps { display: flex; gap: 8px; padding: 12px 0; font-size: 12px; color: hsl(var(--muted)); }
+#new-dialog .import-steps span { border: 1px solid hsl(var(--border)); border-radius: 6px; padding: 4px 8px; }
+#new-dialog .import-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+#new-note { overflow-wrap: anywhere; min-height: 40px; white-space: pre-wrap; }
+#new-report { max-height: min(38vh, 360px); overflow: auto; font-size: 12px; }
+#new-report:not(:empty) { border: 1px solid hsl(var(--border)); border-radius: var(--radius); padding: 16px; background: hsl(var(--panel)); }
+#new-report h3 { margin: 0 0 12px; font-size: 15px; }
+#new-report h4 { margin: 12px 0 4px; color: hsl(var(--accent)); }
+#new-report section { border-bottom: 1px solid hsl(var(--border)); padding-bottom: 8px; }
+#new-report ul { padding-left: 20px; margin: 4px 0; }
+#new-report pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; }
+#new-dialog #new-ok { border-color: hsl(var(--accent)); }
+#new-dialog button:disabled { cursor: default; opacity: .5; }
+@media (max-width: 600px) { #new-dialog .dialog-row { grid-template-columns: 1fr; gap: 4px; } #new-dialog .import-steps { flex-wrap: wrap; } }

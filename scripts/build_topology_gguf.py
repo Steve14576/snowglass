@@ -1,11 +1,10 @@
-"""只读 GGUF，生成功能块拓扑（不加载权重，不读 HF config）。
+"""张量目录与架构规则 → 展示拓扑。数值切片、下载和工程写入不在这里。
 
-与 build_topology_qwen35.py 的分工：
-  - 旧脚本：读 HF config 判架构（写死 qwen3_5_text），按 4.2 八块分组；
-  - 本脚本：只读 GGUF 元数据与张量表，架构与层类型全部从张量名推导，
-    切分策略由 --profile 决定：
-      qwen35  —— 复刻旧脚本的八块切分，用于等价验收（证明规则能重现现有结果）
-      generic —— 纯前缀分组，作为通用主路径（未知 role 落 misc，不丢）
+新导入由 model_import 读文件集、固定选择并生成报告，再调用 build_catalogs。
+架构表、命名规则和既有块分组在这里保留；按实际架构选规则，不由旧 profile 报告决定。
+build_catalogs 返回 (topology, notes)，不访问文件系统、不用全局诊断传状态。
+build(args) 和 LAST_NOTES 仅是已有脚本测试的兼容包装，不是第二套工程导入器。
+未知角色按原名保留；额外塔的未排布参数单列，不把展示结构当作真实计算图。
 
 三条硬断言（不通过就不写文件）：
   1. 覆盖：每个张量被且仅被一个块吸收，未吸收数 = 0，重复归属数 = 0
@@ -256,8 +255,8 @@ def layer_index(tensors: TensorSet) -> dict[str, dict[int, dict[str, str]]]:
     return towers
 
 
-# 最近一次 build 的诊断信息。不进 topology（那会改 topology_sha），
-# 由调用方写进 provenance，供页面与后验报告读取。
+# 旧 build(args) 的测试兼容诊断；新导入只用 build_catalogs 返回的本次 notes。
+# 不把这个全局变量用于并发请求或工程发布。
 LAST_NOTES: list[str] = []
 
 
@@ -978,30 +977,6 @@ def build_from_spec(builder: Builder, layers: dict[int, dict[str, str]], spec: d
 
 # ---------------------------------------------------------------- assemble
 
-def source_identity(gguf: Path | None, mmproj: Path | None) -> dict:
-    """源文件身份：相对项目根的路径 + 大小 + mtime。与 slice1 同一格式。
-
-    拓扑必须能回答"我是从哪两份 GGUF 推出来的"，否则换目录或并存多实例时就对不上号。
-    """
-    out = {}
-    for role, path in (("text", gguf), ("vision", mmproj)):
-        if not path:
-            continue
-        p = Path(path)
-        if not p.exists():
-            continue
-        resolved = p.resolve()
-        try:
-            value = resolved.relative_to(ROOT.resolve()).as_posix()
-            kind = "project_relative"
-        except ValueError:
-            value = resolved.as_posix()
-            kind = "absolute"
-        stat = p.stat()
-        out[role] = {"path": value, "path_kind": kind, "size": stat.st_size, "mtime_ns": stat.st_mtime_ns}
-    return out
-
-
 def check(builder: Builder, label: str) -> list[str]:
     problems = []
     uncovered = builder.uncovered()
@@ -1029,19 +1004,26 @@ def open_tensors(path: Path, source: str):
     所以后面的栈路径表、归类器、自检都不需要知道输入是什么格式。
     """
     path = Path(path)
-    if path.is_dir() or path.suffix == ".safetensors":
+    if path.is_dir() or path.name.endswith(('.safetensors', '.safetensors.index.json')):
         from safetensors_source import SafetensorsSet
         return SafetensorsSet(path, source)
     return TensorSet(path, source)
 
 
 def build(args) -> dict:
+    """旧脚本/测试的结构入口；新导入直接传只读目录到 build_catalogs。"""
     text = open_tensors(args.gguf, "text")
     vision = open_tensors(args.mmproj, "vision") if args.mmproj and args.mmproj.exists() else None
-    build_vision = VISION_PROFILES.get(args.profile, profile_generic_vision)
+    doc, notes = build_catalogs(args, text, vision)
+    LAST_NOTES[:] = notes
+    return doc
 
+
+def build_catalogs(args, text, vision=None) -> tuple[dict, list[str]]:
+    """已读取的张量目录 → 拓扑和本次诊断；不通过全局变量传给新导入。"""
+    build_vision = VISION_PROFILES.get(text.arch, profile_generic_vision)
     towers = layer_index(text)
-    LAST_NOTES.clear()
+    notes = []
     bt = Builder(text)
     table = ARCH_SPECS.get(text.arch or "")
     declared: list[dict] = []
@@ -1051,7 +1033,7 @@ def build(args) -> dict:
         for tower, tower_spec in table["towers"].items():
             tlayers = towers.get(tower, {})
             if not tlayers:
-                LAST_NOTES.append(f"表里声明了 {tower} 塔，但文件里没有对应张量")
+                notes.append(f"表里声明了 {tower} 塔，但文件里没有对应张量")
                 continue
             declared.extend(build_from_spec(bt, tlayers, tower_spec,
                                              prefix=TOWER_PREFIX.get(tower, "")))
@@ -1060,12 +1042,12 @@ def build(args) -> dict:
                 continue
             for roles in tlayers.values():
                 bt.expected_unused.update(roles.values())
-            LAST_NOTES.append(f"发现未声明的塔 {tower}（{len(tlayers)} 层），未排布")
+            notes.append(f"发现未声明的塔 {tower}（{len(tlayers)} 层），未排布")
         # n_layers 只用于算层高：多塔取最深的那个
         text_layers = max((towers.get(t, {}) for t in table["towers"]), key=len, default={})
     else:
-        main, notes = tower_summary(towers)
-        LAST_NOTES.extend(notes)
+        main, tower_notes = tower_summary(towers)
+        notes.extend(tower_notes)
         text_layers = towers.get(main, {})
         # 除主塔外的张量：不排布，但不计作“漏了”，只在报告里点名
         unarranged = 0
@@ -1076,31 +1058,41 @@ def build(args) -> dict:
                 bt.expected_unused.update(roles.values())
                 unarranged += len(roles)
         if unarranged:
-            LAST_NOTES.append(f"另有 {unarranged} 个张量属于其它塔，本次未排布")
+            notes.append(f"另有 {unarranged} 个张量属于其它塔，本次未排布")
         # 文本塔：有架构表就走表（与本机传的 profile 无关，避免“后台偷偷用另一套配方”）；
         # 表外的架构才回落到通用零解释分组。
         declared = build_from_spec(bt, text_layers, table) if table else profile_generic_text(bt, text_layers)
 
-    for note in LAST_NOTES:
-        print(f"塔         : {note}", flush=True)
+    # 架构表未覆盖的参数仍可查看：按原始名字建明确的降级块，不伪装命中。
+    for name in bt.uncovered():
+        _, layer, _ = split_name(name)
+        tag = name.replace('.', '_')
+        kw = {'layer': layer, 'slot': 'other', 'order': 99} if layer is not None else {'group': 'end', 'slot': 'other'}
+        bt.add('raw.' + tag, [name], role='unclassified', label=name, fold=FOLD_ASPECT, **kw)
+        notes.append('参数未命中架构规则，按原名保留：' + name)
 
     v_layers: dict[int, dict[str, str]] = {}
     bv = Builder(vision)
     if build_vision and vision is not None:
         v_layers = layer_index(vision).get("vision", {})
         build_vision(bv, v_layers)
+        # 表外视觉参数仍保留为明确的原名块，不能因投影器变体而静默丢掉。
+        for name in bv.uncovered():
+            tag = name.replace('.', '_')
+            bv.add('Vraw.' + tag, [name], group='vision_end', slot='v_other',
+                   role='unclassified', label=name, fold=FOLD_ASPECT)
+            notes.append('视觉参数未命中规则，按原名平铺：' + name)
 
     problems = check(bt, "text") + check(bv, "vision")
     if problems:
-        raise SystemExit("断言失败，不写文件：\n  " + "\n  ".join(problems))
+        raise ValueError("拓扑校验失败：\n  " + "\n  ".join(problems))
 
     # L4 可画性：只算标记，不当失败。
     # 没有层栈时不拒绝——拒绝会连“里面有哪些张量”都看不到；
     # 但要明确标出来，否则一堆平铺散块看起来像是画成功了。
     no_stack = not text_layers
     if no_stack:
-        LAST_NOTES.append("未识别到层栈：本结构不能画成柱，块只能平铺")
-        print(f"结构       : {LAST_NOTES[-1]}", flush=True)
+        notes.append("未识别到层栈：本结构不能画成柱，块只能平铺")
 
     # 层宽一致性：用“每层张量参数总量”的比值。阈值 4（当场选取，未做敏感性分析）：
     # 典型 Transformer 每层总量完全相等（比值为 1）；ResNet 的 stage 间通道数翻倍，比值 8。
@@ -1111,8 +1103,7 @@ def build(args) -> dict:
     if len(per_layer) > 1 and min(per_layer) > 0:
         width_ratio = max(per_layer) / min(per_layer)
     if width_ratio > 4:
-        LAST_NOTES.append(f"层宽不一致：最大/最小层参数比 {width_ratio:.1f}×，柱体等宽会失真")
-        print(f"结构       : {LAST_NOTES[-1]}", flush=True)
+        notes.append(f"层宽不一致：最大/最小层参数比 {width_ratio:.1f}×，柱体等宽会失真")
 
 
     blocks = bt.blocks + bv.blocks
@@ -1137,15 +1128,16 @@ def build(args) -> dict:
             if missing:
                 slot_gaps.append(f"{tower or 'text'} L{i} 缺 {sorted(missing)}")
     if slot_gaps:
-        LAST_NOTES.append("层间不一致（" + "；".join(slot_gaps[:3])
+        notes.append("层间不一致（" + "；".join(slot_gaps[:3])
                           + ("…" if len(slot_gaps) > 3 else "") + "），照画但柱体可能缺段")
-        print(f"结构       : {LAST_NOTES[-1]}", flush=True)
 
+    formats = {'text': text.kind, **({'vision': vision.kind} if vision else {})}
     policy = {"layout_reference": "real_config4.2", "unit_mm": 1, "residual_rod": False,
-              "profile": args.profile, "source": "gguf_only", "config_used": False}
+              "profile": text.arch if table else 'generic', "source": formats,
+              "config_used": text.kind == 'safetensors' and bool(getattr(text, 'meta', {}))}
     doc = {
         "schema_version": 2,
-        "config": {"source": "gguf_only"},
+        "config": {"source": formats},
         "model": {
             "name": args.gguf.stem,
             "architecture": text.arch,
@@ -1161,20 +1153,20 @@ def build(args) -> dict:
             "layer_types": [layer["type"] for layer in declared],
         },
         "coverage": {
-            "status": "verified",
+            "status": "catalog_checked",
             "text_tensors": len(text.items),
             "vision_tensors": len(vision.items) if vision else 0,
-            "source": "gguf_header_only",
+            "source": formats,
         },
         "policy": policy,
-        "sources": source_identity(args.gguf, args.mmproj),
+        "sources": {},  # 文件来源由导入文件集层注入，纯构造器不访问文件系统。
         "layers": declared,
         "blocks": blocks,
         "geometry_only": [],
     }
     digest = hashlib.sha256(json.dumps(blocks, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
     doc["topology_id"] = digest
-    return doc
+    return doc, notes
 
 
 def compare(new: dict, old_path: Path) -> int:
@@ -1217,18 +1209,23 @@ def compare(new: dict, old_path: Path) -> int:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="只读模型文件生成拓扑，可选的与现有拓扑等价比对")
+    ap = argparse.ArgumentParser(description="模型文件集检查与拓扑输出，不自动创建工程或切片")
     # 不设默认：以前默认指向 Qwen3.5-9B，等于把“默认就是 qwen”写进了工具。
     ap.add_argument("--gguf", type=Path, required=True,
                     help="GGUF 文件，或 safetensors 模型目录")
     # 默认 None：以前默认指向 qwen 的 mmproj，陌生模型会白白多出 27 层视觉块。
     ap.add_argument("--mmproj", type=Path, default=None, help="可选的视觉塔；不传就不建视觉块")
-    ap.add_argument("--profile", choices=sorted(VISION_PROFILES), default="generic")
+    ap.add_argument("--profile", choices=sorted(VISION_PROFILES), default="generic", help="旧 CLI 兼容参数，不覆盖架构识别结果")
     ap.add_argument("--output", type=Path, default=ROOT / "out" / "topology_gguf.json")
     ap.add_argument("--compare", type=Path, default=None)
     args = ap.parse_args()
 
-    doc = build(args)
+    from model_import import inspect
+    checked = inspect({'source': str(args.gguf), 'vision': str(args.mmproj) if args.mmproj else None})
+    if checked['report']['status'] not in ('ready', 'warning'):
+        print(json.dumps(checked['report'], ensure_ascii=False, indent=2))
+        return 1
+    doc = checked['topology']
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"profile    : {args.profile}")

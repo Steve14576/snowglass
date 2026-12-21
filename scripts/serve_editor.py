@@ -37,6 +37,8 @@ import production_geometry as production_geom  # noqa: E402
 import gray_eval  # noqa: E402
 import slice_schemes as schemes  # noqa: E402
 from production_jobs import ProductionJobs  # noqa: E402
+import model_import as imports  # noqa: E402
+from model_hub import Hub  # noqa: E402
 
 
 class ProjectState:
@@ -46,6 +48,7 @@ class ProjectState:
         self.project = None
         self.lock = threading.Lock()
         self.production = ProductionJobs(self.record_production)
+        self.imports = imports.Imports()
 
     def record_production(self, job):
         # 只追加任务/导出记录，不覆盖编辑器参数或切片结果；读取磁盘最新工程避免吞掉并发保存。
@@ -84,25 +87,35 @@ class ProjectState:
             pj.remember(project)
             return project
 
-    def create(self, name, ggufs, mmproj=None):
+    def create_import(self, request, jobs):
         with self.lock:
-            project = pj.create(name, ggufs, mmproj)
+            current = str(self.project.dir) if self.project else None
+            if 'expected_project' not in request or request['expected_project'] != current:
+                raise ValueError('当前工程已切换，请重新确认导入')
+            if jobs.active() or self.production.active():
+                raise RuntimeError('切片/导出仍在进行，完成或取消后再创建工程')
+            project = self.imports.create(request.get('session'), request.get('name'))
             self.project = project
             self._sync_slicer()
             pj.remember(project)
             return project
 
+    def validate_primary(self, request):
+        if not self.project:
+            return
+        report = self.project.dir / 'import-report.json'
+        if not report.is_file():
+            return  # 旧工程不迁移、不强行采用新报告。
+        blocked = set(imports.package.read_json(report).get('blocked_blocks') or [])
+        picked = {b.get('id') for b in request.get('blocks', []) if isinstance(b, dict)}
+        bad = sorted(blocked & picked)
+        if bad:
+            raise ValueError('所选块包含当前不能解码的张量：' + ', '.join(bad[:12]) + '；请查看导入报告')
+
     def adopt(self, project):
         with self.lock:
             self.project = project
             self._sync_slicer()
-
-    def discard(self, project):
-        """新建失败时删掉半成品目录。只用于刚创建、用户尚未使用的工程。"""
-        with self.lock:
-            if project is not None and project.dir.is_dir():
-                import shutil
-                shutil.rmtree(project.dir, ignore_errors=True)
 
     def save(self, document=None, extra=None):
         with self.lock:
@@ -133,8 +146,12 @@ class ProjectState:
     def _sync_slicer(self):
         """切片的拓扑与源文件必须跟当前工程一致，否则父进程算的签名和子进程对不上。"""
         project = self.project
+        for key in ('SNOWGLASS_TOPO', 'SNOWGLASS_GGUF', 'SNOWGLASS_MMPROJ', 'SNOWGLASS_SAFETENSORS_SELECTION'):
+            os.environ.pop(key, None)
+        slice1.d.TOPO, slice1.d.FILES = None, {}
         if project is None:
             return
+        os.environ['SNOWGLASS_SAFETENSORS_SELECTION'] = imports.selection_environment(project)
         topo = project.dir / 'topology.json'
         if not topo.is_file():
             # 没有拓扑的工程不能切片。必须清掉指向：否则会沿用上一个工程的拓扑，
@@ -162,57 +179,13 @@ class ProjectState:
             os.environ.pop('SNOWGLASS_MMPROJ', None)
 
 
-def prepare_project(project):
-    """新建的工程还没有拓扑与清单：生成拓扑、写空清单与来源，让页面能直接打开。"""
-    import run_model as rm
-    import build_topology_gguf as tb
-    from datetime import datetime
-
-    roots = project.doc.get('search_roots') or []
-    model = (project.doc.get('models') or [None])[0]
-    if not model:
-        raise ValueError('工程里没有模型')
-    gguf = pj.locate(model['sources']['text'], project.dir, roots)
-    if gguf is None:
-        raise FileNotFoundError('找不到源 GGUF，请先确认文件还在')
-    vision = model['sources'].get('vision')
-    mmproj = pj.locate(vision, project.dir, roots) if vision else None
-    arch = rm.read_arch(gguf)
-    profile = rm.KNOWN_PROFILES.get(arch or '', 'generic')
-    try:
-        topo = rm.make_topology(gguf, mmproj, profile)
-    except SystemExit as e:
-        # build_topology_gguf 用 SystemExit 报告断言失败（CLI 需要非零退出码）；
-        # 在服务里必须转成普通异常，否则连接会被直接断开、客户端看不到原因。
-        raise ValueError(str(e).replace('断言失败，不写文件：', '拓扑生成失败：').strip()) from None
-    topo_path = project.dir / 'topology.json'
-    topo_path.write_text(json.dumps(topo, ensure_ascii=False, indent=1), encoding='utf-8')
-    topology_sha = rm.sha(topo_path)
-    sources = topo.get('sources') or {}
-    manifest = {'schema': 'snowglass.editor-cache.v1', 'status': 'empty', 'blocks': [], 'tensors': [],
-                'source_run': None, 'topology_sha256': topology_sha, 'sources': sources,
-                'note': '新建工程：尚未切碎'}
-    (project.dir / 'manifest.json').write_text(
-        json.dumps(manifest, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-    provenance = {'project': project.name, 'source_run': None,
-                  'topology_sha256': topology_sha, 'manifest_sha256': rm.digest(manifest),
-                  'sources': sources, 'generated_by': 'serve_editor.prepare_project',
-                  'created_at': datetime.now().isoformat(timespec='seconds'),
-                  'degrade': rm.PROFILE_HINT.get(profile, ''),
-                  # 塔摘要不进 topology（会改 topology_sha），只落在这里
-                  'notes': list(tb.LAST_NOTES)}
-    (project.dir / 'provenance.json').write_text(json.dumps(provenance, ensure_ascii=False, indent=1), encoding='utf-8')
-    return {'profile': profile, 'arch': arch, 'blocks': len(topo['blocks']),
-            'tensors': topo['model']['tensor_count']}
-
-
 def ingest_job(project, job_id):
     """把一次切片任务并进当前工程：写 tensors、合并 manifest、补 url。
 
     切片的真实产物在 out/slices/artifacts，工程目录只是发布位置；
     所以这里必须用 load_artifact 把 result.json 实体并进来，index 里的 index 不含 parts。
     """
-    import run_model as rm
+    import primary_publication as rm
 
     job = ROOT / 'out' / 'slices' / 'jobs' / job_id
     if not (job / 'manifest.json').is_file():
@@ -250,107 +223,6 @@ def ingest_job(project, job_id):
         tray['slice'] = {**(tray.get('slice') or {}), 'level1': 'ready'}
     project.save()
     return {'tensors': written, 'blocks': len(blocks), 'status': current['status']}
-
-
-class Downloads:
-    """从 HuggingFace 拉模型到本地。两种模式：
-
-    - 单文件（file 非空）：落到 data/gguf/<file>，用于 GGUF。
-    - 整个仓库（file 为空）：只取 config.json + *.safetensors + *.index.json，
-      落到 data/models/<org__repo>/，用于 HF 原版 safetensors。
-
-    一次只跑一个，进度可查，先写 .part 再改名。
-    """
-
-    def __init__(self, target_dir=None):
-        self.dir = Path(target_dir or pj.MODELS)   # data/gguf
-        self.lock = threading.Lock()
-        self.thread = None
-        self.state = {'state': 'idle'}
-
-    def start(self, repo, file=None):
-        if not repo or '/' not in repo or '..' in repo:
-            raise ValueError('需要形如 组织/仓库')
-        file = (file or '').strip() or None
-        # 文件名允许子目录（部分仓库把视觉塔放在子目录），但不能跳出目标目录。
-        if file is not None and ('..' in file or file.startswith('/') or '\\' in file):
-            raise ValueError('文件名不合法')
-        with self.lock:
-            if self.thread is not None and self.thread.is_alive():
-                raise RuntimeError('已有下载任务在运行')
-            self.state = {'state': 'running', 'repo': repo, 'file': file, 'done': 0, 'total': 0,
-                          'file_index': 0, 'file_count': 1, 'started_at': time.time()}
-            self.thread = threading.Thread(target=self._run, args=(repo, file), daemon=True)
-            self.thread.start()
-        return dict(self.state)
-
-    def status(self):
-        with self.lock:
-            return dict(self.state)
-
-    @staticmethod
-    def _list_repo(repo):
-        """仓库模式：只列切片与拓扑需要的那几个文件，不拉 tokenizer/权重以外的东西。"""
-        import json as _json
-        import urllib.request
-
-        url = f'https://huggingface.co/api/models/{repo}'
-        request = urllib.request.Request(url, headers={'User-Agent': 'snowglass/0.1'})
-        with urllib.request.urlopen(request, timeout=60) as response:
-            doc = _json.loads(response.read().decode())
-        names = [item.get('rfilename', '') for item in (doc.get('siblings') or [])]
-        keep = [n for n in names if n == 'config.json'
-                or n.endswith('.safetensors')
-                or n.endswith('.safetensors.index.json')]
-        if not keep:
-            raise ValueError(f'{repo} 里没有 safetensors 权重（可能是 GGUF 仓库或需要登录）')
-        return sorted(keep)
-
-    def _run(self, repo, file):
-        import urllib.request
-        from urllib.parse import quote
-
-        part = None
-        try:
-            if file:
-                targets, root = [file], self.dir
-            else:
-                targets = self._list_repo(repo)
-                root = self.dir.parent / 'models' / repo.replace('/', '__')
-            root.mkdir(parents=True, exist_ok=True)
-            count = len(targets)
-            written = 0
-            for index, name in enumerate(targets):
-                target = root / name
-                target.parent.mkdir(parents=True, exist_ok=True)
-                part = target.with_suffix(target.suffix + '.part')
-                url = f'https://huggingface.co/{repo}/resolve/main/{quote(name)}'
-                request = urllib.request.Request(url, headers={'User-Agent': 'snowglass/0.1'})
-                done = 0
-                with urllib.request.urlopen(request, timeout=60) as response, part.open('wb') as out:
-                    size = int(response.headers.get('Content-Length') or 0)
-                    with self.lock:
-                        self.state.update({'file': name, 'file_index': index, 'file_count': count,
-                                           'done': 0, 'total': size})
-                    while chunk := response.read(4 * 1024 * 1024):
-                        out.write(chunk)
-                        done += len(chunk)
-                        written += len(chunk)
-                        with self.lock:
-                            self.state['done'] = done
-                part.replace(target)
-                part = None
-            with self.lock:
-                self.state.update({'state': 'complete', 'done': written,
-                                   'path': str(root if not file else root / file)})
-        except Exception as e:  # 网络/磁盘/授权都在这里如实报告，不静默失败
-            if part is not None:
-                try:
-                    part.unlink(missing_ok=True)
-                except OSError:
-                    pass
-            with self.lock:
-                self.state.update({'state': 'failed', 'error': str(e)[:300]})
 
 
 class Jobs:
@@ -480,7 +352,7 @@ class Handler(SimpleHTTPRequestHandler):
         if project is None:
             raise FileNotFoundError('没有打开的工程')
         name = rel.strip('/')
-        if name in ('topology.json', 'manifest.json', 'provenance.json'):
+        if name in ('topology.json', 'manifest.json', 'provenance.json', 'import-report.json'):
             target = project.dir / name
         elif name.startswith('tensors/'):
             target = project.dir / 'tensors' / Path(name).name
@@ -575,8 +447,8 @@ class Handler(SimpleHTTPRequestHandler):
                 self.send_json({'projects': pj.list_projects()})
             elif path == '/api/models':
                 self.send_json({'models': pj.list_models()})
-            elif path == '/api/models/fetch':
-                self.send_json(self.downloads.status())
+            elif path.startswith('/api/import/hf/jobs/'):
+                self.send_json(self.downloads.status(path.rsplit('/', 1)[1]))
             elif path.startswith('/p/'):
                 self.send_project_file(path[3:])
             elif path == '/api/production/capabilities':
@@ -696,37 +568,17 @@ class Handler(SimpleHTTPRequestHandler):
                     self.send_json(methods[action]())
                 else:
                     raise ValueError('未知生产任务动作')
-            elif path == '/api/project/new':
-                ggufs = request.get('ggufs') or ([request['gguf']] if request.get('gguf') else [])
-                if not ggufs:
-                    raise ValueError('新建工程需要指定至少一个 GGUF')
-                paths = [Path(item) for item in ggufs]
-                for item in paths:
-                    # 源可以是 GGUF 单文件，也可以是 safetensors 模型目录
-                    if not (item.is_file() or item.is_dir()):
-                        raise FileNotFoundError('找不到模型源：' + str(item))
-                # 主模型拒收的是“视觉塔附件”（mmproj，arch=clip）：把它当主模型会建出空壳工程。
-                # vit 不在此列：它是完整的图像分类模型，有自己的层栈与分类头，能当主模型。
-                import run_model as probe
-                for item in paths:
-                    arch = probe.read_arch(item)
-                    if not arch or arch == 'clip':
-                        raise ValueError(f'{item.name} 不是可切片的主模型（architecture={arch}）；视觉塔 mmproj 请填到「视觉塔」一栏')
-                mmproj = Path(request['mmproj']) if request.get('mmproj') else None
-                if mmproj is not None and not mmproj.is_file():
-                    raise FileNotFoundError('找不到 mmproj：' + str(mmproj))
-                previous = self.state.project
-                project = self.state.create(request.get('name') or '未命名', paths, mmproj)
-                try:
-                    info = prepare_project(project)
-                except BaseException:
-                    # 建到一半失败：退回原工程并删掉半成品。用 BaseException 而不是 Exception，
-                    # 因为拓扑断言失败报的是 SystemExit，否则会留下半成品目录。
-                    self.state.adopt(previous)
-                    self.state.discard(project)
-                    raise
-                self.state._sync_slicer()
-                self.send_json({**pj.status(project), 'prepared': info}, 201)
+            elif path == '/api/import/inspect':
+                self.send_json(self.state.imports.inspect(request))
+            elif path == '/api/import/create':
+                project = self.state.create_import(request, self.jobs)
+                self.send_json(pj.status(project), 201)
+            elif path == '/api/import/hf/resolve':
+                self.send_json(self.downloads.resolve(request.get('repo'), request.get('revision')))
+            elif path == '/api/import/hf/download':
+                self.send_json(self.downloads.download(request.get('resolution'), request.get('main'), request.get('vision')), 202)
+            elif path.startswith('/api/import/hf/jobs/') and path.endswith('/cancel'):
+                self.send_json(self.downloads.cancel(path.split('/')[-2]))
             elif path == '/api/project/open':
                 project = self.state.open(request.get('name') or '')
                 self.send_json(pj.status(project))
@@ -746,11 +598,10 @@ class Handler(SimpleHTTPRequestHandler):
                     self.send_json({'scheme': self.state.record_primary(folder, self.jobs.store)})
                 else:
                     self.send_json(ingest_job(self.state.project, request.get('job') or ''))
-            elif path == '/api/models/fetch':
-                self.send_json(self.downloads.start(request.get('repo'), request.get('file')), 202)
             elif path == '/api/slice1/plan':
                 if self.state.project is None or slice1.d.TOPO is None:
                     raise RuntimeError('当前工程还没有拓扑（或未打开工程），不能切片')
+                self.state.validate_primary(request)
                 plan = slice1.make_plan(request)
                 print(f"plan 拓扑：{slice1.d.TOPO}  sha={plan.get('topology_sha256', '?')[:16]}", flush=True)
                 self.send_json({k: plan[k] for k in ('request', 'block_count', 'tensor_count', 'signature', 'recipe', 'note')})
@@ -764,6 +615,7 @@ class Handler(SimpleHTTPRequestHandler):
                         if request.get('project_dir') != str(self.state.project.dir):
                             raise ValueError('工程已切换，请刷新页面')
                         request['scheme_target'] = schemes.freeze(self.state.project, request['scheme_target'], self.jobs.store, 1)
+                    self.state.validate_primary(request)
                     result = self.jobs.start(request)
                 self.send_json(result, 202)
             elif path.startswith('/api/slice1/jobs/') and path.endswith('/cancel'):
@@ -775,8 +627,10 @@ class Handler(SimpleHTTPRequestHandler):
                 self.send_json({'error': '未知接口'}, 404)
         except RuntimeError as e:
             self.send_json({'error': str(e)}, 409)
-        except (ValueError, KeyError, FileNotFoundError, TypeError) as e:
+        except (ValueError, KeyError, FileNotFoundError, FileExistsError, TypeError) as e:
             self.send_json({'error': str(e)}, 400)
+        except OSError as e:
+            self.send_json({'error': '文件/磁盘操作失败：' + str(e)}, 500)
 
     def list_directory(self, path):
         self.send_error(403, 'Directory listing is disabled')
@@ -807,7 +661,7 @@ def main():
     parser.add_argument('--project', default=None, help='启动时打开的工程名或目录；省略则打开最近修改的一个')
     args = parser.parse_args()
     state = ProjectState()
-    downloads = Downloads()
+    downloads = Hub()
     opened = None
     try:
         if args.project:

@@ -53,6 +53,8 @@
   function markDirty(){if(dirty)return;dirty=true;renderProject();}
   function markClean(){dirty=false;renderProject();}
   async function refreshProject(){try{project=await projectApi('/api/project');}catch(e){project={open:false};}renderProject();return project;}
+  new UXImportUI({api:projectApi,project:()=>project,isDirty:()=>dirty,confirm:confirmAction,message,
+    connect:async()=>{const c=await projectApi('/api/slice1/capabilities');token=c.token||'';}});
   try{
     await refreshProject();
     const [topo,manifest,provenance]=await Promise.all([json((project.files||{}).topology||'data/topology.json'),json((project.files||{}).manifest||'data/manifest.json'),json((project.files||{}).provenance||'provenance.json')]);await libraries();
@@ -60,6 +62,10 @@
     // 工程里存着排布、覆盖与视图；打开工程时先恢复它，而不是只加载拓扑。
     let savedDoc=project.open&&project.document&&Array.isArray(project.document.nodes)&&project.document.nodes.length?project.document:null;
     if(savedDoc){try{model.load(savedDoc);}catch(e){savedDoc=null;message('工程快照未恢复（文件保留）：'+e.message);}}
+    if(!savedDoc&&project.import?.formats){
+      const convention=project.import.formats.text==='safetensors'?'hf':'gguf';model.nodes.get('global').values.sourceConvention=convention;
+      for(const b of topo.blocks){const file=b.tensors?.[0]?.file,own=project.import.formats[file]==='safetensors'?'hf':'gguf';if(own!==convention&&model.nodes.has(b.id))model.nodes.get(b.id).overrides.sourceConvention=own;}
+    }
     const previewLoad={loading:false,done:0,total:0,budget:false,failures:[]};
     const observed=()=>selected.length===1&&selected[0]==='global'?preview:selected;
     const snapshot=()=>({...model.snapshot(),project_dir:project.dir||null,captured_at_ms:Date.now(),slice:{...slicing?.snapshot(),...(schemes?{schemes:schemes.snapshot()}:{})},view:{schemes:{...schemes?.selected},mode:viewMode,primaryDetail:primary?.mode||'settle',secondaryDetail:secondary?.mode||'settle',selected:selected.slice(),preview:preview.slice(),isolate:scene.isolate,outline:scene.showOutline,exposure:scene.exposure,camera:scene.camera.position.toArray(),target:scene.orbit.target.toArray(),open:[...tree.open],groupOpen:[...tree.groupOpen],treeSections:[...tree.sections]}});
@@ -95,6 +101,7 @@
       // 塔摘要（来自 provenance.notes）：单塔也显示，多塔时必须说清“还有别的塔没排布”。
       const notes=Array.isArray(provenance?.notes)?provenance.notes:[];
       if(notes.length)rows.splice(1,0,['塔',notes.join('；')]);
+      rows.push(['导入',project.import?'已记录检查报告（导入时快照）':'旧记录 · 未按新导入规则复核']);
       if(provenance?.topology_sha256)rows.push(['拓扑',(provenance.generated_by||'—')+' · '+provenance.topology_sha256.slice(0,8)]);
       el.textContent='';
       const title=document.createElement('h2');title.textContent=meta.name||'未命名模型';title.title=title.textContent;el.append(title);
@@ -374,21 +381,6 @@
     $('exposure').oninput=()=>{scene.exposure=+$('exposure').value;$('exposure-out').textContent=scene.exposure.toFixed(2);if(viewMode!=='preview2')refreshData();};
     $('report-toggle').onclick=()=>{$('report').hidden=!$('report').hidden;renderReport();};$('focus-toggle').onclick=()=>{document.body.classList.toggle('focus');scene.resize();};
         // ---- 文件操作：保存写工程目录，不再下载 JSON；切换工程整页重载 ----
-        function prepareNewDialog(){
-          // 视觉塔 mmproj 不是主模型（arch=clip，没有层），选错会建出空壳工程。
-          const rows=(project.models||[]).filter(m=>!/mmproj|clip/i.test(m.name||''));
-          $('new-model').innerHTML=rows.length?rows.map(m=>`<option value="${m.path}">${m.name} · ${(m.size/1e9).toFixed(2)} GB</option>`).join(''):'<option value="">（data/gguf 里没有可用的主模型）</option>';
-          $('new-name').value=rows[0]?rows[0].name.replace(/\.gguf$/i,''):'';
-          const note=$('new-note');note.textContent='';note.classList.remove('error');
-          syncNewRows();
-        }
-        function syncNewRows(){
-          const kind=$('new-source').value;
-          $('new-local-row').hidden=kind!=='local';
-          $('new-path-row').hidden=kind!=='path';
-          $('new-cloud-row').hidden=kind!=='cloud';
-          $('new-cloud-file-row').hidden=kind!=='cloud';
-        }
         function prepareOpenDialog(){
           const items=(project.projects||[]).map(p=>`<li><button type="button" data-open="${p.name}">${p.name}<span class="meta">${(p.models||[]).join(' · ')||'—'}${p.modified_at?' · '+p.modified_at:''}</span></button></li>`).join('');
           $('project-list').innerHTML=items||'<li><span class="meta">还没有工程；用「新建」开始。</span></li>';
@@ -402,51 +394,6 @@
             await projectApi('/api/project/open',{name});
             location.reload(); // 拓扑、场景与数据都绑在旧工程上，整页重载最稳
           }catch(e){note.textContent='打开失败：'+e.message;note.classList.add('error');}
-        }
-        async function waitDownload(){
-          for(;;){
-            await new Promise(resolve=>setTimeout(resolve,1500));
-            const state=await projectApi('/api/models/fetch');
-            if(state.state==='complete')return state.path;
-            if(state.state==='failed')throw Error(state.error||'下载失败');
-            if(state.file_count>1){
-              const d=(state.done/1e6).toFixed(1),t=state.total?(state.total/1e6).toFixed(1):'?';
-              $('new-note').textContent=`正在下载 ${state.file_index+1}/${state.file_count}：${state.file}（${d} / ${t} MB）`;
-            }else{
-              const done=(state.done/1e9).toFixed(2),total=state.total?(state.total/1e9).toFixed(2):'?';
-              $('new-note').textContent=`正在下载 ${done} / ${total} GB…`;
-            }
-          }
-        }
-        async function createProject(){
-          const button=$('new-ok'),note=$('new-note');button.disabled=true;note.classList.remove('error');
-          try{
-            const name=$('new-name').value.trim()||'未命名';
-            const kind=$('new-source').value;
-            const mmproj=$('new-mmproj').value.trim()||null;
-            let ggufs=[];
-            if(kind==='local'){
-              const picked=$('new-model').value;
-              if(!picked)throw Error('data/gguf 里没有可用的 .gguf；请换「本地路径」或「云端拉取」');
-              ggufs=[picked];
-            }else if(kind==='path'){
-              const typed=$('new-path').value.trim();
-              if(!typed)throw Error('要填一个 GGUF 路径');
-              ggufs=[typed];
-            }else{
-              const repo=$('new-repo').value.trim(),file=$('new-file').value.trim();
-              if(!repo)throw Error('云端要填仓库（形如 组织/仓库）');
-              note.textContent='正在连接 HuggingFace…';
-              // 文件名留空 → 拉整个仓库的 safetensors；填了 → 拉单个 GGUF 文件。
-              await projectApi('/api/models/fetch',{repo,file:file||null});
-              ggufs=[await waitDownload()];
-            }
-            note.textContent='正在生成拓扑…';
-            project=await projectApi('/api/project/new',{name,ggufs,mmproj});
-            $('new-dialog').close();
-            location.reload();
-          }catch(e){note.textContent='创建失败：'+e.message;note.classList.add('error');}
-          finally{button.disabled=false;}
         }
         async function saveProject(){
           if(!project.open){message('没有打开的工程；先新建或打开一个');return;}
@@ -473,13 +420,9 @@
         $('save-as-project').onclick=saveAsProject;
         $('saveas-cancel').onclick=()=>$('saveas-dialog').close();
         $('saveas-ok').onclick=confirmSaveAs;
-        $('new-project').onclick=()=>{prepareNewDialog();$('new-dialog').showModal();};
         $('open-project').onclick=()=>{prepareOpenDialog();$('open-dialog').showModal();};
         $('open-local').onclick=()=>{$('open-dialog').close();$('project-file').click();};
         $('open-cancel').onclick=()=>$('open-dialog').close();
-        $('new-cancel').onclick=()=>$('new-dialog').close();
-        $('new-source').onchange=syncNewRows;
-        $('new-ok').onclick=createProject;
     // 工程里保存的是当时的观察方向与距离；焦点一律归到世界原点，避免旧工程带着偏高的中心把模型推出画面。
     function restoreCamera(doc){
       const camera=doc.view?.camera,target=doc.view?.target;if(!Array.isArray(camera)||camera.length!==3||!Array.isArray(target))return;

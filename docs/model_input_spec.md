@@ -1,6 +1,8 @@
 # 模型输入规范：从陌生模型到拓扑
 
-这份文档回答一个问题：**拿到一个从 HF / MS 扒来的陌生模型，在没有人看着、也没有人补代码的前提下，能不能自动张成拓扑；不能时怎么如实地说不能。**
+这份文档回答：**如何把一个逻辑模型包安全、明确地导入 Snowglass；有哪些文件、能读哪些权重、按什么规则解释、确认后如何创建工程。**
+
+2026-12-21 导入重构已实施，尚待本轮测试和用户核验。本文现行契约覆盖本地与 Hugging Face 两条来源；历史探针结果不作为新实现已通过的证据。外部库调研保存在 `import_reference_netron_transformers.md`，它是参考材料，不代替这里的已确认边界。文件格式、`config.json`、不同模型类型与其它生态格式的说明见 `model_formats_overview.md`，同样是参考笔记，不是扩展现有支持范围的承诺。
 
 它只管「模型文件 → 内部表示 → 拓扑」这一段。拓扑怎么落盘、工程目录怎么组织，见 `project_format.md`；具体算法与排版参数见 `editor_spec.md`。
 
@@ -10,17 +12,20 @@
 
 **目标**
 
-- 输入：一个 GGUF，或一个 `safetensors` + `config.json` 目录，或一个 HF repo id。
-- 输出：一份可用的拓扑（`blocks` / `layers` / `sources`），带一份「我识别到哪一步」的报告。
-- 全程无人值守：不得出现"需要人补一条规则才能跑完"的路径。
+- 一个新工程只对应一个逻辑模型包；一个包可以有主塔、视觉附件、多文件和 safetensors 分片，不等于只能有一个文件。
+- 输入支持 GGUF 单文件、可选 mmproj；safetensors 单文件、显式分片索引或模型目录。config 可缺失，缺失时按名字降级，不因不像柱体而拒绝。
+- HF 来源先指定 repo/revision，解析为固定 commit，显式选主文件集及可选视觉附件，只下载这些文件。
+- 输出先是检查报告和拓扑草稿，不写工程、不计算权重；用户确认创建后才事务发布一个新工程。文件集歧义必须让用户选，不能把多套量化/多个独立模型自动并集。
 
 **非目标**
 
 - 不推断计算图的连接顺序（文件里没有，见 §9）。
 - 不保证语义槽位 100% 正确；判断不了时必须显式降级，不得静默猜测。
-- 不为没有层栈的结构强行造一个层栈（CNN / ONNX 明确拒绝）。
+- 不为没有层栈的结构造层；CNN 的 safetensors 可以平铺查看。ONNX、PyTorch bin/pickle 等其他格式明确拒绝。
+- 不执行远程建模代码，不引入 Transformers/PyTorch runtime；分片 GGUF 本版明确拒绝，不能当独立模型数组处理。
+- 不迁移或重生成已导入工程，不重切旧缓存。新产物的报告真实化不要求旧错误元数据逐字延续。
 
-**判据**：一个陌生模型进来的结果只允许三种——**精确识别**、**降级但不假**、**明确拒绝**。不存在第四种「看起来像真的」。
+**判据**：一个陌生模型进来的结果只允许规则匹配、明确降级或阻断。规则匹配必须给出实际匹配和原名降级的数量，不能用“架构在表里”冒充所有张量都已解释，更不等于真实计算图已验证。
 
 ---
 
@@ -38,7 +43,15 @@
 从 safetensors 进来 0 命中——因为表是按 llama.cpp 的命名写的。
 不归一化，两个入口结果天差地别。
 
-四段是串行的，任何一段失败都要在第 4 段之前停下来并报出原因。
+四段构造前增加独立的文件集解析与字节布局校验，构造后产生完整检查报告。任一失败都会阻止创建；可读性或解释保真度不足属于有明确清单的警告，不冒充完整识别。
+
+现行模块分工：
+- `scripts/model_package.py`：候选文件集、路径约束、JSON/index、safetensors 字节布局、文件 stat 指纹。
+- `scripts/model_catalog.py`：GGUF/safetensors 张量目录、解码能力、架构别名、Qwen 多塔命名视图；解释名称最后绑定回原始张量名。
+- `scripts/build_topology_gguf.py::build_catalogs`：接收预读目录，纯构造拓扑并返回本次诊断；架构表仍在该模块，新路径不靠 `LAST_NOTES` 全局变量传状态。
+- `scripts/model_import.py`：检查 session、报告、输入变更校验和事务建工程。
+- `scripts/model_hub.py`：固定 commit 的 HF 候选解析和独立下载作业。
+- `assets/import_ui.js`：选择/下载 → 检查 → 确认创建；不是切片入口。
 
 ---
 
@@ -113,30 +126,28 @@ HF 的主流分发形态是 safetensors，不是 GGUF。它其实**更好解析*
 注意两个坑：
 
 1. 有些仓库把视觉塔放在**子目录**（`vision_model/`）或独立 repo，需要按目录探。
-2. `arch` 要取 `config.model_type` 还是 `architectures[0]`，两者不一致时以 `model_type` 为准并记录差异。
+2. 架构优先 `config.model_type`，缺失才参考 `architectures[0]`；只对已登记别名规范化（如 `qwen3_5` / `qwen3_5_text` → `qwen35`），不猜任意类名的对应关系。
 
-### 5.3 repo id（可选）
+### 5.3 本地文件集与 safetensors 校验
 
-传 `org/repo` 时先取 `config.json` 与 `*.index.json`，按需只下载 header 部分；不下载权重。
+目录只有一套候选时可直接检查；含多个独立文件、多个索引/变体时返回 `choose`，前端让用户明确选择。显式索引相对自身目录解释 shard 路径；每个 shard 必须存在，不能有 `..`、绝对路径或符号链接越界。索引的 key 集合必须与所选分片的实际张量集合一致，每个 key 必须出现在索引指定的 shard 中。
 
----
+JSON 重复字段、非法 UTF-8、非对象内容、非有限 JSON 数值都拒绝。safetensors header 上限 100,000,000 字节是安全读取上限，不限制模型大小。shape 必须是非负整数数组；偏移有序且不越数据区；已知 dtype 的长度必须等于元素数乘存储位数。非空张量区间不能重叠、有空洞或未声明尾部数据。检查读取 header/index 和 stat，不扫描真实权重数值。
 
-### 5.4 从 HuggingFace 直接拉（2026-11-30）
+普通 F16/F32/F64/BF16、整数和 BOOL 可解码。低比特浮点、未知 dtype、预量化配置及零元素张量只记录元信息，不假称可切片；报告列出受影响的 `blocked_blocks`，服务拒绝对这些块启动一级计算。未知 dtype 的数值语义没有背书，不凭名称推断解码。
 
-`Downloads` 支持两种模式，入口同一个：`POST /api/models/fetch {repo, file?}`。
+### 5.4 Hugging Face 文件集与下载
 
-| 模式 | 何时触发 | 落到哪里 | 拉什么 |
-|---|---|---|---|
-单文件 | `file` 非空（如 `xxx.Q4_K_M.gguf`） | `data/gguf/<file>` | 就这一个文件 |
-整个仓库 | `file` 为空或 null | `data/models/<org__repo>/` | 只取 `config.json` + `*.safetensors` + `*.safetensors.index.json` |
+1. `POST /api/import/hf/resolve {repo, revision}` 仅读仓库元信息与索引，返回固定 commit 和候选。主权重分片以 index 为准，未被索引引用的 safetensors 是独立候选；不同 GGUF 量化版本不合并。
+2. `POST /api/import/hf/download {resolution, main, vision?}` 下载所选文件集和同目录的 config，不下载 tokenizer、代码或其他变体。
+3. `GET /api/import/hf/jobs/<id>` 读取累计/单文件进度、失败和校验结果；`POST /api/import/hf/jobs/<id>/cancel {}` 请求取消。
+4. 完成后用户另点检查，再确认创建；下载结束和取消都不会自动建工程或重载页面。
 
-为什么仓库模式只拉三类：拓扑要 `config.json`，切片要权重与分片索引；tokenizer、`.bin`、README 与切片无关，拉下来只是浪费带宽。
+下载写到 `data/models/<org__repo>/<commit>/<job-id>/`，每次任务独立，不覆盖旧模型。文件先写 `.part`，大小/哈希匹配才改成终文件名。LFS 有 SHA256 时校验 SHA256；普通 Git 文件有 blobId 与大小时校验 Git blob SHA1；没有可用哈希时明确记录 `size-only`，不冒充密码学完整性保证。仅 `model-package.json` 完成标记的任务进入本地列表；失败和取消目录不发布。
 
-进度按文件计数（`file_index` / `file_count`），单个文件内再按字节。拉完 `path` 是目录，直接能当 `POST /api/project/new` 的源。
+网络单次 timeout 20 秒、网络错误最多尝试 3 次，是当前实现的连接防护值，不是模型参数；取消在下一分块或当前网络读取返回/超时后响应，不保证瞬时停止。下载失败/取消的未发布目录保留排查，不自动删除用户可能想检查的文件。私有仓库可由服务环境 `HF_TOKEN` 授权，凭据不写进工程或报告，不执行仓库代码。
 
-实测：`hf-internal-testing/tiny-random-bert` → 2 个文件（config + 508 KB 权重）→ 建工程 53 块 → 切片 2/2 → ingest 成功。
-
-**仍缺**：操作系统层“双击 .gguf 用 Snowglass 打开”的关联。那是注册表与进程复用，不是代码逻辑，暂不做。
+旧的 `/api/models/fetch` 和“文件名留空拉整仓”模式已退役；操作系统文件关联仍不做。
 
 ### 5.5 切片也走适配器（2026-11-30）
 
@@ -153,7 +164,7 @@ source.ref
 
 | 位置 | 改了什么 |
 |---|---|
-`safetensors_source.SafetensorsTensor` | 新增：memmap 读字节 + bf16 还原；`sha` 用“分片名 + 大小 + mtime + offset”算 |
+`safetensors_source.SafetensorsTensor` | 读取指定字节区间，BF16 还原；新导入绑定在切片时计算实际原始字节 SHA256，旧工程保持历史指纹口径 |
 `preprocess.Source` | 按 tensor 类型分派 `decode` / `rows`；safetensors 不反量化，但保留 `restore` |
 `slice1` | 建 source 处（主流程与 reusable 各一处）按“目录 or 文件”分派；目录指纹；convention 默认值 |
 
@@ -165,7 +176,7 @@ source.ref
 
 **当前限制（未验证 / 已知弱）**：
 
-- `rows()` 是“整块读再切片”，不是真流式。单张量最大约 235 MB（fp16→fp32），比 GGUF 的量化流式重。
+- `rows()` 已按二维行区间读字节，不先读整块；`read()` 仍需为整个张量分配 float32。真实数值的非有限检查仍由切片负责。
 - `rows()` 只支持 2D；1D 走 `read()`。
 - `feature` / `residual`（SVD 通道）：已在 512×512 的真实矩阵上验过（t5-small 的 `decoder.block.0.SelfAttention.q`，retained=10、energy_fraction=0.0975，feature+residual 与 full 量级一致）。更大的矩阵（>1 亿元素）有 `stream_spectral` 分支，但该分支只支持无需约定还原的二维张量，尚未在 safetensors 与大模型上验证。
 
@@ -211,7 +222,7 @@ source.ref
 
 **第 3 条为什么只报“缺槽”不报“块数不同”**：qwen 的 linear / full 层块数本来就不同，t5 decoder 多一个 cross-attention——都是设计，不是错。把它们当异常报，用户会学会忽略所有警告。只报“某层少了一个本该有的槽”，才是真信号。
 
-第 4 条是拒绝的理由，不是失败的遮羞布：CNN、纯卷积 OCR、传统 MLP 确实没有可堆叠的层栈，画出来会骗人。
+第 4 条限制的是柱形解释，不是模型准入：CNN、纯卷积 OCR、传统 MLP 可保留真实张量并平铺，必须明确它不是同构层塔。
 
 ### 第 4 条的三档（2026-11-30 落地）
 
@@ -250,9 +261,9 @@ source.ref
 
 | 情形 | 报告怎么写 |
 |---|---|
-精确识别 | `arch=llama，命中架构表，92 块 / 201 张量，自检 4/4 通过` |
+规则匹配 | 报告原始架构、命中规则、实际匹配/降级/未排布张量数；不说“真实图已验证”或“自检4/4” |
 降级 | `arch=x-foo 未登记，按名字分组；未识别 12 张量（列前 5）；结果可看但语义槽位不保证正确` |
-拒绝 | `未识别到层栈（无 stack.N. 结构）；该结构不在本工具射程内` |
+拒绝 | 文件损坏、索引缺失/越界、模型包歧义未解决或明确不支持格式；无层栈本身不是拒绝理由 |
 
 硬规则：**不得出现「成功」但没有说明识别路径的报告。** 也不得把降级结果当成精确结果展示。
 
@@ -273,13 +284,11 @@ safetensors 的分片索引 | 任何布局、排布、视觉信息 |
 
 ## 10. 覆盖率声明（当前能承诺的范围）
 
-| 层 | 覆盖 | 现状 |
-|---|---|---|
-L1 结构提取（层数 / 每层张量 / 形状） | ≈100% | GGUF 与 safetensors **都已实现** |
-L2 语义槽位（表内 arch） | 主流 90%+ | 已登记 **qwen35 / rwkv7 / mamba / llama / bert / vit / t5 / mixtral / olmoe / qwen2_moe** |
-L2 语义槽位（表外） | 降级但可看 | 已实现（按名字分组 + `top.*` 兜底） |
-L3 形态判断 | 可自动 | 已实现：full/linear、MoE（`parallel`）、多塔（`towers`）、tower 识别 |
-L4 可画性（无层栈就拒绝） | 可判定 | **待补**（自检第 4 条还没写） |
+本版不声称市场覆盖百分比。已有架构表登记 qwen35、rwkv7、mamba、llama、bert、vit、t5、mixtral、olmoe、qwen2_moe；登记仅代表有解释规则，不代表其所有权重布局/版本都经过数值验收。
+
+Qwen 主 GGUF + mmproj 两塔是同一个模型包；HF Qwen 同一 safetensors 文件集里的 `model.language_model.*` 与 `model.visual.*` 通过配置和已登记前缀分开解释，但输出仍绑定原张量名及原文件。shard 不决定塔角色。T5 的 encoder/decoder 使用已有分塔规则。未知塔会列入未排布名单；表外视觉参数可按原名平铺。三个以上独立塔、任意组件组合、分片 GGUF都不宣称完整支持。
+
+当前阶段的单元测试是 `tests/test_model_import.py`（合成文件/mock HF），UI 测试是 `tests/test_model_import_ui.py`（隔离 DOM/mock API）。二者均尚未运行；没有读取真实模型做本轮验收，下面的 2026-11-30 数量仅是历史探针。
 
 **实测覆盖（2026-11-30，`check_models.py` 10/10）**：
 
@@ -296,20 +305,30 @@ mamba-130m | SSM，无 FFN | 98 / 242 |
 rwkv7-0.1B | 线性 RNN | 99 / 342 |
 tinyllama-1.1B | 单塔（GGUF） | 201 / 201 |
 
-「十有八九能成」指的是 L1+L2(表内) 合计；剩下那一两成必须走 §8 的降级或拒绝，不靠猜。
+这些历史样本不能外推成“主流90%”或“十有八九”的兼容性承诺。具体包的读取能力、未识别项和是否能切片，以其实际检查报告和后续数值测试为准。
 
 ---
 
-## 11. 落地顺序
+## 11. 历史接入记录与现行创建契约
 
 1. ~~栈路径表化~~ **已完成（2026-11-30）**：`STACK_PATTERNS` + `layer_index` 返回多塔 + 主塔选择。等价证据：qwen35 拓扑逐字节相同（sha `ac432fe115e7`）、RWKV/Mamba/Llama 块数不变（99/98/201）、`test_stack_paths` 11 项全过、`test_arch_probe` 3/3。
-   已知缺口：多塔时只取主塔（text 或层数最多者），其余塔目前**静默忽略**，待补“发现额外塔 N 层，未排布”的报告。
+   该阶段的额外塔处理后来补了诊断；现行检查还返回所有未排布张量的名字，不以一句“有其他塔”代替完整清单。
 2. ~~safetensors 适配器~~ **已完成（2026-11-30）**：`scripts/safetensors_source.py` 只读 header + config。
    实测：bert-tiny 28 块/100 张量、llama-tiny 21/21、vit-tiny 41/200、t5-small 27/83（encoder 未排布已报告）。
    服务端可直接以目录为源新建工程（`zz-hf-bert`，`binding=safetensors`）。
 3. **自检四条**：先做 1、4（最容易出错的覆盖与可画性），再做 2、3。
-4. **表扩容 + 独立更新**：把 `ARCH_SPECS` 移到可覆盖的数据文件，代码只保留读取逻辑。
-5. **报告结构**：把 §8 的三种口径做进 `provenance.json`，前端模型卡直接读。
+4. 架构表目前保留在构造模块内，并未宣称实现外部分发/热覆盖；纯构造函数与导入控制层已经分离。
+5. 新检查报告独立保存为 `import-report.json`，旧 provenance 不重写，也不把旧 `degrade/gguf_only` 当现行判断。
+
+### 现行检查与事务创建
+
+`POST /api/import/inspect {source:{path,selection?}, vision?:{path,selection?}, origin?}` 返回 `session` 与报告。`choose` 需要先选文件集；`blocked` 没有有效 session；`ready/warning` 可在看过报告后创建。报告包含原始架构/规则、dtype计数、读取能力、张量明细、未排布/不可读清单、受影响块、警告与错误。origin 是输入带来的来源记录，不是对第三方签名的认证。
+
+`POST /api/import/create {session,name,expected_project}` 再次检查文件 stat 和选择，与检查 session 的指纹比对；新 config 出现、shard/索引改变等都要求重新检查。session 为进程内一次性记录，1小时过期、最多16份是当前资源上限，服务重启后需重新检查。指纹基于路径/大小/mtime，不把它说成真实权重内容哈希；真实权重不会在检查阶段全文件扫描。
+
+所有文件先写 `projects/.import-<uuid>/`，完整后 rename 为新工程目录；同名拒绝，失败只清理此次 staging。创建前检查当前工程身份与活动切片/导出任务，成功后才绑定切片源和记住新工程。UI 有未保存修改确认，取消不会从检查/下载的迟到响应进入创建。
+
+新工程 `sources` 的 safetensors 条目保留原目录与明确 `selection`；服务通过 `SNOWGLASS_SAFETENSORS_SELECTION` 传给适配器，父/子进程一致。`slice1.py`、`preprocess.py`、`survey_math.py` 不改，避免源码哈希使旧缓存失效。新导入不重生成旧 topology；新 topology 可修正旧错误格式字段，因此新导入产生自己的身份，不伪装复用旧拓扑哈希。
 
 第 1 步是分水岭：做完之后 whisper 类命名能进「可画」范畴；不做，任何非 `blk.N.` 的模型都只能进 globals。
 
@@ -317,7 +336,7 @@ tinyllama-1.1B | 单塔（GGUF） | 201 / 201 |
 
 ## 12. 待定
 
-1. safetensors 的 `arch` 取 `model_type` 还是 `architectures[0]` 不一致时，是否要在工程里记一条「两者不同」的警告。
+1. 对更多架构的配置声明与张量形状做专门交叉校验；当前报告仅检查已识别层数的明显差异，不宣称统一 head/hidden 校验已完成。
 2. 层一致检查遇到「只有最后一层不同」（如输出层带额外 norm）时，算差异还是算正常收尾。
 3. 表外降级时，槽位名用原名还是做一次「归一化」（如把 `attn_q` / `query` / `q_proj` 都显示成 `Q`）——前者诚实、后者好看，需要定。
 4. 是否支持「一次加载多个 repo 组成双塔」（视觉塔独立仓库是常见情况）。

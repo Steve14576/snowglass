@@ -39,6 +39,8 @@ def now() -> str:
 
 def safe_name(text: str) -> str:
     name = re.sub(r"[^\w.\-]+", "_", (text or "").strip(), flags=re.UNICODE).strip("._")
+    if name.upper().split('.')[0] in {'CON', 'PRN', 'AUX', 'NUL', *(f'COM{i}' for i in range(1,10)), *(f'LPT{i}' for i in range(1,10))}:
+        name = 'project-' + name
     return name[:60] or "未命名"
 
 
@@ -100,7 +102,7 @@ def refresh_sources(project: Project) -> dict:
             found = locate(entry, project.dir, roots)
             if found is None:
                 continue
-            fresh = source_identity(found, project.dir)
+            fresh = {**entry, **source_identity(found, project.dir)}
             if fresh != entry:
                 model["sources"][role] = fresh
                 changed += 1
@@ -182,37 +184,6 @@ def empty_document(name: str) -> dict:
     return {"kind": "snowglass.ux-document.v1", "nodes": [], "view": {}}
 
 
-def create(name: str, ggufs: list[Path], mmproj: Path | None = None) -> Project:
-    """新建工程。不做拓扑、不切片，只落目录与 project.json。"""
-    directory = PROJECTS / (safe_name(name) + SUFFIX)
-    if directory.exists():
-        raise FileExistsError(f"同名工程已存在：{directory.name}")
-    project = Project(directory)
-    project.dir.mkdir(parents=True, exist_ok=False)
-    (project.dir / "tensors").mkdir()
-    models, trays = [], []
-    for index, gguf in enumerate(ggufs, start=1):
-        model_id = f"m{index}"
-        sources = {"text": source_identity(gguf, project.dir)}
-        if mmproj is not None:
-            sources["vision"] = source_identity(mmproj, project.dir)
-        trays.append(_tray(index, [model_id]))
-        models.append({"id": model_id, "name": Path(gguf).stem, "sources": sources, "tray": trays[-1]["id"]})
-    project.doc = {
-        "kind": KIND,
-        "name": project.name,
-        "created_at": now(),
-        "modified_at": now(),
-        "models": models,
-        "trays": trays,
-        "search_roots": ["data/gguf"],
-        "display_unit": "mm",
-        "document": empty_document(project.name),
-    }
-    project.save()
-    return project
-
-
 def _tray(index: int, model_ids: list[str]) -> dict:
     return {
         "id": f"tray-{index}",
@@ -273,12 +244,34 @@ def last_name() -> str | None:
 
 
 def list_models() -> list[dict]:
+    """本地文件集列表；HF 下载只有完成标记的目录会被列出。"""
+    import model_package as package
     found = []
     if MODELS.is_dir():
-        for entry in sorted(MODELS.glob("*.gguf")):
+        for entry in sorted(MODELS.rglob('*.gguf')):
             stat = entry.stat()
-            found.append({"name": entry.name, "path": str(entry), "size": stat.st_size,
-                          "mtime_ns": stat.st_mtime_ns})
+            found.append({'name': entry.name, 'path': str(entry), 'size': stat.st_size,
+                          'format': 'gguf', 'mtime_ns': stat.st_mtime_ns})
+    root = ROOT / 'data/models'
+    if root.is_dir():
+        for folder in sorted(root.iterdir()):
+            if not folder.is_dir():
+                continue
+            # 有固定 commit/job 层的目录由完成标记盘点，不把未完成 shards 单列。
+            names = [p.name for p in folder.iterdir() if p.is_file()]
+            for option in package.candidates(names, lambda n: package.read_json(folder / n)):
+                found.append({'name': folder.name + ' / ' + option['id'], 'path': str(folder / option['id']),
+                              'size': sum((folder / f).stat().st_size for f in option['files'] if (folder / f).is_file()),
+                              'format': option['format']})
+        for marker in sorted(root.rglob('model-package.json')):
+            try:
+                record = package.read_json(marker)
+                src = record['source']
+                found.append({'name': record['origin']['repo'] + ' @ ' + record['origin']['commit'][:8],
+                              'path': str(marker.parent / src['selection']), 'format': 'model-package',
+                              'size': sum(f['bytes'] for f in record['origin']['files']), 'package': record})
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
     return found
 
 
@@ -294,7 +287,7 @@ def save_as(project: Project, name: str, document: dict | None, copy_blocks: boo
     directory.mkdir(parents=True, exist_ok=False)
     (directory / "export").mkdir()
     if copy_blocks:
-        for item in ("topology.json", "manifest.json", "provenance.json"):
+        for item in ("topology.json", "manifest.json", "provenance.json", "import-report.json"):
             source = project.dir / item
             if source.is_file():
                 shutil.copy2(source, directory / item)
@@ -314,37 +307,6 @@ def save_as(project: Project, name: str, document: dict | None, copy_blocks: boo
     return copy
 
 
-def adopt_tensors(project: Project, source_dir: Path) -> int:
-    """把已发布的块云（topology/manifest/tensors/provenance）搬进工程目录。
-
-    只做搬运与 url 回填，不改数值、不重算。
-    """
-    count = 0
-    source_dir = Path(source_dir)
-    for name in ("topology.json", "manifest.json", "provenance.json"):
-        src = source_dir / name
-        if src.is_file():
-            shutil.copy2(src, project.dir / name)
-            count += 1
-    src_tensors = source_dir / "tensors"
-    dst_tensors = project.dir / "tensors"
-    dst_tensors.mkdir(exist_ok=True)
-    if src_tensors.is_dir():
-        for src in src_tensors.glob("*.json"):
-            shutil.copy2(src, dst_tensors / src.name)
-            count += 1
-    # 前端优先用 tensor.url，兜底才拼 data/tensors/。补上 url 后旧工程也能走工程目录。
-    manifest_path = project.dir / "manifest.json"
-    if manifest_path.is_file():
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        for tensor in manifest.get("tensors") or []:
-            data_file = tensor.get("data_file")
-            if data_file:
-                tensor["url"] = f"/p/tensors/{data_file}"
-        manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    return count
-
-
 def status(project: Project | None) -> dict:
     if project is None:
         return {"open": False, "projects": list_projects(), "models": list_models()}
@@ -354,33 +316,15 @@ def status(project: Project | None) -> dict:
             "ready": project.ready(), "missing_sources": project.missing_sources(),
             "document": project.doc.get("document"),
             "exports": project.doc.get("exports") or [], "secondary_runs": project.doc.get("secondary_runs") or [],
-            "trays": project.doc.get("trays") or [], "models": list_models(),
+            "trays": project.doc.get("trays") or [], "import": project.doc.get('import'), "models": list_models(),
             "projects": list_projects()}
-
-
-def import_legacy(name: str, data_dir: Path, provenance: Path | None,
-                  ggufs: list[Path], mmproj: Path | None) -> tuple[Project, int]:
-    """把旧 bundle/data 的发布产物转成一个工程（复制，不移动原目录）。"""
-    project = create(name, ggufs, mmproj)
-    count = adopt_tensors(project, Path(data_dir))
-    if provenance and Path(provenance).is_file():
-        project.doc.setdefault("legacy", {})["provenance"] = str(provenance)
-        shutil.copy2(provenance, project.dir / "provenance.json")
-        count += 1
-    project.save()
-    return project, count
 
 
 if __name__ == "__main__":
     import argparse
 
-    parser = argparse.ArgumentParser(description="工程维护：列出、导入旧发布产物")
+    parser = argparse.ArgumentParser(description="工程维护：列出与显式刷新来源；创建走模型导入检查")
     parser.add_argument("--list", action="store_true", help="列出已有工程与本地模型")
-    parser.add_argument("--import-name", help="要创建的工程名")
-    parser.add_argument("--data", help="旧发布目录（含 topology/manifest/tensors）")
-    parser.add_argument("--provenance", help="旧 provenance.json 路径")
-    parser.add_argument("--gguf", action="append", default=[], help="GGUF 路径，可重复")
-    parser.add_argument("--mmproj", help="视觉塔 mmproj 路径")
     parser.add_argument("--refresh-sources", help="重写某个工程的 sources 为相对工程根")
     args = parser.parse_args()
 
@@ -393,12 +337,5 @@ if __name__ == "__main__":
             print(f"工程  {item['name']}\t{item.get('modified_at') or '-'}\t{item.get('models')}")
         for item in list_models():
             print(f"模型  {item['name']}\t{item['size'] / 1e9:.2f} GB")
-    elif args.import_name:
-        if not args.data or not args.gguf:
-            raise SystemExit("导入需要 --data 与至少一个 --gguf")
-        project, count = import_legacy(args.import_name, Path(args.data),
-                                       Path(args.provenance) if args.provenance else None,
-                                       [Path(g) for g in args.gguf], Path(args.mmproj) if args.mmproj else None)
-        print(f"已创建 {project.dir}，搬运 {count} 个文件")
     else:
         parser.print_help()

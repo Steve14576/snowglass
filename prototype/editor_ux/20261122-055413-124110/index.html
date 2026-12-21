@@ -5,7 +5,7 @@
 <title>snowglass · 对象与真实灰度编辑</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23ccc' d='M8 0l8 8-8 8-8-8z'/%3E%3C/svg%3E">
 <meta name="description" content="独立新版UX：左侧对象树与属性、右侧三维视口，按项继承、真实统计与可拖多点曲线。">
-<link rel="stylesheet" href="assets/base.css"><link rel="stylesheet" href="assets/editor.css?v=rotate-axis-3">
+<link rel="stylesheet" href="assets/base.css"><link rel="stylesheet" href="assets/editor.css?v=rotate-axis-3"><link rel="stylesheet" href="assets/import.css?v=import-v1">
 </head>
 <body>
 <header class="app-header">
@@ -144,22 +144,22 @@
 <dialog id="confirm-dialog"><form method="dialog"><h2 id="confirm-title"></h2><pre id="confirm-body"></pre><div class="dialog-actions"><button value="cancel">取消</button><button id="confirm-ok" value="ok">确认</button></div></form></dialog>
 <dialog id="export-dialog"><h2>导出当前范围</h2><label class="dialog-row">格式<select id="export-format"><option value="3mf">3MF · 一级连续灰度</option><option value="ply">PLY · 二级纯点（未做下游验收）</option><option value="obj">OBJ · 二级独立实体</option><option value="stl">STL · 二级独立实体</option><option value="step">STEP · 二级封闭分面实体</option></select></label><p id="export-note" class="dialog-note"></p><div class="dialog-actions"><button id="export-close" type="button">关闭</button><button id="export-start" type="button">核验输入与预估</button></div></dialog>
 <dialog id="new-dialog"><form id="new-form">
-  <h2>新建工程</h2>
-  <label class="dialog-row">工程名 <input id="new-name" type="text" placeholder="hello" autocomplete="off"></label>
-  <label class="dialog-row">来源
-    <select id="new-source">
-      <option value="local">本地已有模型（data/gguf）</option>
-      <option value="path">本地路径（手填）</option>
-      <option value="cloud">云端拉取（HuggingFace）</option>
-    </select>
-  </label>
-  <label class="dialog-row" id="new-local-row">模型 <select id="new-model"></select></label>
-  <label class="dialog-row" id="new-path-row" hidden>GGUF 路径 <input id="new-path" type="text" placeholder="D:\models\x.gguf" autocomplete="off"></label>
-  <label class="dialog-row" id="new-cloud-row" hidden>仓库 <input id="new-repo" type="text" placeholder="unsloth/Qwen3.5-9B-GGUF" autocomplete="off"></label>
-  <label class="dialog-row" id="new-cloud-file-row" hidden>文件名 <input id="new-file" type="text" placeholder="Qwen3.5-9B-Q4_K_M.gguf" autocomplete="off"></label>
-  <label class="dialog-row">视觉塔 mmproj（可选） <input id="new-mmproj" type="text" placeholder="留空则不绑视觉塔" autocomplete="off"></label>
-  <p id="new-note" class="dialog-note"></p>
-  <div class="dialog-actions"><button type="button" id="new-cancel">取消</button><button type="button" id="new-ok">创建</button></div>
+  <h2>导入模型 · 新建工程</h2>
+  <p class="import-intro">一个模型包可包含多塔和分片。只接受 GGUF / safetensors，不执行仓库代码；创建不自动切片。</p>
+  <div class="import-steps" aria-label="导入步骤"><span>1 · 选择或下载</span><span>2 · 检查模型包</span><span>3 · 确认创建</span></div>
+  <label class="dialog-row">工程名 <input id="new-name" type="text" placeholder="请输入新工程名" maxlength="60" autocomplete="off"></label>
+  <label class="dialog-row">来源 <select id="new-source"><option value="local">本地已有文件集</option><option value="path">本地文件或目录路径</option><option value="cloud">Hugging Face · 固定版本</option></select></label>
+  <label class="dialog-row" id="new-local-row">模型包 <select id="new-model"></select></label>
+  <label class="dialog-row" id="new-path-row" hidden>主模型路径 <input id="new-path" type="text" placeholder="GGUF、safetensors、分片索引或目录" autocomplete="off"></label>
+  <label class="dialog-row" id="new-mmproj-row">视觉附件（可选） <input id="new-mmproj" type="text" placeholder="mmproj 或视觉 safetensors 文件集路径" autocomplete="off"></label>
+  <label class="dialog-row" id="new-cloud-row" hidden>仓库 <input id="new-repo" type="text" placeholder="组织/仓库" autocomplete="off"></label>
+  <label class="dialog-row" id="new-revision-row" hidden>Revision <input id="new-revision" type="text" value="main" placeholder="分支、标签或 commit；解析后固定 SHA" autocomplete="off"></label>
+  <label class="dialog-row" id="new-candidates-row" hidden>选择文件集 <select id="new-candidate"></select></label>
+  <label class="dialog-row" id="new-vision-choice-row" hidden>视觉附件文件集 <select id="new-vision-candidate"></select></label>
+  <div class="import-buttons"><button type="button" id="new-resolve" hidden>列出仓库文件集</button><button type="button" id="new-download" hidden disabled>下载所选文件</button><button type="button" id="new-inspect">检查模型包</button><button type="button" id="new-export-report" disabled>导出检查报告</button></div>
+  <p id="new-note" class="dialog-note" role="status" aria-live="polite"></p>
+  <section id="new-report" aria-label="导入检查报告"></section>
+  <div class="dialog-actions"><button type="button" id="new-cancel">取消 / 关闭</button><button type="button" id="new-ok" disabled>确认创建工程</button></div>
 </form></dialog>
 <dialog id="saveas-dialog"><form id="saveas-form">
         <h2>另存为</h2>
@@ -173,5 +173,5 @@
   <p id="open-note" class="dialog-note"></p>
   <div class="dialog-actions"><button type="button" id="open-cancel">取消</button><button type="button" id="open-local">从本地 JSON 导入…</button></div>
 </form></dialog>
-<script src="assets/curve_math.js"></script><script src="assets/coordinates.js"></script><script src="assets/layout.js"></script><script src="assets/model.js"></script><script src="assets/annotation_math.js"></script><script src="assets/annotation_state.js"></script><script src="assets/glyph_geometry.js"></script><script src="assets/annotation_view.js"></script><script src="assets/annotation_ui.js"></script><script src="assets/data.js"></script><script src="assets/checks.js"></script><script src="assets/production.js?v=text-l2-state-1"></script><script src="assets/rotation_snap.js?v=rotate-axis-3"></script><script src="assets/scene.js?v=rotate-axis-3"></script><script src="assets/pixel_layers.js?v=rotate-axis-3"></script><script src="assets/progressive_snow.js"></script><script src="assets/secondary_preview.js"></script><script src="assets/tree.js"></script><script src="assets/curve_ui.js"></script><script src="assets/inspector.js"></script><script src="assets/slicing.js?v=text-l2-state-1"></script><script src="assets/slice_schemes.js?v=text-l2-state-1"></script><script src="assets/edit_geometry.js"></script><script src="assets/edit_actions.js"></script><script src="assets/edit_commands.js"></script><script src="assets/app.js?v=text-l2-state-1"></script>
+<script src="assets/curve_math.js"></script><script src="assets/coordinates.js"></script><script src="assets/layout.js"></script><script src="assets/model.js"></script><script src="assets/annotation_math.js"></script><script src="assets/annotation_state.js"></script><script src="assets/glyph_geometry.js"></script><script src="assets/annotation_view.js"></script><script src="assets/annotation_ui.js"></script><script src="assets/data.js"></script><script src="assets/checks.js"></script><script src="assets/production.js?v=text-l2-state-1"></script><script src="assets/rotation_snap.js?v=rotate-axis-3"></script><script src="assets/scene.js?v=rotate-axis-3"></script><script src="assets/pixel_layers.js?v=rotate-axis-3"></script><script src="assets/progressive_snow.js"></script><script src="assets/secondary_preview.js"></script><script src="assets/tree.js"></script><script src="assets/curve_ui.js"></script><script src="assets/inspector.js"></script><script src="assets/slicing.js?v=text-l2-state-1"></script><script src="assets/slice_schemes.js?v=text-l2-state-1"></script><script src="assets/edit_geometry.js"></script><script src="assets/edit_actions.js"></script><script src="assets/edit_commands.js"></script><script src="assets/import_ui.js?v=import-v1"></script><script src="assets/app.js?v=import-v1"></script>
 </body></html>

@@ -59,7 +59,12 @@ def run_one(src: Path, token: str, grid):
     name = project_name(src)
     wipe(name)
     try:
-        info = call("/api/project/new", {"name": name, "ggufs": [str(src)]}, token)
+        checked = call('/api/import/inspect', {'source': {'path': str(src)}}, token)
+        if not checked.get('session'):
+            return name, 'IMPORT-BLOCKED', json.dumps(checked['report'].get('errors'), ensure_ascii=False)
+        current = call('/api/project')
+        info = call('/api/import/create', {'name': name, 'session': checked['session'],
+                                          'expected_project': current.get('dir')}, token)
         topo_path = Path(info["dir"]) / "topology.json"
         topo = json.loads(topo_path.read_text(encoding="utf-8"))
         block = next((b for b in topo["blocks"] if b.get("tensors")), None)
