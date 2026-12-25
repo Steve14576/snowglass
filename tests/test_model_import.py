@@ -246,6 +246,10 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(json.loads((project.dir / 'manifest.json').read_text(encoding='utf-8'))['tensors'], [])
         self.assertFalse(any(self.projects.glob('.import-*')))
         self.assertEqual(json.loads(importer.selection_environment(project))['text:' + str(self.model.resolve())], self.file.name)
+        topology_bytes = (project.dir / 'topology.json').read_bytes()
+        self.assertNotIn(b'\r\n', topology_bytes)
+        self.assertEqual(project.provenance['topology_sha256'], hashlib.sha256(topology_bytes).hexdigest())
+        self.assertEqual(project.doc['document']['topology_sha256'], hashlib.sha256(topology_bytes).hexdigest())
 
     def test_changed_config_requires_reinspect_and_duplicate_name_does_not_overwrite(self):
         service = importer.Imports()

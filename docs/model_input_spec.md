@@ -381,6 +381,10 @@ tinyllama-1.1B | 单塔（GGUF） | 201 / 201 |
 
 所有文件先写 `projects/.import-<uuid>/`，完整后 rename 为新工程目录；同名拒绝，失败只清理此次 staging。创建前检查当前工程身份与活动切片/导出任务，成功后才绑定切片源和记住新工程。UI 有未保存修改确认，取消不会从检查/下载的迟到响应进入创建。
 
+**创建成功时工程已经落盘，不是首次“保存”才生成工程。** staging 发布后即存在 `project.json/topology.json/manifest.json/provenance.json/import-report.json/tensors/`，随后打开的是这个目录；保存只更新之后的编辑状态。模型权重仍位于所选来源目录，工程以相对路径引用，不依赖全局临时的未保存文档。新建后应能直接一级切片。
+
+**2026-12-26 修复 Windows 新工程拓扑哈希分叉。** 原实现先对内存中的 `json.dumps(..., indent=1)` 字符串算 SHA256，再以文本模式写 `topology.json`；Windows 将 LF 转成 CRLF，切片按磁盘原始字节另算哈希，导致 `268717…` 与 `d900ce…` 不一致，`slice_schemes.freeze()` 因“冻结方案拓扑不匹配”拒绝启动。现统一用 `newline='\n'` 写拓扑，并在创建回归中断言文件无 CRLF、provenance 与 document 的拓扑哈希都等于文件字节 SHA256。当前 `A1_qwen_3.5_4B_Q3KXL` 仅做 CRLF→LF 规范化，替换前后 JSON 完全一致，文件哈希已恢复为工程记录的 `2687170b8793fc4b50984479705920de57458ed61d23df88c1bccce95cf84140`；未改模型、拓扑语义、其他工程或缓存，也未自动启动切片。
+
 新工程 `sources` 的 safetensors 条目保留原目录与明确 `selection`；服务通过 `SNOWGLASS_SAFETENSORS_SELECTION` 传给适配器，父/子进程一致。`slice1.py`、`preprocess.py`、`survey_math.py` 不改，避免源码哈希使旧缓存失效。新导入不重生成旧 topology；新 topology 可修正旧错误格式字段，因此新导入产生自己的身份，不伪装复用旧拓扑哈希。
 
 第 1 步是分水岭：做完之后 whisper 类命名能进「可画」范畴；不做，任何非 `blk.N.` 的模型都只能进 globals。

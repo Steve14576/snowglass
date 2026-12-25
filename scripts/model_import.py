@@ -209,7 +209,8 @@ def create_project(name, result):
                'import': {'schema': 'snowglass.import.v1', 'report': 'import-report.json',
                           'formats': {k: v['format'] for k, v in result['resolved'].items()},
                           'fingerprint': result['report']['fingerprint'], 'origin': result['report']['origin']}}
-        (staging / 'topology.json').write_text(raw, encoding='utf-8')
+        # topology_sha256 对原始字节计算；固定 LF，避免 Windows 的 CRLF 转换使内存哈希与磁盘哈希分叉。
+        (staging / 'topology.json').write_text(raw, encoding='utf-8', newline='\n')
         for filename, value in [('project.json', doc), ('manifest.json', manifest), ('provenance.json', provenance),
                                 ('import-report.json', result['report'])]:
             (staging / filename).write_text(json.dumps(value, ensure_ascii=False, allow_nan=False, indent=1), encoding='utf-8')
