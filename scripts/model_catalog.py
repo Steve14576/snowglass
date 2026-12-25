@@ -39,6 +39,10 @@ def gguf_catalog(resolved, role):
                 meta[key] = int(field.parts[field.data[0]].ravel()[0])
             else:
                 meta[key] = bytes(field.parts[field.data[0]]).decode('utf-8', 'strict')
+    arch = meta.get('general.architecture')
+    field = reader.fields.get(f'{arch}.block_count') if arch else None
+    if field is not None:
+        meta['block_count'] = int(field.parts[field.data[0]].ravel()[0])
     if meta.get('split.count', 1) > 1:
         raise ValueError('检测到分片 GGUF，首版暂不支持')
     items, capabilities = {}, {}

@@ -12,6 +12,8 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+from urllib.error import HTTPError
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -179,6 +181,43 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(len(result['report']['components']), 2)
         self.assertEqual(result['topology']['model']['vision_layers'], 1)
 
+    def test_preview_counts_sparse_layers_and_links_tensor_files(self):
+        names = ['model.layers.2.self_attn.q_proj.weight', 'model.layers.7.self_attn.q_proj.weight']
+        safe_file(self.file, {n: ('F32', [2, 2], b'\0' * 16) for n in names})
+        (self.model / 'config.json').write_text('{"model_type":"llama","num_hidden_layers":8}', encoding='utf-8')
+        report = self.checked()['report']
+        tower = next(t for t in report['structure']['towers'] if t['tower'] == 'text')
+        self.assertEqual(tower['layer_indices'], [2, 7])
+        self.assertEqual(tower['detected_layers'], 2)
+        self.assertEqual(tower['expected_layers']['count'], 8)
+        self.assertEqual(report['assessment']['architecture']['status'], 'degraded')
+        self.assertEqual({t['file_path'] for t in report['tensors']}, {str(self.file)})
+        self.assertTrue(all(t['blocks'] for t in report['tensors']))
+        self.assertEqual(report['assessment']['integrity']['status'], 'checked')
+        self.assertFalse(report['values_verified'])
+
+    def test_preview_separates_towers_from_single_file_component(self):
+        names = ['model.language_model.layers.0.self_attn.q_proj.weight', 'model.visual.blocks.0.attn.qkv.weight']
+        safe_file(self.file, {n: ('F32', [2, 2], b'\0' * 16) for n in names})
+        (self.model / 'config.json').write_text('{"model_type":"qwen3_5","text_config":{"num_hidden_layers":1},"vision_config":{"num_hidden_layers":1}}', encoding='utf-8')
+        report = self.checked()['report']
+        self.assertEqual({t['tower'] for t in report['structure']['towers']}, {'text', 'vision'})
+        self.assertEqual({t['file_path'] for t in report['tensors']}, {str(self.file)})
+        self.assertEqual(len([f for f in report['package_files'] if f['role'] == 'weight']), 1)
+        self.assertTrue(all(t['detected_layers'] == 1 for t in report['structure']['towers']))
+
+    def test_choose_candidates_include_missing_files_and_config(self):
+        (self.model / 'config.json').write_text('{}', encoding='utf-8')
+        index = self.model / 'bad.safetensors.index.json'
+        index.write_text('{"weight_map":{"x":"missing.safetensors"}}', encoding='utf-8')
+        report = importer.inspect({'source': str(self.model)})['report']
+        self.assertEqual(report['status'], 'choose')
+        candidate = next(c for c in report['candidates'] if c['id'] == index.name)
+        self.assertTrue(candidate['error'])
+        self.assertFalse(next(f for f in candidate['file_details'] if f['name'] == 'missing.safetensors')['present'])
+        self.assertIn('config.json', [f['name'] for f in candidate['file_details']])
+        self.assertEqual(report['assessment']['readability']['status'], 'pending')
+
     def test_unknown_parameter_is_not_silently_dropped(self):
         (self.model / 'config.json').write_text('{"model_type":"llama"}', encoding='utf-8')
         safe_file(self.file, {'model.layers.0.unusual.weight': ('F32', [2, 2], b'\0' * 16)})
@@ -279,6 +318,53 @@ class HubTests(unittest.TestCase):
         self.assertEqual(len(result['candidates']), 2)
         self.assertIn('/resolve/' + self.commit + '/', calls[-1])
         self.assertFalse(self.root.exists() and any(self.root.iterdir()))
+
+    def test_search_official_parameters_and_pagination_condition_binding(self):
+        calls = []
+        class Response(io.BytesIO):
+            headers = {'Link': '<https://huggingface.co/api/models?cursor=next>; rel="next"'}
+        def fetch(url):
+            calls.append(url)
+            return Response(json.dumps([{'id': 'org/repo', 'tags': ['gguf'], 'downloads': 8, 'likes': 2}]).encode())
+        with patch.object(hub, 'fetch', fetch):
+            result = self.hub.search('Qwen', 'gguf', 'downloads')
+            self.assertEqual(result['items'][0]['repo'], 'org/repo')
+            self.assertIsNone(result['items'][0]['description'])
+            query = parse_qs(urlsplit(calls[0]).query)
+            self.assertEqual(query['filter'], ['gguf'])
+            self.assertEqual(query['sort'], ['downloads'])
+            self.assertEqual(query['direction'], ['-1'])
+            self.assertEqual(query['search'], ['Qwen'])
+            self.hub.search('Qwen', 'gguf', 'downloads', result['next'])
+            self.assertIn('cursor=next', calls[-1])
+            with self.assertRaises(ValueError):
+                self.hub.search('another', 'gguf', 'downloads', result['next'])
+        self.assertFalse(any(self.root.iterdir()))
+
+    def test_search_rejects_external_pagination_and_reports_rate_limit(self):
+        class Response(io.BytesIO):
+            headers = {'Link': '<https://other.example/api/models>; rel="next"'}
+        with patch.object(hub, 'fetch', lambda url: Response(b'[]')):
+            self.assertIsNone(self.hub.search()['next'])
+        with patch.object(hub, 'fetch', side_effect=HTTPError('https://huggingface.co/api/models', 429, 'rate', {}, None)):
+            with self.assertRaisesRegex(ValueError, '429'):
+                self.hub.search()
+
+    def test_repository_details_include_file_roles_and_unsupported_empty_state(self):
+        meta = {'sha': self.commit, 'id': 'org/repo', 'likes': 3, 'siblings': [
+            {'rfilename': 'main.gguf', 'size': 200}, {'rfilename': 'mmproj.gguf', 'size': 100}]}
+        with patch.object(hub, 'small_json', lambda url: meta):
+            result = self.hub.resolve('org/repo', 'main')
+        self.assertEqual(result['repository']['likes'], 3)
+        self.assertEqual(len(result['files']), 2)
+        candidate = next(c for c in result['candidates'] if c['id'] == 'mmproj.gguf')
+        self.assertTrue(candidate['attachment_hint'])
+        self.assertEqual(candidate['file_details'][0]['role'], 'weight')
+        with patch.object(hub, 'small_json', lambda url: {'sha': self.commit, 'siblings': [{'rfilename': 'model.onnx'}]}):
+            result = self.hub.resolve('org/repo', 'main')
+        self.assertEqual(result['candidates'], [])
+        self.assertEqual(result['files'][0]['name'], 'model.onnx')
+        self.assertIn('没有当前支持', result['note'])
 
     def run_download(self, data, expected=None, cancel=False):
         resolution = {'repo': 'org/repo', 'requested_revision': 'main', 'commit': self.commit,

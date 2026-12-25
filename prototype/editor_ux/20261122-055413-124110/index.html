@@ -5,7 +5,7 @@
 <title>snowglass · 本机模型与编辑器</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23ccc' d='M8 0l8 8-8 8-8-8z'/%3E%3C/svg%3E">
 <meta name="description" content="独立新版UX：左侧对象树与属性、右侧三维视口，按项继承、真实统计与可拖多点曲线。">
-<link rel="stylesheet" href="assets/base.css"><link rel="stylesheet" href="assets/editor.css?v=workspace-1"><link rel="stylesheet" href="assets/import.css?v=workspace-1"><link rel="stylesheet" href="assets/workspace.css?v=workspace-1">
+<link rel="stylesheet" href="assets/base.css"><link rel="stylesheet" href="assets/editor.css?v=model-ux-2"><link rel="stylesheet" href="assets/import.css?v=workspace-1"><link rel="stylesheet" href="assets/workspace.css?v=model-ux-2">
 </head>
 <body>
 <header class="app-header">
@@ -26,32 +26,52 @@
 <main class="workspace-host">
 <section id="workspace-model" class="workspace-panel" role="tabpanel" aria-labelledby="workspace-tab-model" hidden>
   <section id="new-dialog" class="model-workspace" aria-label="导入模型">
-    <div class="model-page-heading"><div><h1>模型</h1><p>选择一套模型包，检查后创建工程。文件与切片计算均在本机。</p></div><button id="import-back" type="button">返回编辑器</button></div>
-    <ol class="import-steps" aria-label="导入步骤"><li>1 · 来源与文件集</li><li>2 · 下载／检查</li><li>3 · 创建并打开</li></ol>
+    <div class="model-page-heading"><div><h1>导入一个模型</h1><p>从来源找到模型，选择一套文件包，检查后创建工程。</p></div>
+      <ol id="import-steps" class="import-steps" aria-label="导入步骤"><li data-step="1"><span>1</span>来源</li><li data-step="2"><span>2</span>文件集</li><li data-step="3"><span>3</span>下载／检查</li><li data-step="4"><span>4</span>创建</li></ol>
+      <button id="import-back" type="button" hidden>返回编辑器</button>
+    </div>
     <form id="new-form" class="import-layout">
       <section class="import-source-panel" aria-labelledby="import-source-title">
-        <h2 id="import-source-title">模型来源</h2>
-        <label class="dialog-row">来源<select id="new-source"><option value="local">本机已发现的模型包</option><option value="path">本机文件或目录路径</option><option value="cloud">在线源站 · Hugging Face（下载到本机）</option></select></label>
-        <div id="new-local-row">
-          <div class="import-library-head"><span>本机模型清单</span><button id="new-refresh" type="button">刷新清单</button></div>
-          <label class="dialog-row">模型包<select id="new-model"></select></label>
+        <h2 id="import-source-title" class="sr-only">模型来源</h2>
+        <div id="import-source-tabs" class="import-source-tabs" role="tablist" aria-label="模型来源">
+          <button id="import-online" type="button" role="tab" aria-selected="false" aria-controls="hf-browser">在线模型库</button><button id="import-local" type="button" role="tab" aria-selected="true" aria-controls="new-local-row">本地文件</button>
         </div>
-        <label class="dialog-row" id="new-path-row" hidden>主模型路径<input id="new-path" type="text" placeholder="GGUF、safetensors、分片索引或目录" autocomplete="off"></label>
-        <label class="dialog-row" id="new-mmproj-row">视觉附件（可选）<input id="new-mmproj" type="text" placeholder="mmproj 或视觉 safetensors 文件集路径" autocomplete="off"></label>
-        <label class="dialog-row" id="new-cloud-row" hidden>模型仓库<input id="new-repo" type="text" placeholder="组织/仓库" autocomplete="off"></label>
-        <label class="dialog-row" id="new-revision-row" hidden>Revision<input id="new-revision" type="text" value="main" placeholder="分支、标签或 commit；解析后固定 SHA" autocomplete="off"></label>
-        <label class="dialog-row" id="new-candidates-row" hidden>主文件集<select id="new-candidate"></select></label>
-        <label class="dialog-row" id="new-vision-choice-row" hidden>视觉附件文件集<select id="new-vision-candidate"></select></label>
-        <div class="import-buttons"><button type="button" id="new-resolve" hidden>列出仓库文件集</button><button type="button" id="new-download" hidden disabled>下载所选文件</button><button type="button" id="new-inspect">检查模型包</button></div>
+        <select id="new-source" hidden aria-hidden="true"><option value="local">本机清单</option><option value="path">本机路径</option><option value="cloud">在线模型库</option></select>
+        <section id="hf-browser" role="tabpanel" aria-labelledby="import-online" hidden>
+          <div class="import-providers" aria-label="源站"><span class="import-provider-active">Hugging Face</span><button type="button" disabled title="官方接口尚未接入">ModelScope · 待接</button></div>
+          <div class="import-search"><label class="sr-only" for="hf-query">搜索模型</label><input id="hf-query" type="search" maxlength="200" placeholder="搜索模型名称或关键词" autocomplete="off"><button id="hf-search" type="button">搜索</button></div>
+          <div class="import-filters"><div class="import-format-chips" data-format-target="hf-format" role="group" aria-label="在线格式筛选"><button type="button" data-format="all" aria-pressed="true">全部</button><button type="button" data-format="gguf" aria-pressed="false">GGUF</button><button type="button" data-format="safetensors" aria-pressed="false">safetensors</button></div><select id="hf-format" hidden aria-hidden="true"><option value="all">全部</option><option value="gguf">GGUF</option><option value="safetensors">safetensors</option></select><select id="hf-sort" aria-label="搜索排序"><option value="relevance">相关度</option><option value="updated">最近更新</option><option value="downloads">下载量</option><option value="likes">喜欢数</option></select></div>
+          <p id="hf-note" class="import-hint" role="status">只读取官方模型列表；搜索本身不会下载或创建工程。</p>
+          <div id="hf-results" class="import-repos"></div><button id="hf-next" type="button" disabled>加载下一页</button>
+        </section>
+        <section id="new-local-row" role="tabpanel" aria-labelledby="import-local">
+          <div id="new-path-row" class="import-search"><label class="sr-only" for="new-path">本机模型路径</label><input id="new-path" type="text" placeholder="GGUF、safetensors、索引或目录路径" autocomplete="off"><button id="new-scan" type="button">扫描</button></div>
+          <div class="import-search"><label class="sr-only" for="local-query">查找本机清单</label><input id="local-query" type="search" placeholder="查找本机已发现的模型" autocomplete="off"></div>
+          <div class="import-filters"><div class="import-format-chips" data-format-target="local-format" role="group" aria-label="本机格式筛选"><button type="button" data-format="all" aria-pressed="true">全部</button><button type="button" data-format="gguf" aria-pressed="false">GGUF</button><button type="button" data-format="safetensors" aria-pressed="false">safetensors</button></div><select id="local-format" hidden aria-hidden="true"><option value="all">全部</option><option value="gguf">GGUF</option><option value="safetensors">safetensors</option></select><button id="new-refresh" type="button">刷新清单</button></div>
+          <p id="local-note" class="import-hint" role="status">读取本机清单，或输入目录扫描文件集。</p>
+          <div id="local-results" class="import-repos"></div><select id="new-model" hidden aria-hidden="true"></select>
+        </section>
+        <details id="import-manual" class="import-manual" hidden><summary>手动填写仓库或指定版本</summary>
+          <label class="dialog-row" id="new-cloud-row">模型仓库<input id="new-repo" type="text" placeholder="组织/仓库" autocomplete="off"></label>
+          <label class="dialog-row" id="new-revision-row">Revision<input id="new-revision" type="text" value="main" placeholder="分支、标签或 commit" autocomplete="off"></label>
+        </details>
         <p class="import-hint">支持 GGUF 主文件＋可选 mmproj，或 safetensors＋配置／索引／分片。同目录多套候选先选一套，不自动合并。</p>
-        <p class="import-hint">在线来源使用真实仓库接口，当前需输入仓库标识；全站关键词搜索和其他源站尚未接入。下载期间可返回编辑器，不自动建工程。</p>
+        <p class="import-hint">在线搜索与仓库详情来自官方接口；源站标签不等于文件完整性。选定文件后下载到本机，再检查架构和读取能力。下载期间可返回编辑器，不自动建工程。</p>
       </section>
       <section class="import-result-panel" aria-labelledby="import-report-title">
-        <h2 id="import-report-title">模型包检查</h2>
+        <h2 id="import-report-title" class="sr-only">模型包与检查</h2>
+        <div id="import-detail-empty" class="import-detail-empty"><span class="import-empty-mark" aria-hidden="true">◇</span><h2>从左侧选择一个模型</h2><p>选择来源并搜索模型，或从本机清单选择文件。这里将显示仓库详情、可选模型包和检查结果。</p></div>
+        <div id="import-detail-content" hidden>
+        <section id="import-repository" aria-label="所选仓库详情"></section>
+        <div id="package-filter-row" class="import-filters" hidden><div class="import-format-chips" data-format-target="package-format" role="group" aria-label="文件集格式筛选"><button type="button" data-format="all" aria-pressed="true">全部文件集</button><button type="button" data-format="gguf" aria-pressed="false">GGUF</button><button type="button" data-format="safetensors" aria-pressed="false">safetensors</button></div><select id="package-format" hidden aria-hidden="true"><option value="all">全部文件集</option><option value="gguf">GGUF</option><option value="safetensors">safetensors</option></select></div>
+        <details id="import-attachment" class="import-manual" hidden><summary>添加本机视觉附件（可选）</summary><label class="dialog-row" id="new-mmproj-row">视觉附件路径<input id="new-mmproj" type="text" placeholder="mmproj 或视觉 safetensors 文件集" autocomplete="off"></label></details>
+        <select id="new-candidate" hidden aria-hidden="true"></select><select id="new-vision-candidate" hidden aria-hidden="true"></select>
+        <section id="import-packages" aria-label="候选文件集与所选模型包"></section>
         <p id="new-note" class="dialog-note" role="status" aria-live="polite"></p>
         <section id="new-report" aria-label="导入检查报告"></section>
-        <label class="dialog-row">新工程名<input id="new-name" type="text" placeholder="请输入新工程名" maxlength="60" autocomplete="off"></label>
-        <div class="dialog-actions"><button type="button" id="new-cancel">取消当前操作</button><button type="button" id="new-export-report" disabled>导出检查报告</button><button type="button" id="new-ok" disabled>创建并打开工程</button></div>
+        <div id="import-create" hidden><label class="dialog-row">新工程名<input id="new-name" type="text" placeholder="请输入新工程名" maxlength="60" autocomplete="off"></label></div>
+        </div>
+        <div id="import-action-dock" class="import-action-dock" hidden><p id="import-action-summary"></p><div class="import-action-buttons"><button type="button" id="new-cancel" hidden>取消当前操作</button><button type="button" id="new-resolve" hidden>查看仓库文件集</button><button type="button" id="new-download" hidden disabled>下载所选文件</button><button type="button" id="new-inspect" hidden>检查模型包</button><button type="button" id="new-export-report" hidden disabled>导出检查报告</button><button type="button" id="new-ok" hidden disabled>创建并打开工程</button></div></div>
       </section>
     </form>
   </section>
@@ -194,5 +214,5 @@
   <p id="open-note" class="dialog-note"></p>
   <div class="dialog-actions"><button type="button" id="open-cancel">取消</button><button type="button" id="open-local">从本地 JSON 导入…</button></div>
 </form></dialog>
-<script src="assets/curve_math.js"></script><script src="assets/coordinates.js"></script><script src="assets/layout.js"></script><script src="assets/model.js"></script><script src="assets/annotation_math.js"></script><script src="assets/annotation_state.js"></script><script src="assets/glyph_geometry.js"></script><script src="assets/annotation_view.js"></script><script src="assets/annotation_ui.js"></script><script src="assets/data.js"></script><script src="assets/checks.js"></script><script src="assets/production.js?v=text-l2-state-1"></script><script src="assets/rotation_snap.js?v=rotate-axis-3"></script><script src="assets/scene.js?v=workspace-1"></script><script src="assets/pixel_layers.js?v=workspace-1"></script><script src="assets/progressive_snow.js"></script><script src="assets/secondary_preview.js"></script><script src="assets/tree.js"></script><script src="assets/curve_ui.js"></script><script src="assets/inspector.js"></script><script src="assets/slicing.js?v=text-l2-state-1"></script><script src="assets/slice_schemes.js?v=text-l2-state-1"></script><script src="assets/edit_geometry.js"></script><script src="assets/edit_actions.js"></script><script src="assets/edit_commands.js?v=workspace-1"></script><script src="assets/workspace.js?v=workspace-1"></script><script src="assets/import_ui.js?v=workspace-1"></script><script src="assets/app.js?v=workspace-1"></script>
+<script src="assets/curve_math.js"></script><script src="assets/coordinates.js"></script><script src="assets/layout.js"></script><script src="assets/model.js"></script><script src="assets/annotation_math.js"></script><script src="assets/annotation_state.js"></script><script src="assets/glyph_geometry.js"></script><script src="assets/annotation_view.js"></script><script src="assets/annotation_ui.js"></script><script src="assets/data.js"></script><script src="assets/checks.js"></script><script src="assets/production.js?v=text-l2-state-1"></script><script src="assets/rotation_snap.js?v=rotate-axis-3"></script><script src="assets/scene.js?v=workspace-1"></script><script src="assets/pixel_layers.js?v=workspace-1"></script><script src="assets/progressive_snow.js"></script><script src="assets/secondary_preview.js"></script><script src="assets/tree.js"></script><script src="assets/curve_ui.js"></script><script src="assets/inspector.js"></script><script src="assets/slicing.js?v=text-l2-state-1"></script><script src="assets/slice_schemes.js?v=text-l2-state-1"></script><script src="assets/edit_geometry.js"></script><script src="assets/edit_actions.js"></script><script src="assets/edit_commands.js?v=workspace-1"></script><script src="assets/workspace.js?v=workspace-1"></script><script src="assets/import_view.js?v=model-ux-2"></script><script src="assets/import_browser.js?v=model-ux-2"></script><script src="assets/import_presentation.js?v=model-ux-2"></script><script src="assets/import_ui.js?v=model-ux-2"></script><script src="assets/app.js?v=model-ux-2"></script>
 </body></html>

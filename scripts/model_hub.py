@@ -15,6 +15,7 @@ from urllib.parse import quote, urlsplit
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 
 import model_package as package
+from model_discovery import Discovery, summary, file_detail
 
 TIMEOUT = 20  # 网络单次读超时；取消最迟在当前读返回/超时后响应。
 CHUNK = 1024 * 1024
@@ -53,6 +54,10 @@ class Hub:
         self.root = Path(root or Path(__file__).resolve().parents[1] / 'data/models')
         self.resolutions, self.jobs, self.events = {}, {}, {}
         self.lock = threading.Lock()
+        self.discovery = Discovery(lambda url: fetch(url))
+
+    def search(self, query='', format='all', sort='relevance', page=None):
+        return self.discovery.search(query, format, sort, page)
 
     def resolve(self, repo, revision):
         if not isinstance(repo, str) or not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', repo) or '..' in repo:
@@ -72,16 +77,21 @@ class Hub:
             def index(name):
                 return small_json(self.url(repo, commit, name))
             choices = package.candidates(members, index)
-            if not choices:
-                raise ValueError('仓库中没有 GGUF 或 safetensors 文件集')
             for choice in choices:
                 config = str(PurePosixPath(choice['id']).parent / 'config.json')
                 if choice['format'] == 'safetensors' and config in members:
                     choice['files'] = [*choice['files'], config]
+                choice['file_details'] = [file_detail(n, members.get(n)) for n in choice['files']]
                 choice['bytes'] = sum(self.file_size(members[n]) or 0 for n in choice['files'] if n in members)
+                choice['size_complete'] = all(f['size'] is not None for f in choice['file_details'])
                 choice['attachment_hint'] = bool(re.search(r'mmproj|vision', choice['id'], re.I))
+                choice['warnings'] = (['未发现同目录 config.json；下载后将明确降级检查']
+                                      if choice['format'] == 'safetensors' and config not in members else [])
             result = {'id': uuid.uuid4().hex, 'repo': repo, 'requested_revision': revision, 'commit': commit,
-                      'candidates': choices, 'members': members, 'time': time.monotonic()}
+                      'candidates': choices, 'repository': summary(metadata, repo),
+                      'files': [file_detail(n, info) for n, info in sorted(members.items())],
+                      'note': '文件名仅用于选择候选，塔与架构须下载后检查；尚未验证真实权重数值。' if choices else '仓库没有当前支持的 GGUF / safetensors 文件集，可查看文件但不能下载为本模型包。',
+                      'members': members, 'time': time.monotonic()}
             with self.lock:
                 self.resolutions = {k: v for k, v in self.resolutions.items() if time.monotonic() - v['time'] < 3600}
                 if len(self.resolutions) >= 16:
@@ -89,6 +99,8 @@ class Hub:
                 self.resolutions[result['id']] = result
             return {k: copy.deepcopy(v) for k, v in result.items() if k not in ('members', 'time')}
         except HTTPError as exc:
+            if exc.code == 429:
+                raise ValueError('Hugging Face 请求限流（429），请稍后重试') from None
             if exc.code in (401, 403):
                 raise ValueError('HF 仓库无权限；私有/受限仓库需服务环境中的 HF_TOKEN') from None
             raise ValueError(f'HF 仓库/版本解析失败 HTTP {exc.code}') from None

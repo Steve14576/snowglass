@@ -12,7 +12,8 @@
   --edit-gap:6px; --edit-inset:10px; --edit-radius:5px;
   --edit-panel:var(--panel); --edit-preview:var(--accent);
   --workspace-bar-height:40px; --workspace-toolbar-height:38px;
-  --import-column-width:360px; --import-gap:16px; --import-inset:20px;
+  --import-column-width:340px; --import-gap:16px; --import-inset:20px;
+  --import-pad:16px; --import-radius:8px; --import-heading:22px; --import-body:12px; --import-transition:120ms ease;
 }
 .editor-area{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
 .editor-area>#view{flex:1;min-height:0}

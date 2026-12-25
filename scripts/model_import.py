@@ -16,6 +16,7 @@ import build_topology_gguf as topology
 import model_package as package
 import model_catalog as catalogs
 import projects as projects
+import model_import_preview as preview
 
 
 def digest(value):
@@ -36,7 +37,9 @@ def inspect(request):
     resolved = {}
     report = {'schema': 'snowglass.import-report.v1', 'status': 'blocked', 'errors': [],
               'warnings': [], 'components': [], 'tensors': [], 'checks': [],
-              'origin': copy.deepcopy(request.get('origin')), 'values_verified': False}
+              'origin': copy.deepcopy(request.get('origin')), 'values_verified': False,
+              'assessment': {key: {'status': 'pending', 'note': '尚未完成检查'}
+                             for key in ('integrity', 'architecture', 'readability')}}
     for role, value in [('text', request.get('source')), ('vision', request.get('vision'))]:
         if role == 'vision' and not value:
             continue
@@ -44,7 +47,7 @@ def inspect(request):
             result = source_spec(value, role)
             if 'candidates' in result:
                 return {'report': {**report, 'status': 'choose', 'choose_role': role,
-                                   'candidates': result['candidates'], 'root': str(result['root'])}}
+                                   'candidates': preview.local_candidates(result['root'], result['candidates']), 'root': str(result['root'])}}
             resolved[role] = result
         except (OSError, ValueError, TypeError) as exc:
             report['errors'].append(f'{role}：{exc}')
@@ -115,6 +118,7 @@ def inspect(request):
             indexes = [b[layerkey] for b in topo['blocks'] if type(b.get(layerkey)) is int]
             if indexes:
                 topo['model'][field] = max(indexes) + 1
+        preview.attach(report, topo, components, resolved)
         after = package.identities(tracked)
         if after != before:
             raise ValueError('检查期间文件发生变化，请重新检查')
@@ -135,6 +139,8 @@ def inspect(request):
         return {'report': report, 'topology': topo, 'resolved': resolved}
     except (OSError, ValueError, KeyError, TypeError, ImportError, OverflowError) as exc:
         report['status'] = 'blocked'
+        report['assessment'] = {key: {'status': 'pending', 'note': '检查被阻断，不能认为已验证；见具体错误'}
+                                for key in ('integrity', 'architecture', 'readability')}
         report['errors'].append(str(exc))
         return {'report': report}
 

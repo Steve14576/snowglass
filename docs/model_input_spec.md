@@ -50,8 +50,9 @@
 - `scripts/model_catalog.py`：GGUF/safetensors 张量目录、解码能力、架构别名、Qwen 多塔命名视图；解释名称最后绑定回原始张量名。
 - `scripts/build_topology_gguf.py::build_catalogs`：接收预读目录，纯构造拓扑并返回本次诊断；架构表仍在该模块，新路径不靠 `LAST_NOTES` 全局变量传状态。
 - `scripts/model_import.py`：检查 session、报告、输入变更校验和事务建工程。
-- `scripts/model_hub.py`：固定 commit 的 HF 候选解析和独立下载作业。
-- `assets/import_ui.js`：选择/下载 → 检查 → 确认创建；不是切片入口。
+- `scripts/model_hub.py`：固定 commit 的 HF 仓库详情、候选解析和独立下载作业；`model_discovery.py` 只读取官方模型列表并管理搜索分页，不写工程。
+- `scripts/model_import_preview.py`：从已检查目录与既有展示块派生文件组成、真实层级和三项能力摘要，不改拓扑或创建指纹。
+- `assets/import_ui.js`：选择/下载 → 检查 → 确认创建；`import_browser.js` 管搜索响应，`import_view.js` 管只读详情与按需展开；三者不是切片入口。
 
 ---
 
@@ -138,10 +139,28 @@ JSON 重复字段、非法 UTF-8、非对象内容、非有限 JSON 数值都拒
 
 ### 5.4 Hugging Face 文件集与下载
 
+**2026-12-26 补齐模型浏览（已实施，待手动核验）。** 正式页保留参考原型的操作与排布逻辑，只使用编辑器的配色和设计语言：左侧“在线模型库／本地文件”直接切换，搜索／筛选与列表常驻；右侧随选中仓库或文件显示候选和检查，下载／检查／创建集中在其底部。工程名与创建按钮仅在取得有效检查 session 后显示，不提前堆成静态表单。手填 `组织/仓库` 与 revision 收进补充折叠区；仍只接 Hugging Face，不以原型里的 ModelScope 示意冒充已接入。
+
+进入没有结果的在线区会读取官方模型列表；改关键词后显式搜索，改格式或排序重新查询。搜索不自动选中仓库、下载权重或创建工程。四步指示反映来源、文件集、下载／检查和创建状态；源站提示、本机清单提示和检查报告各自作用域明确，不串用上一来源的文案。
+
+`POST /api/import/hf/search {query,format,sort,page?}` 经本机服务读取 `https://huggingface.co/api/models`。搜索词最长200字符，`format` 为 `all/gguf/safetensors`；格式条件是源站标签筛选，不是权重格式或文件完备性的认证。`sort` 为默认相关排序、最近更新、下载量或喜欢数，对应不传 sort、`lastModified/downloads/likes`；明确排序使用降序。单页20是显示初值，不限制总模型数。结果包含 `items` 和可选 `next`；空结果真实显示空态，不自动塞示例仓库。
+
+每个结果只呈现源站实际提供的仓库名、作者、简介、任务标签、下载／喜欢数、更新时间和候选格式。缺字段写未知／未提供，不根据名称伪造介绍或层数。没有抓网页、执行仓库代码或加载远程图片。服务使用现有 `HF_TOKEN` 环境授权，但凭据不返回浏览器。
+
+分页跟随官方响应的 `Link`，只接受同一 HTTPS HF `/api/models` 路径；实际 URL 留在服务进程内，浏览器拿不透明分页标识。标识绑定搜索词、格式和排序，一小时过期、最多32份是连接资源初值。条件改变后必须重新搜索，不接受用户提交的任意下载或分页 URL。限流429、权限、网络和解析失败都有明确错误，不自动反复触发搜索；搜索条件改变、取消或来源切换后的迟到结果不更新界面。
+
+现有 `/api/slice1/capabilities` 新增 `import_features:{search:1,preview:1}`。搜索前检查声明，旧进程只有基础能力时明确提示接口过旧；服务返回未知接口时提示在任务结束后重启本机服务再刷新。不会自动终止进程，不把旧服务或网络失败呈现为成功的空搜索结果。
+
+搜索结果点选后调用下面的固定版本解析；它会读取元信息和分片索引，尚不下载权重。仓库没有支持的包时，仍返回详情与文件清单，但候选为空、下载不可用。作者等计数可能由源站提供仓库级数据，固定 commit 只约束选定文件，不把计数也说成文件版本的历史快照。
+
 1. `POST /api/import/hf/resolve {repo, revision}` 仅读仓库元信息与索引，返回固定 commit 和候选。主权重分片以 index 为准，未被索引引用的 safetensors 是独立候选；不同 GGUF 量化版本不合并。
 2. `POST /api/import/hf/download {resolution, main, vision?}` 下载所选文件集和同目录的 config，不下载 tokenizer、代码或其他变体。
 3. `GET /api/import/hf/jobs/<id>` 读取累计/单文件进度、失败和校验结果；`POST /api/import/hf/jobs/<id>/cancel {}` 请求取消。
 4. 完成后用户另点检查，再确认创建；下载结束和取消都不会自动建工程或重载页面。
+
+解析返回的 `repository` 是实际仓库摘要；`files` 列全仓文件的名称、角色、已知大小；候选另外带 `file_details/bytes/size_complete/error/warnings/attachment_hint`。未知大小不是零字节，合计仅表示已知部分。索引缺片的候选明确禁选；缺同目录 config 是降级警告。`attachment_hint` 仅来自文件名，不自动选 mmproj，也不声称已识别文本／视觉塔。
+
+模型页可展开候选文件、以 GGUF／safetensors 过滤当前候选，同时选择一个主文件集和一个可选视觉附件；所选组合按文件名去重展示，不合并两个量化主模型。文件角色由后缀识别，是否能作为视觉附件仍须下载后的目录／架构检查。全仓清单是供查看，不等于下载范围；索引与同目录 config 随所选权重下载，其余 tokenizer、代码和变体不因“完整包”一词被自动拉取。
 
 下载写到 `data/models/<org__repo>/<commit>/<job-id>/`，每次任务独立，不覆盖旧模型。文件先写 `.part`，大小/哈希匹配才改成终文件名。LFS 有 SHA256 时校验 SHA256；普通 Git 文件有 blobId 与大小时校验 Git blob SHA1；没有可用哈希时明确记录 `size-only`，不冒充密码学完整性保证。仅 `model-package.json` 完成标记的任务进入本地列表；失败和取消目录不发布。
 
@@ -288,7 +307,9 @@ safetensors 的分片索引 | 任何布局、排布、视觉信息 |
 
 Qwen 主 GGUF + mmproj 两塔是同一个模型包；HF Qwen 同一 safetensors 文件集里的 `model.language_model.*` 与 `model.visual.*` 通过配置和已登记前缀分开解释，但输出仍绑定原张量名及原文件。shard 不决定塔角色。T5 的 encoder/decoder 使用已有分塔规则。未知塔会列入未排布名单；表外视觉参数可按原名平铺。三个以上独立塔、任意组件组合、分片 GGUF都不宣称完整支持。
 
-当前阶段的单元测试是 `tests/test_model_import.py`（合成文件/mock HF），UI 测试是 `tests/test_model_import_ui.py`（隔离 DOM/mock API）。二者均尚未运行；没有读取真实模型做本轮验收，下面的 2026-11-30 数量仅是历史探针。
+当前阶段的单元测试是 `tests/test_model_import.py`（合成文件/mock HF），UI 测试是 `tests/test_model_import_ui.py`（隔离 DOM/mock API）。2026-12-26 增加搜索参数、分页绑定与外站拒绝、429错误、仓库无支持格式、稀疏层实计数、同文件多塔和源文件关联；UI 补搜索选库、主／附件组合、迟到响应和懒展开。二者均尚未运行；没有读取真实模型或下载权重做本轮验收，下面的 2026-11-30 数量仅是历史探针。
+
+资料依据是 HF 的 Hub API／`list_models` 参数说明（https://huggingface.co/docs/hub/api ，https://huggingface.co/docs/huggingface_hub/en/package_reference/hf_api ）。本轮直连文档遇 DNS／超时，检索可见官方搜索和方向参数说明，但没有实测在线搜索、固定版本解析与下载；因此代码接入不等于在线链路已通过。后端改动需在用户确认安全后重启服务，刷新页面只更新前端。
 
 **实测覆盖（2026-11-30，`check_models.py` 10/10）**：
 
@@ -323,6 +344,14 @@ tinyllama-1.1B | 单塔（GGUF） | 201 / 201 |
 ### 现行检查与事务创建
 
 `POST /api/import/inspect {source:{path,selection?}, vision?:{path,selection?}, origin?}` 返回 `session` 与报告。`choose` 需要先选文件集；`blocked` 没有有效 session；`ready/warning` 可在看过报告后创建。报告包含原始架构/规则、dtype计数、读取能力、张量明细、未排布/不可读清单、受影响块、警告与错误。origin 是输入带来的来源记录，不是对第三方签名的认证。
+
+**2026-12-26 增加只读预览字段，未改统计与拓扑算法。** `choose` 候选带本地文件组成与存在性，递归范围是用户提供的目录，不扫描整机。检查成功后，`package_files` 按主权重／附件列实际权重、配置和索引路径；`structure.towers` 列由现有命名规则识别的塔／模块、实际层号、展示块及其张量索引。张量另外记录 `tower/layer/blocks/file_path`，可以从结构追到原始文件。一个文件可对应多塔、一个塔可跨分片，文件组成和展示结构分开呈现。
+
+层数是实际识别层号集合的大小，不使用 `max(layer)+1` 冒充实际层数；原拓扑中为编辑器容器使用的 `n_layers` 不改。没有层号的共享／未知参数单独列，不补造空层。配置中的明确层数字段另列 `expected_layers`，与实际数不符报告警告；缺字段就写未声明。只有已登记的命名转换参与识别，不根据文件名猜 UNet／RNN 架构。
+
+`assessment` 分成文件完整性、架构解释、数值读取能力。文件项说明所选索引和字节布局已检查，不保证任意架构所有必要参数齐全；架构项只表示规则匹配／降级，不是执行图；读取项只验证解码能力、仍有 `values_verified:false`，不承诺真实数值有限性、推理可运行或制造安全。阻断或未解决候选时未完成的项目不得显示为通过。
+
+前端按塔→层→块逐次展开，到张量层每次增加100条；另可检索原始张量名与文件路径。折叠和筛选只影响 DOM 呈现，不删报告、切片源或导出内容，完整 JSON 仍可导出。模型预览不是一级雪花预览，检查阶段不执行切片。旧后端没有这些字段时明确未报告，不能空白当作成功。
 
 `POST /api/import/create {session,name,expected_project}` 再次检查文件 stat 和选择，与检查 session 的指纹比对；新 config 出现、shard/索引改变等都要求重新检查。session 为进程内一次性记录，1小时过期、最多16份是当前资源上限，服务重启后需重新检查。指纹基于路径/大小/mtime，不把它说成真实权重内容哈希；真实权重不会在检查阶段全文件扫描。
 

@@ -473,6 +473,7 @@ class Handler(SimpleHTTPRequestHandler):
                 self.send_json({'kind': 'snowglass.slice1-service.v1', 'token': self.jobs.token,
                                 'active': self.jobs.active(), 'recipe': 'on-demand-v1', 'schemes': 1, 'default_grid': slice1.DEFAULT_GRID,
                                 'pid': os.getpid(), 'topology': str(slice1.d.TOPO),
+                                'import_features': {'search': 1, 'preview': 1},
                                 'sources': list(slice1.CHANNELS), 'conventions': ['gguf','hf'], 'optional_diagnostics': True})
             elif path == '/api/slice1/jobs':
                 self.send_json(self.jobs.listing())
@@ -573,6 +574,9 @@ class Handler(SimpleHTTPRequestHandler):
             elif path == '/api/import/create':
                 project = self.state.create_import(request, self.jobs)
                 self.send_json(pj.status(project), 201)
+            elif path == '/api/import/hf/search':
+                self.send_json(self.downloads.search(request.get('query', ''), request.get('format', 'all'),
+                                                     request.get('sort', 'relevance'), request.get('page')))
             elif path == '/api/import/hf/resolve':
                 self.send_json(self.downloads.resolve(request.get('repo'), request.get('revision')))
             elif path == '/api/import/hf/download':

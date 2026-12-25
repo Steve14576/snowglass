@@ -57,7 +57,7 @@
   async function connect(){
     const badge=$('service-state');badge.dataset.state='connecting';badge.textContent='本机服务 · 检查中';
     try{const c=await projectApi('/api/slice1/capabilities');if(c.kind!=='snowglass.slice1-service.v1'||!c.token)throw Error('服务身份或任务令牌不匹配，请使用当前本机服务');
-      token=c.token;badge.dataset.state='ready';badge.textContent='本机服务 · 可连接';badge.title='最近一次检查已连接本机服务；点击重新检查。具体导入与切片能力由各接口确认。';return c;
+      token=c.token;const modern=c.import_features?.search===1;badge.dataset.state=modern?'ready':'limited';badge.textContent=modern?'本机服务 · 已连接':'本机服务 · 接口过旧';badge.title=modern?'最近一次连接检查已通过；具体任务仍须单独核对。点击重新检查。':'基础连接成功，但未声明模型搜索接口。请结束当前任务后重启本机服务，再刷新；不会自动停止进程。';return c;
     }catch(e){badge.dataset.state='error';badge.textContent='本机服务 · 不可用';badge.title=e.message+'；点击重试。不自动启动进程或连接云端。';throw e;}
   }
   const importer=new UXImportUI({api:projectApi,project:()=>project,isDirty:()=>dirty,confirm:confirmAction,message,connect,
