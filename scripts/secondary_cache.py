@@ -1,7 +1,8 @@
 """二级结果版本缓存：径向/二进制 bit 与实心尺寸字节分族发布，旧结果只读。
 
 - radial/binary：snowglass.slice2.v3，位于 blocks/l2/；
-- solid：snowglass.slice2-solid.v1，位于 blocks/l2-solid/。
+- solid：snowglass.slice2-solid.v1，位于 blocks/l2-solid/；
+- 满灰度文字轮廓：snowglass.glyph-outline.v1，位于 blocks/l2-glyph/，不经过结构采样。
 
 内容签名同时决定编码语义；索引只指向完成版本，导出不会重切。
 """
@@ -20,6 +21,8 @@ import slice2
 
 SCHEMA='snowglass.slice2.v3'
 SOLID_SCHEMA='snowglass.slice2-solid.v1'
+GLYPH_SCHEMA='snowglass.glyph-outline.v1'
+GLYPH_REPRESENTATION='glyph-outline-extruded'
 BIT_ORDER='xyz-lexicographic-z-fast-msb-first'
 SIZE_ENCODING='uint8-scale-0-255'
 
@@ -53,7 +56,9 @@ def fill_order(ijk):
     return slice2.fill_order(*ijk)
 
 
-def root(project, encoding):
+def root(project, encoding, direct=False):
+    if direct:
+        return Path(project) / 'blocks' / 'l2-glyph'
     return Path(project) / 'blocks' / ('l2-solid' if encoding == 'solid' else 'l2')
 
 
@@ -70,7 +75,8 @@ def entry_at(project,path,encoding=None):
         h=read(path);mode=h.get('encoding','radial')
         if mode not in geom.ENCODINGS or (encoding is not None and mode!=encoding):
             return None
-        base=root(project,mode).resolve()
+        direct=h.get('representation')==GLYPH_REPRESENTATION
+        base=root(project,mode,direct).resolve()
         if not path.is_relative_to(base):
             return None
         b=path.parent/h['bin_file']
@@ -78,6 +84,12 @@ def entry_at(project,path,encoding=None):
             return None
         if not geom.valid_sha(h.get('bin_sha256')):
             return None
+        if direct:
+            if h.get('schema')!=GLYPH_SCHEMA or h.get('kind')!='glyph' or mode!='solid':
+                return None
+            return {'id':h['id'],'owner':h['owner'],'kind':h['kind'],'encoding':mode,
+                    'source_signature':h['source_signature'],'ijk':[1,1,1],'cells':1,
+                    'on':1,'bytes':b.stat().st_size,'header':h,**file_urls(project,path,h)}
         if mode=='solid':
             if h.get('schema')!=SOLID_SCHEMA or h.get('size_encoding')!=SIZE_ENCODING:
                 return None
@@ -105,8 +117,8 @@ def entry_at(project,path,encoding=None):
 def listing(project):
     """盘点两族全部已发布版本；同一内容源可各有一个径向/二进制与实心落点。"""
     entries={}
-    for mode in geom.ENCODINGS:
-        base=root(project,mode);index=base/'index.json'
+    for mode,direct in [(m,False) for m in geom.ENCODINGS]+[('solid',True)]:
+        base=root(project,mode,direct);index=base/'index.json'
         if not index.is_file():continue
         for key,rel in read(index).get('sources',{}).items():
             path=(base/rel).resolve()
@@ -118,11 +130,11 @@ def listing(project):
     return {'sources':values}
 
 
-def version_path(project,ident,signature,encoding='radial'):
-    # v3 与旧 v2 物理隔离；实心另有根目录，绝不与占用位共用路径。
+def version_path(project,ident,signature,encoding='radial',direct=False):
+    # 轮廓网格与 bit／尺寸字节分族，互不覆盖。
     key=hashlib.sha256(ident.encode()).hexdigest()[:24]
     version='v1' if encoding=='solid' else 'v3'
-    return root(project,encoding)/version/key/signature/'result.l2.json'
+    return root(project,encoding,direct)/version/key/signature/'result.l2.json'
 
 
 def matches(source,entry,signature=None):
@@ -131,14 +143,16 @@ def matches(source,entry,signature=None):
     return (entry['id']==source['id'] and entry['kind']==source['kind']
             and entry['encoding']==mode and h['topology_sha256']==source['topology_sha256']
             and (mode=='solid' or entry['ijk']==source['ijk'])
+            and (h.get('representation')==GLYPH_REPRESENTATION)==geom.direct_glyph(source)
             and h['source_signature']==(signature or geom.content_identity(source)))
 
 
-def explicit_entry(project, ident, signature, topology, encoding='radial'):
+def explicit_entry(project, ident, signature, topology, encoding='radial', representation=None):
     """按身份而非任意路径回读固定版本；不依赖最新发布索引。"""
     if not isinstance(ident, str) or not 0 < len(ident) <= 200 or not geom.valid_sha(signature) or encoding not in geom.ENCODINGS:
         raise ValueError('二级版本身份无效')
-    entry = entry_at(project, version_path(project, ident, signature, encoding), encoding)
+    direct=representation==GLYPH_REPRESENTATION
+    entry = entry_at(project, version_path(project, ident, signature, encoding, direct), encoding)
     if not entry or entry['id'] != ident or entry['source_signature'] != signature or entry['header']['topology_sha256'] != topology:
         raise ValueError('指定二级版本不存在或拓扑不匹配')
     return entry
@@ -146,7 +160,7 @@ def explicit_entry(project, ident, signature, topology, encoding='radial'):
 
 def matching_entry(project,source):
     signature=geom.content_identity(source);mode=geom.encoding(source)
-    entry=entry_at(project,version_path(project,source['id'],signature,mode),mode)
+    entry=entry_at(project,version_path(project,source['id'],signature,mode,geom.direct_glyph(source)),mode)
     if entry and matches(source,entry,signature):
         return entry
     return None
@@ -160,11 +174,46 @@ def resolve(project,source,verify=True):
     return entry['header'],path
 
 
-def publish_version(project,ident,header_path,encoding='radial'):
-    index_path=root(project,encoding)/'index.json';index=read(index_path) if index_path.exists() else {'sources':{}}
+def publish_version(project,ident,header_path,encoding='radial',direct=False):
+    index_path=root(project,encoding,direct)/'index.json';index=read(index_path) if index_path.exists() else {'sources':{}}
     rel=header_path.relative_to(index_path.parent).as_posix();key=encoding+':'+ident
     if index['sources'].get(key)!=rel:
         index['sources'][key]=rel;atomic(index_path,index)
+
+
+def write_direct_glyph(project,source):
+    """满灰度文字保存轮廓网格，不执行结构采样；命中同一内容则只读复用。"""
+    if not geom.direct_glyph(source):
+        raise ValueError('只有实心模式的满灰度文字可以写入轮廓网格')
+    geom.validate_source(source,require_gray=False);project=Path(project).resolve()
+    signature=geom.content_identity(source)
+    header_path=version_path(project,source['id'],signature,'solid',True)
+    entry=matching_entry(project,source)
+    if entry:
+        path=project/entry['bin_url'].removeprefix('/p/')
+        if sha(path)==entry['header']['bin_sha256']:
+            return {'id':source['id'],'reused':True,'on':1}
+    items=list(geom.level1_meshes(source))
+    if len(items)!=1:
+        raise ValueError('文字轮廓结果必须恰好为一个网格')
+    ident,vertices,faces,_=items[0]
+    folder=header_path.parent;folder.mkdir(parents=True,exist_ok=True)
+    if header_path.exists():
+        raise ValueError('已有完成文字轮廓版本损坏，不覆盖：'+source['id'])
+    mesh_path=folder/('mesh-'+secrets.token_hex(6)+'.json')
+    if mesh_path.exists():
+        raise FileExistsError('不覆盖已有文字轮廓网格')
+    atomic(mesh_path,{'schema':GLYPH_SCHEMA,'id':ident,
+                      'vertices':np.asarray(vertices).tolist(),'faces':np.asarray(faces,dtype=int).tolist()})
+    h={'schema':GLYPH_SCHEMA,'encoding':'solid','representation':GLYPH_REPRESENTATION,
+       'id':source['id'],'owner':source['owner'],'kind':source['kind'],
+       'source_signature':signature,'topology_sha256':source['topology_sha256'],
+       'bin_file':mesh_path.name,'bytes':mesh_path.stat().st_size,'bin_sha256':sha(mesh_path),
+       'vertex_count':len(vertices),'face_count':len(faces),
+       'geometry_at_slice':source['geometry'],'matrix_at_slice':source.get('matrix'),
+       'geometry_binding':'current-project-node'}
+    atomic(header_path,h);publish_version(project,source['id'],header_path,'solid',True)
+    return {'id':source['id'],'reused':False,'on':1}
 
 
 def write_source(project,source,tick=lambda *a:None):

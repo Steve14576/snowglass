@@ -25,7 +25,7 @@ def numbers(values):
 def write_obj(path,meshes,tick):
     count=0;vertex_base=1
     with Path(path).open('x',encoding='utf-8',newline='\n') as f:
-        f.write('# snowglass; units=mm; independent secondary cells; no fusion\n')
+        f.write('# snowglass; units=mm; independent closed meshes; no fusion\n')
         for ident,vertices,faces,gray in meshes:
             if count%1024==0:tick(count)
             f.write('o '+ident.replace(' ','_')+'\n')
@@ -59,7 +59,7 @@ def step_number(value):
 
 
 def write_step(path,meshes,tick):
-    """ISO 10303-21 / AP214：每个 subcell 独立 FACETED_BREP，不伪装改后缀。"""
+    """ISO 10303-21 / AP214：每个输入网格独立 FACETED_BREP，不伪装改后缀。"""
     count=0;entity=20
     with tempfile.TemporaryFile(mode='w+t',encoding='ascii') as refs,Path(path).open('x',encoding='ascii',newline='\n') as f:
         f.write("ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('snowglass independent subcells; mm'),'2;1');\nFILE_NAME('snowglass.step','',('snowglass'),('snowglass'),'snowglass','snowglass','');\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN'));\nENDSEC;\nDATA;\n")

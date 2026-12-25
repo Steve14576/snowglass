@@ -97,7 +97,7 @@ def freeze(project, target, store, level):
     geometries = t.pop('geometries', {})
     t['secondary'] = []
     for ref in refs:
-        entry = cache.explicit_entry(project.dir, ref['id'], ref['source_signature'], model['topology_sha256'], ref.get('encoding', 'radial'))
+        entry = cache.explicit_entry(project.dir, ref['id'], ref['source_signature'], model['topology_sha256'], ref.get('encoding', 'radial'), ref.get('representation'))
         item = reference(entry)
         item.update({k: copy.deepcopy(v) for k, v in ref.items() if k in ('geometry', 'matrix')})
         if ref['id'] in geometries:
@@ -122,6 +122,8 @@ def reference(entry, source=None):
     result = {**{k: entry[k] for k in ('id', 'owner', 'kind', 'source_signature', 'bytes', 'encoding')},
               'topology_sha256': h['topology_sha256'], 'geometry': copy.deepcopy(source['geometry']),
               'matrix': source.get('matrix'), 'ijk': h.get('ijk', [1, 1, 1])}
+    if h.get('representation'):
+        result['representation'] = h['representation']
     if result['encoding'] == 'solid':
         result['solid_shape'] = source.get('solid_shape', h.get('solid_shape_at_slice', 'box'))
         result['solid_segments'] = source.get('solid_segments', h.get('solid_segments_at_slice', 16))

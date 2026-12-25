@@ -150,6 +150,56 @@ class ProductionTests(unittest.TestCase):
         span=manifest['source_spans'][0];self.assertEqual(span['kind'],'glyph');self.assertEqual(span['piece_layout'],header['pieces'])
         with zipfile.ZipFile(target/'delivery.zip') as package:self.assertIn(span['scales'],package.namelist())
 
+    def test_full_gray_glyph_exports_outline_without_cell_cache(self):
+        source=fixture_box(self.sha);source.update({'id':'label-1','kind':'glyph','encoding':'solid','gray':1,'shape_key':'O',
+          'vertices':g.CORNERS.tolist(),'faces':[list(f) for f in g.TRIANGLES],
+          'contours':[[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]],[[-.2,-.2],[.2,-.2],[.2,.2],[-.2,.2]]],
+          'matrix':np.diag([.08,.08,.02,1]).flatten(order='F').tolist()})
+        jobs=ProductionJobs(export_root=self.root/'exports')
+        ident=jobs.prepare(self.project,{'action':'export','format':'obj','topology_sha256':self.sha,'source_ids':['label-1'],'document':{},'sources':[source]})['id']
+        # 不创建任何 l2-solid 文字缓存，满灰度也必须能直接按轮廓导出。
+        estimate=jobs.plan(ident)
+        self.assertEqual(estimate['solids'],1);self.assertEqual(estimate['direct_glyphs'],1)
+        jobs.run(jobs.jobs[ident]);status=jobs.status(ident);self.assertEqual(status['state'],'complete',status)
+        target=Path(status['result']['directory']);manifest=json.loads((target/'manifest.json').read_text(encoding='utf-8'))
+        self.assertEqual(manifest['geometry_policy'],'glyph-outline+scaled-cell-solids')
+        span=manifest['source_spans'][0]
+        self.assertEqual(span['representation'],'glyph-outline-extruded');self.assertNotIn('scales',span)
+        lines=(target/manifest['file']).read_text(encoding='utf-8').splitlines()
+        self.assertEqual(sum(line.startswith('o ') for line in lines),1)
+        self.assertEqual(sum(line.startswith('f ') for line in lines),12)
+        with zipfile.ZipFile(target/'delivery.zip') as package:
+            self.assertFalse(any(name.startswith('scales/') for name in package.namelist()))
+
+    def test_full_gray_glyph_outline_cache_slice_and_http_match(self):
+        source=fixture_box(self.sha);source.update({'id':'label-1','kind':'glyph','encoding':'solid','gray':1,'shape_key':'O',
+          'vertices':g.CORNERS.tolist(),'faces':[list(f) for f in g.TRIANGLES],
+          'contours':[[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]],[[-.2,-.2],[.2,-.2],[.2,.2],[-.2,.2]]],
+          'matrix':np.diag([.08,.08,.02,1]).flatten(order='F').tolist()})
+        jobs=ProductionJobs(export_root=self.root/'exports')
+        ident=jobs.prepare(self.project,{'action':'slice2','format':None,'topology_sha256':self.sha,'source_ids':['label-1'],'document':{},'sources':[source]})['id']
+        jobs.plan(ident);jobs.run(jobs.jobs[ident]);status=jobs.status(ident)
+        self.assertEqual(status['state'],'complete',status)
+        self.assertEqual(status['result']['versions'][0]['representation'],'glyph-outline-extruded')
+        self.assertTrue(cache.write_direct_glyph(self.root,source)['reused'])
+        entry=cache.matching_entry(self.root,source)
+        self.assertEqual(entry['header']['schema'],'snowglass.glyph-outline.v1');self.assertEqual(entry['on'],1)
+        listed=cache.listing(self.root)['sources']
+        self.assertEqual(len(listed),1);self.assertEqual(listed[0]['header']['representation'],'glyph-outline-extruded')
+        self.assertFalse((self.root/'blocks/l2-solid').exists())
+        mesh=json.loads((self.root/entry['bin_url'].removeprefix('/p/')).read_text(encoding='utf-8'))
+        self.assertEqual(len(mesh['vertices']),8);self.assertEqual(len(mesh['faces']),12)
+        explicit=cache.explicit_entry(self.root,'label-1',entry['source_signature'],self.sha,'solid','glyph-outline-extruded')
+        self.assertEqual(explicit['header']['bin_sha256'],entry['header']['bin_sha256'])
+        project=projects.Project(self.root);project.save();server,thread,state,token=run_server(project);base='http://127.0.0.1:'+str(server.server_port)
+        try:
+            found=json.loads(request(base,'/api/production/match',{**source,'project_dir':str(self.root)},token))['entry']
+            self.assertEqual(found['header']['representation'],'glyph-outline-extruded')
+            raw=request(base,found['bin_url']);self.assertEqual(hashlib.sha256(raw).hexdigest(),found['header']['bin_sha256'])
+            self.assertEqual(json.loads(raw)['faces'],mesh['faces'])
+        finally:
+            server.shutdown();server.server_close();thread.join(timeout=3)
+
     def test_solid_obj_export_and_ply_rejection(self):
         source=copy.deepcopy(self.source);source['encoding']='solid'
         jobs=ProductionJobs(export_root=self.root/'exports')

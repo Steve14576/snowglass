@@ -44,7 +44,7 @@
     showDownload(result){const a=document.getElementById('production-download');a.href=result.download_url;a.hidden=false;a.textContent='下载最近导出与清单';}
     openExport(){if(this.busy)return;const mode=this.model.resolve('global','secondaryEncoding').value,select=document.getElementById('export-format');
       const ply=select.querySelector('[value="ply"]');ply.disabled=mode==='solid';if(mode==='solid'&&!['obj','stl','step'].includes(select.value))select.value='obj';
-      document.getElementById('export-note').textContent=mode==='solid'?'当前为实心 cell：OBJ/STL/STEP按灰度缩放权重与文字采样实体；纯点PLY会丢尺寸，已禁用。文字复用轮廓采样并保留洞，框和壳不进入此模式。':'PLY只写二级占用中心，无面、无实体；3MF保留一级体积灰度；OBJ/STL/STEP保留独立实体作检查。下游兼容均需验证。';document.getElementById('export-dialog').showModal();}
+      document.getElementById('export-note').textContent=mode==='solid'?'当前为实心 cell：OBJ/STL/STEP按灰度缩放权重实体；100%文字直接复用轮廓挤出并保留字洞，其他灰度沿用 cell 采样；纯点PLY已禁用。框和壳不进入此模式。':'PLY只写二级占用中心，无面、无实体；3MF保留一级体积灰度；OBJ/STL/STEP保留独立实体作检查。下游兼容均需验证。';document.getElementById('export-dialog').showModal();}
     async prepare(action,format){
       if(this.busy||this.slicing.active||this.slicing.starting){this.callbacks.message('已有切片／生产任务进行中；等它结束或先取消，再发起新任务。');return;}
       let job=null;this.job=null;this.cancelRequested=false;this.busy=true;this.lastOwners=null;this.lastSignatures=null;this.rejectedIds=null;

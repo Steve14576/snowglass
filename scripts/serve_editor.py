@@ -368,7 +368,9 @@ class Handler(SimpleHTTPRequestHandler):
             root = (project.dir / 'blocks').resolve()
             if not root.is_relative_to(project.dir) or not target.is_relative_to(root) or target.suffix in ('.part', '.tmp') or target.name == 'index.json':
                 raise ValueError('工程资源路径无效')
-            header = target if target.suffix == '.json' else (target.with_suffix('.json') if target.parent == root else target.parent / 'result.l2.json')
+            # 轮廓 mesh-*.json 是数据文件，头文件仍是同目录 result.l2.json；不能像普通 JSON 头一样解析它。
+            header = target.parent / 'result.l2.json' if target.name.startswith('mesh-') and target.suffix == '.json' else (
+                target if target.suffix == '.json' else (target.with_suffix('.json') if target.parent == root else target.parent / 'result.l2.json'))
             entry = l2cache.entry_at(project.dir, header)
             if not entry or name not in (entry['header_url'][3:], entry['bin_url'][3:]):
                 raise FileNotFoundError('二级文件不存在或尚未完成')
@@ -529,7 +531,7 @@ class Handler(SimpleHTTPRequestHandler):
                 project = self.state.project
                 if project is None or request.get('project_dir') != str(project.dir):
                     raise ValueError('工程已切换，请刷新页面')
-                entry = l2cache.explicit_entry(project.dir, request.get('id'), request.get('source_signature'), l2cache.sha(project.dir / 'topology.json'), request.get('encoding', 'radial'))
+                entry = l2cache.explicit_entry(project.dir, request.get('id'), request.get('source_signature'), l2cache.sha(project.dir / 'topology.json'), request.get('encoding', 'radial'), request.get('representation'))
                 self.send_json({'matched': True, 'entry': entry})
             elif path == '/api/production/match':
                 production_geom.validate_source(request, require_gray=False)

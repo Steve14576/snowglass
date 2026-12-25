@@ -125,6 +125,11 @@ def encoding(source):
     return value
 
 
+def direct_glyph(source):
+    """满灰度文字直接复用轮廓挤出网格；其他灰度仍走 cell 尺寸采样。"""
+    return source.get('kind') == 'glyph' and encoding(source) == 'solid' and source.get('gray') == 1
+
+
 def validate_source(source, *, require_gray=True):
     if not isinstance(source,dict) or source.get('kind') not in ('weight','box','glyph') or not isinstance(source.get('id'),str) or not 1<=len(source['id'])<=200 or any(ord(c)<32 or c in '/\\' for c in source['id']):
         raise ValueError('生产内容身份无效')

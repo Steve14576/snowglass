@@ -163,28 +163,41 @@ class ProductionJobs:
                           'missing':absent[:8],'missing_count':len(absent),
                           'note':'二级在后台逐源求灰度并落盘；中断后已完成源保留。'+(f'本轮缺席 {len(absent)} 个源（重切补齐）。' if absent else '')}
                 j['estimate']=estimate;self.publish(j);return estimate
-            modes=set();triangles_per_solid=12
+            modes=set();triangles_per_solid=12;triangles=0;extra_bytes=0;direct=0
             for s in self.sources(j):
                 if j['action']=='export' and j['format']!='3mf':
                     try:
                         mode=geom.encoding(s);modes.add(mode)
-                        if mode=='solid':triangles_per_solid=geom.solid_triangles(s)
                         if j['format']=='ply' and mode=='solid':
                             raise ValueError('实心 cell 的数值在尺寸里，纯点 PLY 会丢失尺寸；请选 OBJ/STL/STEP')
+                        if geom.direct_glyph(s):
+                            # 满灰度文字直接消费已经冻结的轮廓挤出网格，不要求存在 cell 采样缓存。
+                            count+=1;direct+=1;faces=len(s['faces']);triangles+=faces
+                            if j['format']=='obj':
+                                extra_bytes+=max(1400,64*len(s['vertices'])+32*faces+64)-1400
+                            elif j['format']=='step':
+                                extra_bytes+=max(2600,64*len(s['vertices'])+512*faces+128)-2600
+                            continue
+                        if mode=='solid':triangles_per_solid=geom.solid_triangles(s)
                         h,_=cache.resolve(project,s);count+=h['subcells_on']
+                        triangles+=h['subcells_on']*(triangles_per_solid if mode=='solid' else 12)
                     except ValueError as e:missing.append(str(e))
                 elif s['kind']=='weight':
                     count+=sum(int(geom.decode_gray(p)[1].sum()) for p in s['parts'])
                 else:count+=1
             if missing:raise ValueError('\n'.join(missing[:8]))
             if j['action']=='export' and not count:raise ValueError('没有可导出的实体')
-            if j['format']=='stl' and count*triangles_per_solid>0xffffffff:raise ValueError('全量超过单个STL格式上限，请缩小范围')
-            # OBJ/STEP/3MF/PLY文本估算是量级；PLY只含中心点，不按封闭实体估价。
-            per={'stl':triangles_per_solid*50,'obj':1400,'step':2600,'3mf':2000,'ply':80}.get(j['format'],0)
-            policy='point-centers-no-faces' if j['format']=='ply' else ('scaled-cell-solids' if modes=={'solid'} else 'independent-solids-no-fusion')
-            estimate={'sources':len(j['source_ids']),'solids':count,'bytes':84+count*per,
+            if j['format']=='stl' and triangles>0xffffffff:raise ValueError('全量超过单个STL格式上限，请缩小范围')
+            # OBJ/STEP/3MF/PLY文本估算是量级；STL按实际三角面数精确计算。
+            per=50 if j['format']=='stl' else {'obj':1400,'step':2600,'3mf':2000,'ply':80}.get(j['format'],0)
+            estimated_bytes=84+triangles*50 if j['format']=='stl' else 84+count*per+extra_bytes
+            policy='point-centers-no-faces' if j['format']=='ply' else (
+                'glyph-outline+scaled-cell-solids' if direct and modes=={'solid'} else
+                'scaled-cell-solids' if modes=={'solid'} else 'independent-solids-no-fusion')
+            estimate={'sources':len(j['source_ids']),'solids':count,'bytes':estimated_bytes,
                       'exact_bytes':j['format']=='stl','geometry':policy,'triangles_per_solid':triangles_per_solid,
-                      'note':'PLY为纯点文本量级估算；其他文本格式同为量级估算。不保证下游CAM接受或一实体一爆点'}
+                      'direct_glyphs':direct,
+                      'note':'满灰度文字按轮廓直出；其余文本估算同为量级。不保证下游CAM接受或一实体一爆点'}
             if j['action']=='export':
                 estimate['free_bytes']=shutil.disk_usage(Path(self.export_root.anchor)).free
                 if j['format']=='stl' and estimate['bytes']>estimate['free_bytes']:
@@ -221,7 +234,8 @@ class ProductionJobs:
                     tick('二级切片：'+id_)
                     # 单源失败只记录不中断：已完成源已经落盘，其余源继续。
                     try:
-                        s=next(self.sources(j,[id_]));result=cache.write_source(project,s,tick)
+                        s=next(self.sources(j,[id_]))
+                        result=cache.write_direct_glyph(project,s) if geom.direct_glyph(s) else cache.write_source(project,s,tick)
                         reused+=int(result['reused'])
                         versions.append(schemes.reference(cache.matching_entry(project,s),s))
                     except Cancelled:raise
@@ -248,6 +262,11 @@ class ProductionJobs:
                             detail={'encoding':geom.encoding(s),'occupancy_signature':geom.content_identity(s),'bits':member,'bin_sha256':h['bin_sha256'],
                                     'bit_order':'xyz-lexicographic-z-fast-msb-first',
                                     'piece_layout':[{**p,'region':s['parts'][i]['region']} for i,p in enumerate(h['pieces'])] if s['kind']=='weight' else h['pieces']}
+                        elif geom.direct_glyph(s):
+                            items=geom.level1_meshes(s)
+                            detail={'encoding':'solid','representation':'glyph-outline-extruded',
+                                    'vertex_count':len(s['vertices']),'face_count':len(s['faces']),
+                                    'shape_key':s['shape_key']}
                         elif geom.encoding(s)=='solid':
                             h,b=cache.resolve(project,s);items=geom.solid_meshes(s,h,b,tick)
                             member=f'scales/{len(spans):06d}.bin';packed_files.append((b,member))
@@ -275,11 +294,13 @@ class ProductionJobs:
                 point_cloud=format_=='ply'
                 manifest={'kind':'snowglass.export.v1','format':format_,'level':1 if format_=='3mf' else 2,'unit':'mm',
                     'coordinate_system':'right-handed Z-up','solids':count,'points':count if point_cloud else 0,
-                    'geometry_policy':'point-centers-no-faces' if point_cloud else ('scaled-cell-solids' if spans and all(s['encoding']=='solid' for s in spans) else 'independent-solids-no-fusion'),'source_spans':spans,
+                    'geometry_policy':'point-centers-no-faces' if point_cloud else (
+                                            'glyph-outline+scaled-cell-solids' if any(s.get('representation')=='glyph-outline-extruded' for s in spans) and all(s['encoding']=='solid' for s in spans) else
+                                            'scaled-cell-solids' if spans and all(s['encoding']=='solid' for s in spans) else 'independent-solids-no-fusion'),'source_spans':spans,
                     'topology_sha256':j['topology_sha256'],'scope':j['scope'],'created_at':j['created_at'],
                     'file':path.name,'bytes':path.stat().st_size,'sha256':cache.sha(path),
                     'disclaimer':'PLY为未验收的纯XYZ点云，无面、无实体；实心cell以尺寸比例表达数值，不是标准CAM灰度字段；3MF需支持Volumetric/Implicit及sg:gray；不保证下游CAM接受或一实体一爆点。',
-                    'structural_sampling':'cell-grid-center-inside; boundary voxel approximation' if format_!='3mf' else None,
+                    'structural_sampling':('glyph-outline-extrusion; other sources keep existing sampling' if any(s.get('representation')=='glyph-outline-extruded' for s in spans) else 'cell-grid-center-inside; boundary voxel approximation') if format_!='3mf' else None,
                     'cam_estimate':None,
                     'estimate':j['estimate'],'warnings_at_export':j.get('warnings',{})}
                 cache.atomic(target/'manifest.json',manifest)

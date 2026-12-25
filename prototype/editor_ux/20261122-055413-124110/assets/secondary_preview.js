@@ -1,4 +1,4 @@
-/* 二级预览只读取bit缓存；概览抽样与细节预算不改变占用或加工输出。 */
+/* 二级预览读取bit缓存或轮廓网格；显示预算不改变实际结果与导出。 */
 (() => {
   'use strict';
   const LIMITS={batchCells:4096,batchMs:6,detailCells:1000000,loadedBytes:64*1024*1024,overviewPoints:128000};
@@ -21,6 +21,11 @@
         this.cache.set(key,raw);this.bytes+=raw.length;
       }
       const current={...source,parts:source.parts?.map(({gray64,mask,...p})=>p)};
+      if(entry.header.representation==='glyph-outline-extruded'){
+        const outline=JSON.parse(new TextDecoder().decode(this.cache.get(key)));
+        if(!Array.isArray(outline.vertices)||!Array.isArray(outline.faces)||!outline.vertices.length||!outline.faces.length)throw Error('文字轮廓网格无效');
+        return {source:current,entry,bytes:this.cache.get(key),outline};
+      }
       return {source:current,entry,bytes:this.cache.get(key)};
     }
   }
@@ -60,6 +65,14 @@
       indices.forEach((index,i)=>{const scale=r.bits[index]/255,size=r.shape.size.map(v=>v*scale),matrix=new THREE.Matrix4().compose(new THREE.Vector3(...this.position(r,index,r.shape)),r.shape.rotation,new THREE.Vector3(...size));mesh.setMatrixAt(i,matrix);});
       mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;mesh.userData={sourceId:r.id,secondary:true,displayCount:indices.length};return mesh;}
     offer(result){if(!this.enabled)return;this.sources.set(result.source.id,result);const source=result.source,entry=result.entry,ijk=entry.ijk,solid=entry.encoding==='solid';
+      if(result.outline){
+        const key=source.id+':outline',existing=this.records.get(key),signature=entry.header.bin_sha256;
+        if(existing?.signature===signature)return;if(existing)this.remove(existing);
+        const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(result.outline.vertices.flat(),3));geometry.setIndex(result.outline.faces.flat());geometry.computeVertexNormals();
+        const light=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));light.frustumCulled=false;light.userData={sourceId:source.owner,secondary:true,displayCount:1,representation:'glyph-outline-extruded'};
+        const r={key,id:source.owner,source,direct:true,light,chunks:[],ready:true,count:1,overviewCount:1,signature};
+        this.overview.add(light);this.points+=1;this.records.set(key,r);this.schedule();this.drawSoon();this.notify();return;
+      }
       const shape=this.shape(source);
       entry.header.pieces.forEach((p,i)=>{
         const key=source.id+':'+i,existing=this.records.get(key),r={key,id:source.owner,source,solid,ijk,stride:solid?1:Math.ceil(ijk[0]*ijk[1]*ijk[2]/8),bits:result.bytes.subarray(p.offset,p.offset+p.bytes),part:p.grid&&p.region?p:(source.parts?.[i]||p),shape,n:solid?p.cells:p.cells*ijk[0]*ijk[1]*ijk[2],offset:0,count:0,chunks:[],ready:entry.on===0||p.on===0};
@@ -82,7 +95,7 @@
           visible.set(r.id,!!n&&inside&&M.active(r.id));
         }
         const on=visible.get(r.id),moving=this.interacting&&this.mode!=='always',detail=on&&(r.chunks.length>0||r.ready)&&!moving&&!this.paused&&this.mode!=='overview';
-        r.light.visible=on&&!detail;r.chunks.forEach(m=>m.visible=detail);if(detail)count+=r.count;
+        r.light.visible=on&&(r.direct||!detail);r.chunks.forEach(m=>m.visible=detail);if(detail)count+=r.count;
       }s.renderedSnow=count;
     }
     schedule(){if(!this.enabled||this.mode==='overview'||(this.interacting&&this.mode!=='always')||this.paused||this.budget||this.frame!==null||![...this.records.values()].some(r=>!r.ready))return;this.frame=requestAnimationFrame(()=>{this.frame=null;this.step();});}
