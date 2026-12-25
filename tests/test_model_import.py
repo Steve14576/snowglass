@@ -341,6 +341,27 @@ class HubTests(unittest.TestCase):
                 self.hub.search('another', 'gguf', 'downloads', result['next'])
         self.assertFalse(any(self.root.iterdir()))
 
+    def test_pagination_forward_back_and_result_cap(self):
+        calls = []
+        class Response(io.BytesIO):
+            headers = {'Link': '<https://huggingface.co/api/models?cursor=next>; rel="next"'}
+        with patch.object(hub, 'fetch', lambda url: (calls.append(url) or Response(b'[]'))):
+            first = self.hub.search('q', 'all', 'relevance')
+            second = self.hub.search('q', 'all', 'relevance', first['next'], first['previous'])
+            self.assertEqual((first['page'], second['page']), (1, 2))
+            self.assertEqual(first['next'], second['previous'])
+            back = self.hub.search('q', 'all', 'relevance', second['next'], second['previous'])
+            self.assertEqual(back['page'], 1)
+            self.assertEqual(back['next'], second['previous'])
+            for value in (0, 50, 50.0, '100', 300, None):
+                with self.assertRaises(ValueError):
+                    self.hub.search('q', 'all', 'relevance', max_results=value)
+            limited = self.hub.search('q', 'all', 'relevance', max_results=50)
+            self.assertEqual(limited['max_results'], 50)
+            self.hub.search('q', 'all', 'relevance', max_results=50)
+            with self.assertRaisesRegex(ValueError, '结果数量上限'):
+                self.hub.search('q', 'all', 'relevance', limited['next'], None, max_results=50)
+
     def test_search_rejects_external_pagination_and_reports_rate_limit(self):
         class Response(io.BytesIO):
             headers = {'Link': '<https://other.example/api/models>; rel="next"'}

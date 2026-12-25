@@ -1,0 +1,20 @@
+{
+ "schema": "snowglass.editor-cache.v1",
+ "status": "empty",
+ "blocks": [],
+ "tensors": [],
+ "source_run": null,
+ "topology_sha256": "2687170b8793fc4b50984479705920de57458ed61d23df88c1bccce95cf84140",
+ "sources": {
+  "text": {
+   "path": "../../data/models/Manojb__Qwen3.5-4B-UD-Q3_K_XL.gguf/998e37e378f75f47c9d4f65c69cb7f87b93393bb/44910a1457894cafabe9957bb31148ed/Qwen3.5-4B-UD-Q3_K_XL.gguf",
+   "path_kind": "project_relative",
+   "kind": "file",
+   "size": 2436420768,
+   "mtime_ns": 1798226490641670900,
+   "format": "gguf",
+   "selection": "Qwen3.5-4B-UD-Q3_K_XL.gguf"
+  }
+ },
+ "note": "已检查导入，尚未切片"
+}

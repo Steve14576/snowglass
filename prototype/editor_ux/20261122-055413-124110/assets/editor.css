@@ -13,7 +13,8 @@
   --edit-panel:var(--panel); --edit-preview:var(--accent);
   --workspace-bar-height:40px; --workspace-toolbar-height:38px;
   --import-column-width:340px; --import-gap:16px; --import-inset:20px;
-  --import-pad:16px; --import-radius:8px; --import-heading:22px; --import-body:12px; --import-transition:120ms ease;
+  --import-pad:14px; --import-radius:8px; --import-heading:22px; --import-body:12px; --import-transition:120ms ease;
+  --import-row:32px; --import-control-gap:8px; --import-list-height:180px;
 }
 .editor-area{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
 .editor-area>#view{flex:1;min-height:0}

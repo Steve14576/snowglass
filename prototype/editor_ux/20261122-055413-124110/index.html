@@ -42,7 +42,11 @@
           <div class="import-search"><label class="sr-only" for="hf-query">搜索模型</label><input id="hf-query" type="search" maxlength="200" placeholder="搜索模型名称或关键词" autocomplete="off"><button id="hf-search" type="button">搜索</button></div>
           <div class="import-filters"><div class="import-format-chips" data-format-target="hf-format" role="group" aria-label="在线格式筛选"><button type="button" data-format="all" aria-pressed="true">全部</button><button type="button" data-format="gguf" aria-pressed="false">GGUF</button><button type="button" data-format="safetensors" aria-pressed="false">safetensors</button></div><select id="hf-format" hidden aria-hidden="true"><option value="all">全部</option><option value="gguf">GGUF</option><option value="safetensors">safetensors</option></select><select id="hf-sort" aria-label="搜索排序"><option value="relevance">相关度</option><option value="updated">最近更新</option><option value="downloads">下载量</option><option value="likes">喜欢数</option></select></div>
           <p id="hf-note" class="import-hint" role="status">只读取官方模型列表；搜索本身不会下载或创建工程。</p>
-          <div id="hf-results" class="import-repos"></div><button id="hf-next" type="button" disabled>加载下一页</button>
+          <div id="hf-results" class="import-repos" aria-label="在线模型结果"></div>
+          <nav class="import-pagination" aria-label="在线模型分页"><button id="hf-prev" type="button" aria-label="上一页" disabled>上一页</button><span id="hf-page" role="status">第 1 页</span><button id="hf-next" type="button" aria-label="下一页" disabled>下一页</button><label class="import-max">最多<select id="hf-max" aria-label="搜索结果数量上限"><option value="50">50</option><option value="100" selected>100</option><option value="200">200</option><option value="500">500</option></select>项</label></nav>
+          <details id="import-manual" class="import-manual"><summary>手动填写仓库或指定版本</summary>
+            <div class="import-manual-grid"><label>模型仓库<input id="new-repo" type="text" placeholder="组织/仓库" autocomplete="off"></label><label>Revision<input id="new-revision" type="text" value="main" placeholder="分支、标签或 commit" autocomplete="off"></label></div>
+          </details>
         </section>
         <section id="new-local-row" role="tabpanel" aria-labelledby="import-local">
           <div id="new-path-row" class="import-search"><label class="sr-only" for="new-path">本机模型路径</label><input id="new-path" type="text" placeholder="GGUF、safetensors、索引或目录路径" autocomplete="off"><button id="new-scan" type="button">扫描</button></div>
@@ -51,12 +55,7 @@
           <p id="local-note" class="import-hint" role="status">读取本机清单，或输入目录扫描文件集。</p>
           <div id="local-results" class="import-repos"></div><select id="new-model" hidden aria-hidden="true"></select>
         </section>
-        <details id="import-manual" class="import-manual" hidden><summary>手动填写仓库或指定版本</summary>
-          <label class="dialog-row" id="new-cloud-row">模型仓库<input id="new-repo" type="text" placeholder="组织/仓库" autocomplete="off"></label>
-          <label class="dialog-row" id="new-revision-row">Revision<input id="new-revision" type="text" value="main" placeholder="分支、标签或 commit" autocomplete="off"></label>
-        </details>
-        <p class="import-hint">支持 GGUF 主文件＋可选 mmproj，或 safetensors＋配置／索引／分片。同目录多套候选先选一套，不自动合并。</p>
-        <p class="import-hint">在线搜索与仓库详情来自官方接口；源站标签不等于文件完整性。选定文件后下载到本机，再检查架构和读取能力。下载期间可返回编辑器，不自动建工程。</p>
+        <details class="import-guide"><summary>格式与操作说明</summary><p class="import-hint">GGUF 主文件可加 mmproj；safetensors 可含 config／索引／分片。同目录多套候选先选一套，不合并多个模型。在线格式标签仅供筛选，完整性以下载后的检查为准。</p></details>
       </section>
       <section class="import-result-panel" aria-labelledby="import-report-title">
         <h2 id="import-report-title" class="sr-only">模型包与检查</h2>

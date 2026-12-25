@@ -56,8 +56,8 @@ class Hub:
         self.lock = threading.Lock()
         self.discovery = Discovery(lambda url: fetch(url))
 
-    def search(self, query='', format='all', sort='relevance', page=None):
-        return self.discovery.search(query, format, sort, page)
+    def search(self, query='', format='all', sort='relevance', page=None, previous=None, max_results=100):
+        return self.discovery.search(query, format, sort, page, previous, max_results)
 
     def resolve(self, repo, revision):
         if not isinstance(repo, str) or not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', repo) or '..' in repo:

@@ -25,7 +25,7 @@
     sync(){
       const u=this.ui,cloud=$('new-source').value==='cloud',path=cloud?$('new-repo').value.trim():$('new-source').value==='local'?$('new-model').value:$('new-path').value.trim();
       const has=!!(path||u.report||u.resolved),main=$('new-candidate').value,ready=cloud?!!u.downloaded:!!path,checked=!!u.session;
-      $('new-local-row').hidden=cloud;$('import-manual').hidden=!cloud;$('new-path-row').hidden=cloud;
+      $('new-local-row').hidden=cloud;$('import-manual').hidden=!cloud;if(!cloud)$('import-manual').open=false;$('new-path-row').hidden=cloud;
       $('import-online').setAttribute('aria-selected',String(cloud));$('import-local').setAttribute('aria-selected',String(!cloud));$('import-online').tabIndex=cloud?0:-1;$('import-local').tabIndex=cloud?-1:0;
       for(const button of [$('import-online'),$('import-local')])button.disabled=u.busy;$('new-scan').disabled=u.busy||!path;
       for(const host of document.querySelectorAll('[data-format-target]'))for(const b of host.querySelectorAll('button')){b.disabled=u.busy;b.setAttribute('aria-pressed',String(b.dataset.format===$(host.dataset.formatTarget).value));}

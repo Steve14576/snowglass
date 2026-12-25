@@ -143,11 +143,13 @@ JSON 重复字段、非法 UTF-8、非对象内容、非有限 JSON 数值都拒
 
 进入没有结果的在线区会读取官方模型列表；改关键词后显式搜索，改格式或排序重新查询。搜索不自动选中仓库、下载权重或创建工程。四步指示反映来源、文件集、下载／检查和创建状态；源站提示、本机清单提示和检查报告各自作用域明确，不串用上一来源的文案。
 
-`POST /api/import/hf/search {query,format,sort,page?}` 经本机服务读取 `https://huggingface.co/api/models`。搜索词最长200字符，`format` 为 `all/gguf/safetensors`；格式条件是源站标签筛选，不是权重格式或文件完备性的认证。`sort` 为默认相关排序、最近更新、下载量或喜欢数，对应不传 sort、`lastModified/downloads/likes`；明确排序使用降序。单页20是显示初值，不限制总模型数。结果包含 `items` 和可选 `next`；空结果真实显示空态，不自动塞示例仓库。
+`POST /api/import/hf/search {query,format,sort,page?,previous?,max_results?}` 经本机服务读取 `https://huggingface.co/api/models`。搜索词最长200字符，`format` 为 `all/gguf/safetensors`；格式条件是源站标签筛选，不是权重格式或文件完备性的认证。`sort` 为默认相关排序、最近更新、下载量或喜欢数，对应不传 sort、`lastModified/downloads/likes`；明确排序使用降序。每页20是显示初值，不限制总模型数。**新搜索默认最多取100项，可选50／100／200／500**，是主动浏览的数量上限，不是全站模型数量声明。结果包含 `items`、当前 `page`、可选 `next/previous/max_results`；空结果真实显示空态，不自动塞示例仓库。
+
+结果区底部为显式分页：上一页、当前页、下一页和数量上限。`page` 是不透明下一页标识，`previous` 是历史导航的前序 token；本机服务只接受绑定当前条件的有效 token，不提供任意 URL 或任意页码入口。默认上限时可前进5页，上限到最后一页后 `next` 为空；上一页可回到之前的结果，不在前端累积整库。改关键词、格式、排序或上限重新从第一页查询，取消／切换来源后的迟到响应不覆盖界面。
 
 每个结果只呈现源站实际提供的仓库名、作者、简介、任务标签、下载／喜欢数、更新时间和候选格式。缺字段写未知／未提供，不根据名称伪造介绍或层数。没有抓网页、执行仓库代码或加载远程图片。服务使用现有 `HF_TOKEN` 环境授权，但凭据不返回浏览器。
 
-分页跟随官方响应的 `Link`，只接受同一 HTTPS HF `/api/models` 路径；实际 URL 留在服务进程内，浏览器拿不透明分页标识。标识绑定搜索词、格式和排序，一小时过期、最多32份是连接资源初值。条件改变后必须重新搜索，不接受用户提交的任意下载或分页 URL。限流429、权限、网络和解析失败都有明确错误，不自动反复触发搜索；搜索条件改变、取消或来源切换后的迟到结果不更新界面。
+分页跟随官方响应的 `Link`，只接受同一 HTTPS HF `/api/models` 路径；实际 URL 留在服务进程内，浏览器拿不透明分页标识。标识绑定搜索词、格式、排序和结果上限，一小时过期、最多32份是连接资源初值。条件改变后必须重新搜索，不接受用户提交的任意下载或分页 URL。到达结果上限后不再发后续查询；条件已改的 token 直接拒绝。限流429、权限、网络和解析失败都有明确错误，不自动反复触发搜索；搜索条件改变、取消或来源切换后的迟到结果不更新界面。
 
 现有 `/api/slice1/capabilities` 新增 `import_features:{search:1,preview:1}`。搜索前检查声明，旧进程只有基础能力时明确提示接口过旧；服务返回未知接口时提示在任务结束后重启本机服务再刷新。不会自动终止进程，不把旧服务或网络失败呈现为成功的空搜索结果。
 
@@ -165,6 +167,28 @@ JSON 重复字段、非法 UTF-8、非对象内容、非有限 JSON 数值都拒
 下载写到 `data/models/<org__repo>/<commit>/<job-id>/`，每次任务独立，不覆盖旧模型。文件先写 `.part`，大小/哈希匹配才改成终文件名。LFS 有 SHA256 时校验 SHA256；普通 Git 文件有 blobId 与大小时校验 Git blob SHA1；没有可用哈希时明确记录 `size-only`，不冒充密码学完整性保证。仅 `model-package.json` 完成标记的任务进入本地列表；失败和取消目录不发布。
 
 网络单次 timeout 20 秒、网络错误最多尝试 3 次，是当前实现的连接防护值，不是模型参数；取消在下一分块或当前网络读取返回/超时后响应，不保证瞬时停止。下载失败/取消的未发布目录保留排查，不自动删除用户可能想检查的文件。私有仓库可由服务环境 `HF_TOKEN` 授权，凭据不写进工程或报告，不执行仓库代码。
+
+#### 主体＋通用附件的待实施修正（2026-12-26 用户确认方向；本轮仅落档，未实施）
+
+本节记录下一轮已确认的修正，不改写上面的现行代码事实：**当前接口仍是 `main + vision?`，`model_catalog.views()` 也只把附件当视觉组件处理。只改按钮文案为“附件”是不够的，后续必须把接口、下载、检查、指纹与报告一起改为通用附件。** 在本节实施前，不能声称 MTP／N-Gram 已支持挂接。
+
+用户确认的模型包表达为：
+
+- **主体**：一套基础模型文件集，可以是一个 GGUF，也可以是 safetensors 单文件或索引＋完整分片及 config。
+- **附件**：零个、一个或多个可选相关文件。界面不再要求用户把某份文件声明为“视觉附件”，也不再为 MTP、N-Gram 等各造一个角色按钮。
+- **解释保持宽松**：程序能识别视觉、MTP、N-Gram 等角色时如实标注；不能识别时按“附加权重文件／未识别模块”保留原文件名和张量名，不强行完整分类，不把未知文件静默丢掉。
+- **组合约束仍然严格**：索引与分片必须完整，不自动混合不同量化版本或独立模型；文件冲突、明显混入另一主体等情况要警告或阻止。严格的是文件组合，不是要求每种模块先登记才能读取。
+- 已在主体文件集内部的视觉、MTP、N-Gram 等张量直接在同一包中识别，**不先拆出再挂回**。外接文件是否属于附件、是否兼容，由实际目录、配置和架构检查判断，不能只凭 `mmproj/vision/mtp/ngram` 文件名猜。
+
+后续实施需要同时完成：通用附件选择与移除、多个附件的请求和来源记录、下载与检查 session 指纹、通用目录视图、报告中的已识别／未识别模块、旧 `vision` 输入的兼容处理。保留现有 GGUF／safetensors 两条容器主线，不借“通用附件”之名承诺 ONNX、pickle、Diffusers 或任意插件均已支持，也不引入 AST 或远程建模代码执行。
+
+**本轮格式证据（只读元信息，不下载权重）**：
+
+1. llama.cpp 官方 [`docs/multimodal.md`](https://github.com/ggml-org/llama.cpp/blob/master/docs/multimodal.md) 明确支持 `-m 主模型.gguf --mmproj 多模态投影.gguf`，说明视觉／多模态投影确实可以独立成 GGUF 附件。
+2. llama.cpp 的推测解码既有使用主模型模块的方式，也有独立 draft GGUF 的角色；独立 draft model 不能一律等同为“主模型的 MTP 附件”。其 [`docs/speculative.md`](https://github.com/ggml-org/llama.cpp/blob/master/docs/speculative.md) 的 N-Gram cache／map 是推测算法与统计，不等于 Qwen 权重里的 N-Gram embedding。
+3. 2026-12-26 直接读取官方 `Qwen/Qwen3.8-Flash-Next` 元信息，固定 commit 为 `812d96e10a0dd82b69d749e68693698cf6c36daa`。`config.json` 为 `qwen4_exp / qwen4_exp_text`，同时存在视觉配置、MTP 配置与 N-Gram 参数；`ngram_size=3`、`ngram_vocab_size_base=20000000`、`split_ngram_parts=128`、`mtp_num_hidden_layers=1`。同一 `model.safetensors.index.json` 含 **131 个分片、1658 个张量**；按名称匹配有 N-Gram 130 个、MTP 31 个、视觉333个张量，示例包括 `mtp.fc_embedding.weight`、`model.visual.blocks.0.attn.proj.weight` 和位于文本层 PLE 下的 `ngram_embedding.shard_*.weight`。这证明该官方包把这些模块放在同一文件集内，**不是三个独立附件，也不支持“先拆出再挂回”的做法**。
+
+可用 `uv run --no-project python scripts/probe_qwen38_package.py` 复查上述官方元信息。脚本 `scripts/probe_qwen38_package.py` 先固定当前 commit 再读 config 与索引，只输出配置摘要、分片与命名匹配计数，不读取任何权重字节；名称计数只是结构证据，不是对模块语义的自动判定，也不表示 Snowglass 已支持 `qwen4_exp`。
 
 旧的 `/api/models/fetch` 和“文件名留空拉整仓”模式已退役；操作系统文件关联仍不做。
 

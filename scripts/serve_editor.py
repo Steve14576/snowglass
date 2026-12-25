@@ -576,7 +576,7 @@ class Handler(SimpleHTTPRequestHandler):
                 self.send_json(pj.status(project), 201)
             elif path == '/api/import/hf/search':
                 self.send_json(self.downloads.search(request.get('query', ''), request.get('format', 'all'),
-                                                     request.get('sort', 'relevance'), request.get('page')))
+                                                     request.get('sort', 'relevance'), request.get('page'), request.get('previous'), request.get('max_results', 100)))
             elif path == '/api/import/hf/resolve':
                 self.send_json(self.downloads.resolve(request.get('repo'), request.get('revision')))
             elif path == '/api/import/hf/download':

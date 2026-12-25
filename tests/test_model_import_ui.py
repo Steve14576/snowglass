@@ -90,7 +90,7 @@ class ImportUITests(unittest.TestCase):
         self.page.evaluate('reply={session:null,report:{...report,status:"choose",choose_role:"text",root:"fixture",candidates:[{id:"a.safetensors",format:"safetensors",files:["a.safetensors"]},{id:"b.safetensors",format:"safetensors",files:["b.safetensors"]}]}}')
         self.check()
         self.assertTrue(self.page.is_disabled('#new-ok'))
-        self.page.locator('.import-package').nth(1).get_by_role('button', name='选择为主文件集').click()
+        self.page.locator('.import-package').nth(1).get_by_role('button', name='选为模型主体').click()
         self.assertEqual(self.page.evaluate('ui.inputs().source'), {'path': 'fixture', 'selection': 'b.safetensors'})
 
     def test_cancel_ignores_late_inspection_response(self):
@@ -161,7 +161,7 @@ class ImportUITests(unittest.TestCase):
         self.page.wait_for_selector('.import-repo')
         self.page.click('.import-repo'); self.page.wait_for_function('ui.resolved && !ui.busy')
         self.assertIn('org/model', self.page.inner_text('#import-repository'))
-        self.page.locator('.import-package').nth(0).get_by_role('button', name='选择为主文件集').click()
+        self.page.locator('.import-package').nth(0).get_by_role('button', name='选为模型主体').click()
         self.page.locator('.import-package').nth(1).get_by_role('button', name='选择为视觉附件').click()
         self.assertEqual(self.page.input_value('#new-candidate'), 'main.gguf')
         self.assertEqual(self.page.input_value('#new-vision-candidate'), 'mmproj.gguf')
@@ -235,6 +235,50 @@ class ImportUITests(unittest.TestCase):
         self.assertIn('接口过旧', self.page.inner_text('#hf-note'))
         self.assertIn('重启', self.page.inner_text('#hf-note'))
         self.assertFalse(self.page.evaluate('calls.some(c=>c.path.endsWith("/search"))'))
+
+    def test_pagination_previous_next_and_cap(self):
+        self.page.click('#import-online')
+        self.page.evaluate('''() => {
+          ui.c.api=async(path,body)=>{calls.push({path,body});
+            if(!body.page&&!body.previous)return {items:[{repo:"org/p1"}],next:"p2",previous:null,page:1,max_results:100};
+            if(body.page==="p2")return {items:[{repo:"org/p2"}],next:null,previous:"p1",page:2,max_results:100};
+            if(body.page==="p1")return {items:[{repo:"org/p1"}],next:"p2",previous:null,page:1,max_results:100};
+            return {items:[]};};
+        }''')
+        self.page.fill('#hf-query', 'model'); self.page.click('#hf-search')
+        self.page.wait_for_selector('.import-repo')
+        self.assertEqual(self.page.inner_text('#hf-page'), '第 1 页')
+        self.assertTrue(self.page.is_disabled('#hf-prev'))
+        self.page.click('#hf-next')
+        self.page.wait_for_function('document.querySelector("#hf-page").textContent === "第 2 页"')
+        self.assertIn('org/p2', self.page.inner_text('#hf-results'))
+        self.page.click('#hf-prev')
+        self.page.wait_for_function('document.querySelector("#hf-page").textContent === "第 1 页"')
+        self.assertIn('org/p1', self.page.inner_text('#hf-results'))
+        self.assertEqual(self.page.evaluate('calls.findLast(c=>c.body.page==="p1").body.previous'), 'p2')
+        self.page.select_option('#hf-max', '50')
+        self.page.wait_for_function('!ui.browser.loading')
+        self.assertEqual(self.page.evaluate('calls.at(-1).body.max_results'), 50)
+        self.assertEqual(self.page.evaluate('ui.browser.history.length'), 0)
+
+    def test_main_package_selection_can_be_cleared_without_losing_candidates(self):
+        self.page.click('#import-online')
+        self.page.evaluate('''() => {
+          ui.resolved={id:'resolved',repo:'org/model',commit:'abc',candidates:[{id:'main.gguf',format:'gguf',files:['main.gguf']}]};
+          ui.options(ui.resolved.candidates);
+          document.getElementById('new-candidate').value='main.gguf';
+          document.getElementById('new-vision-candidate').value='main.gguf';
+          ui.session='checked';ui.report={status:'ready'};ui.downloaded={source:{path:'fixture'}};
+        }''')
+        self.page.get_by_role('button', name='取消选择').click()
+        self.assertEqual(self.page.input_value('#new-candidate'), '')
+        self.assertEqual(self.page.input_value('#new-vision-candidate'), '')
+        self.assertIsNone(self.page.evaluate('ui.session'))
+        self.assertIsNone(self.page.evaluate('ui.downloaded'))
+        self.assertTrue(self.page.is_disabled('#new-download'))
+        self.assertEqual(self.page.locator('.import-package').count(), 1)
+        self.assertFalse(self.page.is_visible('#import-detail-empty'))
+        self.assertTrue(self.page.get_by_role('button', name='选为模型主体').is_visible())
 
 
 if __name__ == '__main__':

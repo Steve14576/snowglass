@@ -46,12 +46,12 @@
     host.append(el('p',result.note,'import-hint'));
     if(result.files?.length)host.append(lazy(`仓库完整文件清单（${result.files.length}，仅下载所选包）`,box=>files(box,result.files)));
   }
-  function packages(host,choices,main,vision,select,locked=false,format='all',selectionLabel='主文件集'){
+  function packages(host,choices,main,vision,select,locked=false,format='all'){
     host.replaceChildren();if(!choices?.length)return;
     host.append(el('h3','候选文件集'),el('p','一个主文件集＋可选附件构成所选模型包。附件提示仅依据文件名，不自动配对或声称已识别塔。','import-hint'));
     for(const c of choices){if(format!=='all'&&c.format!==format)continue;const box=el('section',null,'import-package');box.dataset.selected=String(c.id===main||c.id===vision);
       box.append(el('h4',`${c.id} · ${c.format} · ${c.files.length} 文件`),el('p',`${c.size_complete===false?'部分大小已知 · 合计 ':''}${size(c.bytes)}${c.attachment_hint?' · 文件名提示：可能为附件':''}`,'import-hint'));
-      const choose=el('button',c.id===main?'已选'+selectionLabel:'选择为'+selectionLabel);choose.type='button';choose.className='import-package-choice';choose.setAttribute('aria-pressed',String(c.id===main));choose.dataset.unavailable=String(!!c.error);choose.disabled=locked||!!c.error;choose.onclick=()=>select(c.id,'main');box.append(choose);
+      const choose=el('button',c.id===main?'取消选择':'选为模型主体');choose.type='button';choose.className='import-package-choice';choose.setAttribute('aria-pressed',String(c.id===main));choose.dataset.unavailable=String(!!c.error);choose.disabled=locked||!!c.error;choose.onclick=()=>select(c.id===main?'':c.id,'main');box.append(choose);
       if(vision!==undefined){const attach=el('button',c.id===vision?'移除视觉附件':'选择为视觉附件');attach.type='button';attach.setAttribute('aria-pressed',String(c.id===vision));attach.dataset.unavailable=String(!!c.error||c.id===main);attach.disabled=locked||!!c.error||c.id===main;attach.onclick=()=>select(c.id===vision?'':c.id,'vision');box.append(attach);}
       if(c.error)box.append(el('p',c.error,'danger'));for(const warning of c.warnings||[])box.append(el('p',warning,'warning'));
       box.append(lazy('展开文件组成',part=>files(part,c.file_details||c.files.map(name=>({name})))));host.append(box);

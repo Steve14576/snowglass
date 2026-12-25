@@ -36,11 +36,15 @@
       this.browser.reset(keepSearchPage);this.renderPackages();this.presentation.localList();this.note('');this.sync();}
     renderPackages(){
       $('package-filter-row').hidden=!this.packageChoices.length;
-      UXImportView.packages($('import-packages'),this.packageChoices,$('new-candidate').value,this.resolved?$('new-vision-candidate').value:undefined,(id,role)=>{if(this.busy)return;const input=$(role==='vision'?'new-vision-candidate':'new-candidate');input.value=id;input.dispatchEvent(new Event('change'));},this.busy,$('package-format').value,this.chooseRole==='vision'?'视觉附件文件集':'主文件集');
+      UXImportView.packages($('import-packages'),this.packageChoices,$('new-candidate').value,this.resolved?$('new-vision-candidate').value:undefined,(id,role)=>{if(this.busy)return;const input=$(role==='vision'?'new-vision-candidate':'new-candidate');input.value=id;input.dispatchEvent(new Event('change'));},this.busy,$('package-format').value);
       this.presentation.sync();
     }
     note(text,error=false){$('new-note').textContent=text;$('new-note').hidden=!text;$('new-note').classList.toggle('error',error);
-      if(error&&this.operation==='catalogue')$('local-note').textContent=text;this.presentation.sync();}
+      const brief=!error&&this.operation==='catalogue'?`本机清单已刷新 · ${this.presentation.models.length} 项`:
+        /尚未加载模型搜索|接口过旧/.test(text)?'当前服务接口过旧 · 请重启本机服务':
+        /未知接口|HTTP 404/.test(text)?'搜索接口不可用 · 请重启本机服务':
+        /连接失败|超时|域名|无法解析/.test(text)?'源站连接失败 · 请检查网络／代理':text;
+      if(error&&this.operation==='catalogue')$('local-note').textContent=brief;this.presentation.sync();}
     sync(){
       for(const input of this.dialog.querySelectorAll('input,select'))input.disabled=this.busy;
       for(const id of ['new-resolve','new-inspect'])$(id).disabled=this.busy;
@@ -97,7 +101,7 @@
       $('new-vision-candidate').replaceChildren(emptyOption('不添加独立视觉附件'));
       for(const item of result.candidates){const o=element('option',item.id);o.value=item.id;o.disabled=!!item.error;$('new-vision-candidate').append(o);}
       const repo=$('import-repository');repo.dataset.mode='online';UXImportView.repository(repo,result);this.renderPackages();
-      this.note(result.candidates.length?'选择一套主权重文件集；有独立视觉附件时再添加，之后下载所选文件。':result.note);
+      this.note(result.candidates.length?'选择主权重，可选视觉附件':result.note);
     },'resolve');}
     async download(){return this.action(async epoch=>{
       this.invalidate();this.note('正在开始独立下载任务；不会自动创建工程……');

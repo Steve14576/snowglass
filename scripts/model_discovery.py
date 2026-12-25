@@ -12,6 +12,8 @@ from urllib.parse import urlencode, urlsplit
 import model_package as package
 
 PAGE_SIZE = 20  # 单页显示初值，不是模型数量限制。
+DEFAULT_MAX_RESULTS = 100  # 新搜索的结果数量默认上限，可选 50/100/200/500。
+MAX_RESULT_CHOICES = {50, 100, 200, 500}
 SORTS = {'relevance': None, 'updated': 'lastModified', 'downloads': 'downloads', 'likes': 'likes'}
 
 
@@ -58,12 +60,14 @@ class Discovery:
         self.pages = {}
         self.lock = threading.Lock()
 
-    def search(self, query='', format='all', sort='relevance', page=None):
+    def search(self, query='', format='all', sort='relevance', page=None, previous=None, max_results=DEFAULT_MAX_RESULTS):
+        if type(max_results) is not int or max_results not in MAX_RESULT_CHOICES:
+            raise ValueError('单次搜索上限须为 50／100／200／500')
         if not isinstance(query, str) or len(query) > 200 or any(ord(c) < 32 for c in query):
             raise ValueError('搜索词须为不超过 200 字符的文本')
         if format not in ('all', 'gguf', 'safetensors') or sort not in SORTS:
             raise ValueError('搜索格式或排序无效')
-        key = (query.strip(), format, sort)
+        key = (query.strip(), format, sort, max_results)
         if page:
             if not isinstance(page, str):
                 raise ValueError('搜索分页标识无效')
@@ -72,7 +76,26 @@ class Discovery:
             if not saved or saved['key'] != key or time.monotonic() - saved['time'] >= 3600:
                 raise ValueError('搜索分页已失效或条件改变，请重新搜索')
             url = saved['url']
+            next_page, number = page, saved['number'] + 1
+            back = previous
+        elif previous:
+            if not isinstance(previous, str):
+                raise ValueError('返回上一页标识无效')
+            with self.lock:
+                saved = self.pages.get(previous)
+            if not saved or saved['key'] != key or time.monotonic() - saved['time'] >= 3600:
+                raise ValueError('上一页已失效或条件改变，请重新搜索')
+            url = saved['url']
+            next_page = page
+            back = previous
+            number = saved['number'] - 1
         else:
+            next_page = None
+            back = None
+            number = 1
+        if not 1 <= number <= max_results // PAGE_SIZE:
+            raise ValueError('页码超出本次搜索结果上限；请重新搜索或减少结果数量')
+        if url is None:
             params = {'search': key[0], 'limit': PAGE_SIZE, 'full': 'true'}
             if format != 'all':
                 params['filter'] = format
@@ -80,6 +103,8 @@ class Discovery:
                 params.update(sort=SORTS[sort], direction=-1)
             url = 'https://huggingface.co/api/models?' + urlencode(params)
         try:
+            if not url:
+                raise ValueError('分页地址无效')
             with self.fetch(url) as response:
                 raw = response.read(package.MAX_JSON + 1)
                 link = response.headers.get('Link', '')
@@ -95,19 +120,30 @@ class Discovery:
                 raise ValueError('HF 搜索返回的不是模型列表')
             items = [summary(v) for v in values if isinstance(v, dict)]
             items = [v for v in items if v['repo'] and re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', v['repo'])]
-            next_page = None
+            next_url = None
             for target, attrs in re.findall(r'<([^>]+)>([^,]*)', link):
                 parsed = urlsplit(target)
                 if re.search(r'\brel=["\']?next\b', attrs) and parsed.scheme == 'https' and parsed.netloc == 'huggingface.co' and parsed.path == '/api/models' and not parsed.fragment:
-                    next_page = uuid.uuid4().hex
-                    with self.lock:
-                        self.pages = {k: v for k, v in self.pages.items() if time.monotonic() - v['time'] < 3600}
-                        if len(self.pages) >= 32:
-                            self.pages.pop(next(iter(self.pages)))
-                        self.pages[next_page] = {'key': key, 'url': target, 'time': time.monotonic()}
+                    next_url = target
                     break
+            if next_page:
+                saved['next_number'] = number + 1
+            else:
+                next_page = uuid.uuid4().hex
+                with self.lock:
+                    self.pages = {k: v for k, v in self.pages.items() if time.monotonic() - v['time'] < 3600}
+                    if len(self.pages) >= 32:
+                        self.pages.pop(next(iter(self.pages)))
+                    self.pages[next_page] = {'key': key, 'url': url, 'time': time.monotonic(), 'number': number, 'next_number': number + 1}
+            if number >= max_results // PAGE_SIZE:
+                next_url = None
+            if next_url:
+                token = uuid.uuid4().hex
+                with self.lock:
+                    self.pages[token] = {'key': key, 'url': next_url, 'time': time.monotonic(), 'number': number + 1, 'next_number': number + 2}
+                next_page = token
             return {'provider': 'huggingface', 'query': key[0], 'format': format, 'sort': sort,
-                    'items': items, 'next': next_page,
+                    'items': items, 'next': next_page, 'previous': back, 'page': number, 'max_results': max_results,
                     'note': '格式筛选依据源站标签，未验证文件完整性；实际文件集以仓库详情和下载后检查为准。'}
         except HTTPError as exc:
             if exc.code == 429:
