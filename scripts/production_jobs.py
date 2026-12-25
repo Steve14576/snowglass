@@ -172,7 +172,7 @@ class ProductionJobs:
                             raise ValueError('实心 cell 的数值在尺寸里，纯点 PLY 会丢失尺寸；请选 OBJ/STL/STEP')
                         if geom.direct_glyph(s):
                             # 满灰度文字直接消费已经冻结的轮廓挤出网格，不要求存在 cell 采样缓存。
-                            count+=1;direct+=1;faces=len(s['faces']);triangles+=faces
+                            count+=1;direct+=1;faces=len(geom.clean_glyph_faces(s['vertices'],s['faces']));triangles+=faces
                             if j['format']=='obj':
                                 extra_bytes+=max(1400,64*len(s['vertices'])+32*faces+64)-1400
                             elif j['format']=='step':
@@ -265,7 +265,7 @@ class ProductionJobs:
                         elif geom.direct_glyph(s):
                             items=geom.level1_meshes(s)
                             detail={'encoding':'solid','representation':'glyph-outline-extruded',
-                                    'vertex_count':len(s['vertices']),'face_count':len(s['faces']),
+                                    'vertex_count':len(s['vertices']),'face_count':len(geom.clean_glyph_faces(s['vertices'],s['faces'])),
                                     'shape_key':s['shape_key']}
                         elif geom.encoding(s)=='solid':
                             h,b=cache.resolve(project,s);items=geom.solid_meshes(s,h,b,tick)

@@ -228,11 +228,22 @@ def current_geometry(source):
     return matrix(source['matrix']), rotation(source['geometry']['orientation_xyzw']), vector(source['geometry']['size_abc_mm'],3,True)
 
 
+def clean_glyph_faces(vertices,faces):
+    """去除共线点产生的零面积端盖面；保留全部非零小面。"""
+    v=np.asarray(vertices,dtype=float);f=np.asarray(faces,dtype=int)
+    triangles=v[f]
+    keep=np.linalg.norm(np.cross(triangles[:,1]-triangles[:,0],triangles[:,2]-triangles[:,0]),axis=1)>0
+    return [tuple(face) for face in f[keep].tolist()]
+
+
 def level1_meshes(source):
     """3MF 直接消费一级连续灰度，不调用二级离散化。"""
     if source['kind']!='weight':
         m=matrix(source['matrix'])
         vertices,faces=(CORNERS,TRIANGLES) if source['kind']=='box' else (source['vertices'],source['faces'])
+        if source['kind']=='glyph':
+            faces=clean_glyph_faces(vertices,faces)
+            if not faces:raise ValueError('文字轮廓没有非零面积三角面')
         # 负行列式时翻面，保持封闭实体朝外。
         faces=[tuple(reversed(f)) for f in faces] if np.linalg.det(m)<0 else faces
         yield source['id'],transform(vertices,m),faces,float(source['gray']);return

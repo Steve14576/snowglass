@@ -410,6 +410,7 @@ D18 初版的“限所选对象小样”只是分阶段保护，不是格式限�
 - 预估按一个文字网格计，不再按文字占用 cell 数计。STL 按实际三角面数精确估算；OBJ／STEP 按实际顶点与面数做文本量级估算。清单用 `representation:glyph-outline-extruded` 标明直出，混合策略为 `glyph-outline+scaled-cell-solids`，不把直出伪装成 cell 缓存。
 - 新增 `test_full_gray_glyph_exports_outline_without_cell_cache`，在不创建文字缓存的情况下检查 OBJ 清单、单一网格和打包内容；另以 `test_full_gray_glyph_outline_cache_slice_and_http_match` 检查二级发布、复用、缓存盘点、固定版本与 HTTP 读取。既有非100%文字采样用例保留。新增测试未自动运行，未启动真实模型切片或导出。
 - **预览文件路由修复（2026-12-26）**：静态服务原先把 `mesh-*.json` 当作结果头解析，导致已生成的轮廓文件全部404。现数据文件改从同目录 `result.l2.json` 校验，已有43份网格无需重切；重启后实测 `label-10` 网格返回 HTTP 200，含7616顶点、15142面。未自动打开浏览器验收。
+- **退化端盖面处理（2026-12-26）**：像素等值线的连续共线点会被挤出器组成零面积端盖面，STL 因无法计算法线而停止。实测25份文字共50个此类面。现 `clean_glyph_faces()` 在共用轮廓出口仅过滤面积严格为0的面，所有非零小面保留，OBJ／STL／STEP、缓存与体积预估共用同一有效面集；不降低文字精度，不要求重切。既有 `test_full_gray_glyph_exports_outline_without_cell_cache` 另用 STL 写出断言覆盖该边界，未自动运行功能测试。
 
 **D26 本机优先；先实现模型／编辑器两个工作区，报告保留在编辑器。**（2026-12-25 确认本机优先与落档；2026-12-26 明确授权先做两页签及真实模型导入）
 

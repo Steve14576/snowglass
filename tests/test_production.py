@@ -152,7 +152,7 @@ class ProductionTests(unittest.TestCase):
 
     def test_full_gray_glyph_exports_outline_without_cell_cache(self):
         source=fixture_box(self.sha);source.update({'id':'label-1','kind':'glyph','encoding':'solid','gray':1,'shape_key':'O',
-          'vertices':g.CORNERS.tolist(),'faces':[list(f) for f in g.TRIANGLES],
+          'vertices':g.CORNERS.tolist()+[[0,0,0],[1,0,0],[2,0,0]],'faces':[list(f) for f in g.TRIANGLES]+[[8,9,10]],
           'contours':[[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]],[[-.2,-.2],[.2,-.2],[.2,.2],[-.2,.2]]],
           'matrix':np.diag([.08,.08,.02,1]).flatten(order='F').tolist()})
         jobs=ProductionJobs(export_root=self.root/'exports')
@@ -170,6 +170,10 @@ class ProductionTests(unittest.TestCase):
         self.assertEqual(sum(line.startswith('f ') for line in lines),12)
         with zipfile.ZipFile(target/'delivery.zip') as package:
             self.assertFalse(any(name.startswith('scales/') for name in package.namelist()))
+        # 共线点构成的零面积面不进入 STL；其余12个面原样保留，法线可计算。
+        stl=self.root/'outline.stl'
+        self.assertEqual(formats.write_stl(stl,geom.level1_meshes(source),lambda n:None),1)
+        self.assertEqual(stl.stat().st_size,84+12*50)
 
     def test_full_gray_glyph_outline_cache_slice_and_http_match(self):
         source=fixture_box(self.sha);source.update({'id':'label-1','kind':'glyph','encoding':'solid','gray':1,'shape_key':'O',
