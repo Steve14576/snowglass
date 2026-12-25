@@ -7,8 +7,9 @@
   class ImportUI {
     constructor(callbacks){
       this.c=callbacks;this.epoch=0;this.busy=false;this.creating=false;this.session=null;this.report=null;this.job=null;
-      this.dialog=$('new-dialog');
+      this.dialog=$('new-dialog');this.inline=this.dialog.tagName!=='DIALOG';this.opened=false;
       $('new-project').onclick=()=>this.open();$('new-form').onsubmit=e=>e.preventDefault();
+      $('new-refresh')?.addEventListener('click',()=>this.loadModels());
       $('new-cancel').onclick=()=>this.cancel();$('new-inspect').onclick=()=>this.inspect();
       $('new-resolve').onclick=()=>this.resolve();$('new-download').onclick=()=>this.download();
       $('new-ok').onclick=()=>this.create();$('new-export-report').onclick=()=>this.exportReport();
@@ -35,22 +36,27 @@
       for(const input of this.dialog.querySelectorAll('input,select'))input.disabled=this.busy;
       for(const id of ['new-resolve','new-inspect'])$(id).disabled=this.busy;
       $('new-download').disabled=this.busy||!this.resolved||!$('new-candidate').value;
+      if($('new-refresh'))$('new-refresh').disabled=this.busy;
       $('new-ok').disabled=this.busy||!this.session||!$('new-name').value.trim();
       $('new-export-report').disabled=!this.report;$('new-cancel').disabled=this.creating;
+      for(const id of ['new-project','open-project','import-back'])if($(id))$(id).disabled=this.creating;
       this.dialog.setAttribute('aria-busy',String(this.busy));
     }
     async open(){
-      this.epoch++;this.busy=false;this.creating=false;this.resolved=null;this.downloaded=null;
+      if(this.c.show?.()===false)return;
+      if(this.inline&&this.opened)return;
+      this.opened=true;this.epoch++;this.busy=false;this.creating=false;this.resolved=null;this.downloaded=null;
       this.chooseRole=null;this.choice={};this.invalidate();this.note('选择一个模型包：多塔/分片可以属于同一个模型，量化版本不能合并。');
-      this.dialog.showModal();this.sync();const epoch=this.epoch;
-      try{
-        await this.c.connect();const {models}=await this.c.api('/api/models');if(epoch!==this.epoch)return;
-        $('new-model').replaceChildren();
-        for(const m of models||[]){const o=element('option',`${m.name} · ${m.format||'GGUF'} · ${size(m.size)}`);o.value=m.path;if(m.package)o.dataset.package=JSON.stringify(m.package);$('new-model').append(o);}
-        if(!$('new-model').options.length)$('new-model').append(emptyOption('没有已发布模型；请手填本地路径'));
-        this.sync();
-      }catch(e){if(epoch===this.epoch)this.note('本机导入服务不可用：'+e.message,true);}
+      if(!this.inline)this.dialog.showModal();this.sync();await this.loadModels();
     }
+    async loadModels(){return this.action(async epoch=>{
+      if($('new-source').value==='local'){this.invalidate();this.choice={};this.chooseRole=null;}
+      const previous=$('new-model').value,{models}=await this.c.api('/api/models');if(epoch!==this.epoch)return;
+      $('new-model').replaceChildren(emptyOption(models?.length?'请选择一个模型包':'没有已发现模型；请切换为本机路径'));
+      for(const m of models||[]){const o=element('option',`${m.name} · ${m.format||'GGUF'} · ${size(m.size)}`);o.value=m.path;if(m.package)o.dataset.package=JSON.stringify(m.package);$('new-model').append(o);}
+      if([...$('new-model').options].some(o=>o.value===previous))$('new-model').value=previous;
+      this.note(`本机清单已更新：${models?.length||0} 个条目。选择主模型后检查；视觉附件不单独创建工程。`);
+    });}
     inputs(){
       if($('new-source').value==='cloud'){
         if(!this.downloaded)throw Error('先列文件集并下载，再检查');return this.downloaded;
@@ -59,7 +65,7 @@
       if(!path)throw Error('请输入模型文件或目录路径');
       const vision=$('new-mmproj').value.trim();
       const packed=$('new-source').value==='local'&&$('new-model').selectedOptions[0]?.dataset.package;
-      if(packed){const saved=JSON.parse(packed);return {source:saved.source,vision:vision?{path:vision}:saved.vision,origin:saved.origin};}
+      if(packed){const saved=JSON.parse(packed);return {source:this.choice.text||saved.source,vision:this.choice.vision||(vision?{path:vision}:saved.vision),origin:saved.origin};}
       return {source:this.choice.text||{path},vision:this.choice.vision||(vision?{path:vision}:null)};
     }
     options(choices){
@@ -69,11 +75,11 @@
     }
     async action(fn){
       if(this.busy)return;this.busy=true;this.sync();const epoch=this.epoch;
-      try{await fn(epoch);}catch(e){if(epoch===this.epoch)this.note(e.message,true);}
+      try{await this.c.connect();if(epoch===this.epoch)await fn(epoch);}catch(e){if(epoch===this.epoch)this.note(e.message,true);}
       finally{if(epoch===this.epoch){this.busy=false;this.creating=false;this.sync();}}
     }
     async resolve(){return this.action(async epoch=>{
-      this.invalidate();this.chooseRole=null;this.note('正在解析仓库并固定 commit，仅读取元信息……');
+      this.invalidate();this.chooseRole=null;this.choice={};this.resolved=null;this.downloaded=null;this.note('正在解析仓库并固定 commit，仅读取元信息……');
       const result=await this.c.api('/api/import/hf/resolve',{repo:$('new-repo').value.trim(),revision:$('new-revision').value.trim()});
       if(epoch!==this.epoch)return;this.resolved=result;this.downloaded=null;this.options(result.candidates);
       $('new-vision-candidate').replaceChildren(emptyOption('不添加独立视觉附件'));
@@ -83,7 +89,7 @@
     async download(){return this.action(async epoch=>{
       this.invalidate();this.note('正在开始独立下载任务；不会自动创建工程……');
       const j=await this.c.api('/api/import/hf/download',{resolution:this.resolved.id,main:$('new-candidate').value,vision:$('new-vision-candidate').value||null});
-      this.job=j.id;if(epoch!==this.epoch){await this.c.api(`/api/import/hf/jobs/${j.id}/cancel`,{});return;}
+      if(epoch!==this.epoch){await this.c.api(`/api/import/hf/jobs/${j.id}/cancel`,{});return;}this.job=j.id;
       for(;;){
         const state=await this.c.api(`/api/import/hf/jobs/${j.id}`);if(epoch!==this.epoch)return;
         this.note(`${state.state==='cancelling'?'取消中':'下载'} ${state.file_index}/${state.file_count} · ${state.file} · ${size(state.done)} / ${size(state.total)}`);
@@ -96,7 +102,7 @@
       }
     });}
     async inspect(){return this.action(async epoch=>{
-      this.session=null;this.note('检查文件集、张量表和架构规则；不读取真实权重数值……');
+      this.invalidate();this.note('检查文件集、张量表和架构规则；不执行切片或推理……');
       const result=await this.c.api('/api/import/inspect',this.inputs());if(epoch!==this.epoch)return;
       this.report=result.report;this.session=result.session;this.renderReport();
       if(result.report.status==='choose'){
@@ -110,8 +116,8 @@
       const box=$('new-report');box.replaceChildren();const r=this.report;if(!r)return;
       box.append(element('h3',`检查结果 · ${r.status==='blocked'?'阻断':r.status==='choose'?'需要选择':r.status==='warning'?'含警告':'就绪'}`));
       for(const c of r.components||[]){const section=element('section','');section.append(element('h4',`${c.role} · ${c.format} · ${c.raw_architecture||'未声明架构'}`));
-        section.append(element('p',`规则 ${c.rule}；${c.tensors} 张量，${c.arranged} 已排布；${Object.entries(c.dtypes).map(([k,v])=>`${k} × ${v}`).join('、')}`));
-        section.append(element('p',`读取能力：${c.value_status}；未读取真实数值。${c.unarranged.length} 未排布，${c.unreadable.length} 不可读。`));box.append(section);}
+        section.append(element('p',`规则 ${c.rule}；${c.tensors} 张量，${c.arranged} 已排布；${Object.entries(c.dtypes||{}).map(([k,v])=>`${k} × ${v}`).join('、')}`));
+        section.append(element('p',`读取能力：${c.value_status}；未读取真实数值。${c.unarranged?.length||0} 未排布，${c.unreadable?.length||0} 不可读。`));box.append(section);}
       for(const [title,items] of [['阻断',r.errors],['警告',r.warnings],['检查范围',r.checks]]){
         if(!items?.length)continue;box.append(element('h4',title));const ul=document.createElement('ul');for(const t of items)ul.append(element('li',t));box.append(ul);}
       if(r.tensors?.length){const details=document.createElement('details');details.append(element('summary',`${r.tensors.length} 个张量明细（可导出完整报告）`));
@@ -126,7 +132,8 @@
       if(epoch===this.epoch)location.reload();
     });}
     async cancel(){
-      if(this.creating)return;this.epoch++;this.dialog.close();this.busy=false;this.invalidate();
+      if(this.creating)return;this.epoch++;if(!this.inline)this.dialog.close();this.busy=false;this.invalidate();
+      this.choice={};this.chooseRole=null;this.resolved=null;this.downloaded=null;this.sync();this.note('已取消当前操作；输入保留，需重新检查后才能创建。');
       if(this.job){const id=this.job;this.job=null;
         try{await this.c.api(`/api/import/hf/jobs/${id}/cancel`,{});this.c.message('已请求取消下载；网络读取返回或超时后生效，不会创建工程。');}
         catch(e){this.c.message('取消请求未送达：'+e.message+'；下载可能继续，但不会自动建工程。');}

@@ -114,12 +114,12 @@
       }
       ctx.globalAlpha=1;ctx.fillStyle=color('--ink');ctx.beginPath();ctx.arc(72,54,2,0,Math.PI*2);ctx.fill();
     }
-    render(){this.renderer.render(this.scene,this.camera);this.drawWorldAxes();this.drawRotationGuide();}
+    render(){if(!this.element.clientWidth||!this.element.clientHeight)return;this.renderer.render(this.scene,this.camera);this.drawWorldAxes();this.drawRotationGuide();}
     drawRotationGuide(){
       // PixelLayers 也走这里：辅助层故障不阻断三维视口，但要留下可报告的错误。
       if(this.rotationSnap)try{this.rotationSnap.draw();}catch(e){this.rotationSnapError=e.message;console.error('旋转辅助显示失败',e);this.rotationSnap.canvas.hidden=this.rotationSnap.note.hidden=true;}
     }
-    resize(){const w=this.element.clientWidth,h=this.element.clientHeight;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.render();}
+    resize(){const w=this.element.clientWidth,h=this.element.clientHeight;if(!w||!h)return;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.render();}
     setMode(mode){this.mode=mode;if(mode==='off')this.gumball.detach();else this.gumball.setMode(mode);this.syncPivot();}
     select(ids){this.selected=ids;this.syncPivot();}
     syncPivot(){if(this.previewReadOnly||this.commandTool?.active){this.gumball.detach();return;}if(this.gumball.dragging)return;const T=THREE,ids=this.selected.filter(id=>this.model.nodes.has(id)&&this.model.active(id)&&!['project','global','reference','annotationRoot'].includes(this.model.nodes.get(id).type));

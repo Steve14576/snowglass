@@ -1,5 +1,5 @@
 /* 模型导入使用既有设计变量；只有报告区滚动，不改变编辑器布局。 */
-#new-dialog { width: min(760px, calc(100vw - 32px)); max-width: 760px; max-height: calc(100vh - 40px); }
+dialog#new-dialog { width: min(760px, calc(100vw - 32px)); max-width: 760px; max-height: calc(100vh - 40px); }
 #new-dialog h2 { margin-bottom: 8px; }
 #new-dialog .import-intro { color: hsl(var(--muted)); font-size: 12px; margin-bottom: 16px; }
 #new-dialog .dialog-row { grid-template-columns: 150px minmax(0,1fr); }

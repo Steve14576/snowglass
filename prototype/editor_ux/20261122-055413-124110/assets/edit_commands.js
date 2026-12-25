@@ -133,7 +133,7 @@
       this.cli.append(this.readoutElement,this.errorElement);if(this.active)this.readout();
       this.cli.scrollLeft=0;if(this.active){(input||this.cli).focus({preventScroll:!input});if(input&&(frame||s.value&&!this.inputDirty))input.select();}
     }
-    key(e){if(e.defaultPrevented||document.querySelector('dialog[open]')||e.isComposing||e.keyCode===229)return;const input=e.target.closest?.('input,textarea,select,[contenteditable=true]'),own=!!input&&this.cli.contains(input);
+    key(e){if(this.callbacks.enabled?.()===false||e.defaultPrevented||document.querySelector('dialog[open]')||e.isComposing||e.keyCode===229)return;const input=e.target.closest?.('input,textarea,select,[contenteditable=true]'),own=!!input&&this.cli.contains(input);
       if(!this.active&&!own)return;if(e.ctrlKey||e.metaKey||e.altKey){if(own)e.stopImmediatePropagation();return;}
       if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(this.active)this.cancel();else{this.resetStep();this.render();$('edit-cli-input').focus();}return;}
       const link=e.target.closest?.('.edit-cli-link');

@@ -4,6 +4,7 @@
   const $=id=>document.getElementById(id),storageKey='snowglass.editor-ux.20261122-055413-124110.v4-reset',legacyStorageKey='snowglass.editor-ux.20261122-055413-124110.v2';
   const kindName={global:'全局配置',root:'权重主体',tower:'塔',layer:'层',group:'操作组',block:'权重功能块',ghost:'毛坯',reference:'毛坯参照',project:'工程',annotationRoot:'标注',labelGroup:'标签组',label:'独立标签'};
   const message=text=>$('status').textContent=text;
+  const workspaces=new UXWorkspaces();window.uxWorkspaces=workspaces;
   function bootFail(title,body,hint,cmd){
     const box=$('boot-error');if(!box)return;
     $('boot-title').textContent=title;$('boot-body').textContent=body;$('boot-hint').textContent=hint;
@@ -53,10 +54,37 @@
   function markDirty(){if(dirty)return;dirty=true;renderProject();}
   function markClean(){dirty=false;renderProject();}
   async function refreshProject(){try{project=await projectApi('/api/project');}catch(e){project={open:false};}renderProject();return project;}
-  new UXImportUI({api:projectApi,project:()=>project,isDirty:()=>dirty,confirm:confirmAction,message,
-    connect:async()=>{const c=await projectApi('/api/slice1/capabilities');token=c.token||'';}});
+  async function connect(){
+    const badge=$('service-state');badge.dataset.state='connecting';badge.textContent='本机服务 · 检查中';
+    try{const c=await projectApi('/api/slice1/capabilities');if(c.kind!=='snowglass.slice1-service.v1'||!c.token)throw Error('服务身份或任务令牌不匹配，请使用当前本机服务');
+      token=c.token;badge.dataset.state='ready';badge.textContent='本机服务 · 可连接';badge.title='最近一次检查已连接本机服务；点击重新检查。具体导入与切片能力由各接口确认。';return c;
+    }catch(e){badge.dataset.state='error';badge.textContent='本机服务 · 不可用';badge.title=e.message+'；点击重试。不自动启动进程或连接云端。';throw e;}
+  }
+  const importer=new UXImportUI({api:projectApi,project:()=>project,isDirty:()=>dirty,confirm:confirmAction,message,connect,
+    show:()=>workspaces.select('model')});
+  workspaces.onChange=name=>{if(name==='model')importer.open();};
+  workspaces.beforeChange=()=>{if(importer.creating){message('正在创建工程，请等待完成后再切换。');return false;}return true;};
+  $('import-back').onclick=()=>workspaces.select('editor');
+  $('service-state').onclick=()=>connect().then(()=>message('本机服务可连接。若编辑器此前启动失败，请刷新页面重新载入；不会自动切片。')).catch(e=>message(e.message));
+  async function enterProject(name){
+    const note=$('open-note');note.classList.remove('error');note.textContent='正在打开 '+name+' …';
+    try{if(dirty&&!await confirmAction('切换工程','当前改动尚未保存，切换后会丢失。继续？')){note.textContent='';return;}
+      await connect();await projectApi('/api/project/open',{name});location.reload();
+    }catch(e){note.textContent='打开失败：'+e.message;note.classList.add('error');}
+  }
+  $('open-project').onclick=async()=>{
+    const list=$('project-list'),note=$('open-note');list.replaceChildren();note.classList.remove('error');note.textContent='正在读取本机工程清单……';$('open-dialog').showModal();
+    try{await connect();const {projects}=await projectApi('/api/projects');for(const p of projects||[]){const li=document.createElement('li'),button=document.createElement('button');button.type='button';button.textContent=p.name;button.onclick=()=>enterProject(p.name);li.append(button);list.append(li);}
+      note.textContent=projects?.length?'选择一个已有工程。':'还没有工程，请到「模型」工作区导入。';
+    }catch(e){note.textContent=e.message;note.classList.add('error');}
+  };
+  $('open-cancel').onclick=()=>$('open-dialog').close();
+  $('open-local').onclick=()=>{if(!window.uxEditor){$('open-note').textContent='本地 JSON 只恢复已打开模型的编辑状态；请先选择本机工程。';return;}$('open-dialog').close();$('project-file').click();};
   try{
-    await refreshProject();
+    await connect().catch(e=>message(e.message));await refreshProject();
+    if(!project.open){workspaces.select('model');document.querySelector('.editor-header').inert=true;
+      message('尚未载入工程；请到模型工作区导入，或打开已有工程。');$('coverage').textContent='本机模式 · 创建不自动切片';
+      bootFail('尚未载入工程','请在「模型」工作区导入一套文件包，或用顶部「打开」选择已有工程。若本机服务不可用，先检查服务连接。','创建并打开成功后进入编辑器；未切片不填模拟雪花。','');return;}
     const [topo,manifest,provenance]=await Promise.all([json((project.files||{}).topology||'data/topology.json'),json((project.files||{}).manifest||'data/manifest.json'),json((project.files||{}).provenance||'provenance.json')]);await libraries();
     const model=new UXModel.Model(topo,provenance),data=new UXData.Data(manifest);let selected=['L16.down'],preview=['L16.down'],results=[],serial=0,saveTimer,inspector,tree,scene,dataTimer=null,structPending=false,viewMode='prepare',previewLoading=false,previewResults=[],slicing=null,bootDoc=null,production=null,primary=null,secondary=null,secondaryReader=null,secondaryLoad=null,schemes=null,commands=null;
     // 工程里存着排布、覆盖与视图；打开工程时先恢复它，而不是只加载拓扑。
@@ -381,20 +409,6 @@
     $('exposure').oninput=()=>{scene.exposure=+$('exposure').value;$('exposure-out').textContent=scene.exposure.toFixed(2);if(viewMode!=='preview2')refreshData();};
     $('report-toggle').onclick=()=>{$('report').hidden=!$('report').hidden;renderReport();};$('focus-toggle').onclick=()=>{document.body.classList.toggle('focus');scene.resize();};
         // ---- 文件操作：保存写工程目录，不再下载 JSON；切换工程整页重载 ----
-        function prepareOpenDialog(){
-          const items=(project.projects||[]).map(p=>`<li><button type="button" data-open="${p.name}">${p.name}<span class="meta">${(p.models||[]).join(' · ')||'—'}${p.modified_at?' · '+p.modified_at:''}</span></button></li>`).join('');
-          $('project-list').innerHTML=items||'<li><span class="meta">还没有工程；用「新建」开始。</span></li>';
-          const note=$('open-note');note.textContent='';note.classList.remove('error');
-          for(const button of $('project-list').querySelectorAll('[data-open]'))button.onclick=()=>enterProject(button.dataset.open);
-        }
-        async function enterProject(name){
-          const note=$('open-note');note.classList.remove('error');note.textContent='正在打开 '+name+' …';
-          try{
-            if(dirty&&!await confirmAction('切换工程','当前改动尚未保存，切换后会丢失。继续？')){note.textContent='';return;}
-            await projectApi('/api/project/open',{name});
-            location.reload(); // 拓扑、场景与数据都绑在旧工程上，整页重载最稳
-          }catch(e){note.textContent='打开失败：'+e.message;note.classList.add('error');}
-        }
         async function saveProject(){
           if(!project.open){message('没有打开的工程；先新建或打开一个');return;}
           try{await projectApi('/api/project/save',{document:snapshot()});markClean();message('已保存 → '+project.name);}
@@ -420,9 +434,7 @@
         $('save-as-project').onclick=saveAsProject;
         $('saveas-cancel').onclick=()=>$('saveas-dialog').close();
         $('saveas-ok').onclick=confirmSaveAs;
-        $('open-project').onclick=()=>{prepareOpenDialog();$('open-dialog').showModal();};
-        $('open-local').onclick=()=>{$('open-dialog').close();$('project-file').click();};
-        $('open-cancel').onclick=()=>$('open-dialog').close();
+        $('save-project').disabled=false;$('save-as-project').disabled=false;
     // 工程里保存的是当时的观察方向与距离；焦点一律归到世界原点，避免旧工程带着偏高的中心把模型推出画面。
     function restoreCamera(doc){
       const camera=doc.view?.camera,target=doc.view?.target;if(!Array.isArray(camera)||camera.length!==3||!Array.isArray(target))return;
@@ -457,7 +469,7 @@
     },'y');
     document.addEventListener('keydown',e=>{
       const typing=!!(e.target instanceof Element&&e.target.closest('input,select,textarea'));
-      if(document.querySelector('dialog[open]')||commands?.active)return;
+      if(!workspaces.editorActive||e.target.closest?.('#workspace-tabs')||document.querySelector('dialog[open]')||commands?.active)return;
       const key=e.key.toLowerCase();
       if(e.ctrlKey&&key==='z'){e.preventDefault();e.shiftKey?model.redo():model.undo();return;}
       if(e.ctrlKey&&key==='y'){e.preventDefault();model.redo();return;}
@@ -494,7 +506,10 @@
     secondaryReader=new UXSecondary.Reader(slicing,()=>project.dir);
     production=new UXProduction.Controller(model,data,slicing,{selected:()=>selected,message,confirm:confirmAction,snapshot,projectDirectory:()=>project.dir,dirty:saveView,progress:showProgress,hideProgress,
       secondaryReady:async()=>{await slicing.restore2();if(viewMode==='preview2')await refreshSecondary();else await setView('preview2');}});slicing.production=production;
-    commands=new UXEditCommands(model,scene,{selected:()=>selected,select:ids=>{tree.reveal=true;select(ids,'replace',tree,true);},message});
+    commands=new UXEditCommands(model,scene,{selected:()=>selected,select:ids=>{tree.reveal=true;select(ids,'replace',tree,true);},enabled:()=>workspaces.editorActive,message});
+    workspaces.beforeChange=()=>{if(importer.creating){message('正在创建工程，请等待完成后再切换。');return false;}if(model.gesture||scene.gumball.dragging){message('请先结束当前拖动，再切换工作区。');return false;}if(commands.active)commands.cancel();commands.closeMenus();closePop();return true;};
+    workspaces.onChange=name=>{if(name==='model')importer.open();else requestAnimationFrame(()=>scene.resize());};
+    if(workspaces.editorActive)scene.resize();
     $('slice-2').onclick=()=>production.prepare('slice2');
     window.uxEditor={model,data,scene,tree,inspector,slicing,production,secondary,primary,schemes,commands,setView,select,get selected(){return selected;},get results(){return results;},get viewMode(){return viewMode;},get previewStatus(){return {...scene.progressive.status(),load:{...previewLoad}};},refreshData,refresh,group,ungroup,reparent,getProject:snapshot,renderIdentity,
       loadProject:async doc=>{doc=UXCoordinates.prepare(doc);model.load(doc);schemes.restore(doc);await slicing.restore(doc);restoreCamera(doc);restoreTrees(doc);select(['work']);},mapping:ids=>data.mapping(ids.length===1&&ids[0]==='global'?['work']:ids,model),saveAnnotations,storageKey};
@@ -519,8 +534,10 @@ model.listeners.push(()=>markDirty());
     if(restored?.view?.secondaryDetail&&['overview','settle','always'].includes(restored.view.secondaryDetail))secondary.setMode(restored.view.secondaryDetail);
     if(['preview','preview2'].includes(restored?.view?.mode))await setView(restored.view.mode);
   }catch(e){
-    message('启动失败：'+e.message);console.error(e);
-    bootFail('启动失败',e.message,
+    message('编辑器启动失败：'+e.message+'；仍可在模型工作区导入或打开工程。');console.error(e);
+    document.querySelector('.editor-header').inert=true;$('save-project').disabled=$('save-as-project').disabled=true;
+    workspaces.select('model');
+    bootFail('编辑器启动失败',e.message,
       '先确认地址是 http://127.0.0.1:8128/ 而不是 file://，再看状态栏和浏览器网络面板里的具体请求。',
       'http://127.0.0.1:8128/');
   }
