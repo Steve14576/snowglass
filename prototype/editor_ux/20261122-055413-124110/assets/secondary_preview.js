@@ -64,12 +64,13 @@
       const mesh=new THREE.InstancedMesh(geometry,new THREE.MeshBasicMaterial({color:0xffffff}),indices.length);
       indices.forEach((index,i)=>{const scale=r.bits[index]/255,size=r.shape.size.map(v=>v*scale),matrix=new THREE.Matrix4().compose(new THREE.Vector3(...this.position(r,index,r.shape)),r.shape.rotation,new THREE.Vector3(...size));mesh.setMatrixAt(i,matrix);});
       mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;mesh.userData={sourceId:r.id,secondary:true,displayCount:indices.length};return mesh;}
+    outlineTransform(source,entry){const baked=new THREE.Matrix4().fromArray(entry.header.matrix_at_slice||source.matrix),current=new THREE.Matrix4().fromArray(source.matrix);return current.multiply(baked.invert());}
     offer(result){if(!this.enabled)return;this.sources.set(result.source.id,result);const source=result.source,entry=result.entry,ijk=entry.ijk,solid=entry.encoding==='solid';
       if(result.outline){
-        const key=source.id+':outline',existing=this.records.get(key),signature=entry.header.bin_sha256;
+        const key=source.id+':outline',existing=this.records.get(key),signature=JSON.stringify([entry.header.bin_sha256,entry.header.matrix_at_slice,source.matrix]);
         if(existing?.signature===signature)return;if(existing)this.remove(existing);
         const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(result.outline.vertices.flat(),3));geometry.setIndex(result.outline.faces.flat());geometry.computeVertexNormals();
-        const light=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));light.frustumCulled=false;light.userData={sourceId:source.owner,secondary:true,displayCount:1,representation:'glyph-outline-extruded'};
+        const light=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));light.frustumCulled=false;light.matrixAutoUpdate=false;light.matrix.copy(this.outlineTransform(source,entry));light.userData={sourceId:source.owner,secondary:true,displayCount:1,representation:'glyph-outline-extruded'};
         const r={key,id:source.owner,source,direct:true,light,chunks:[],ready:true,count:1,overviewCount:1,signature};
         this.overview.add(light);this.points+=1;this.records.set(key,r);this.schedule();this.drawSoon();this.notify();return;
       }

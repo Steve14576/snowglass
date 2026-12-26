@@ -210,7 +210,7 @@ class ProductionTests(unittest.TestCase):
         rejected=jobs.prepare(self.project,{'action':'export','format':'ply','topology_sha256':self.sha,'source_ids':['A'],'document':{},'sources':[source]})['id']
         cache.write_source(self.root,source)
         with self.assertRaisesRegex(ValueError,'纯点 PLY'):jobs.plan(rejected)
-        ident=jobs.prepare(self.project,{'action':'export','format':'obj','topology_sha256':self.sha,'source_ids':['A'],'document':{},'sources':[source]})['id']
+        ident=jobs.prepare(self.project,{'action':'export','format':'obj','obj_group':'solid','topology_sha256':self.sha,'source_ids':['A'],'document':{},'sources':[source]})['id']
         self.assertEqual(jobs.plan(ident)['solids'],3)
         jobs.run(jobs.jobs[ident]);status=jobs.status(ident);self.assertEqual(status['state'],'complete',status)
         target=Path(status['result']['directory'])

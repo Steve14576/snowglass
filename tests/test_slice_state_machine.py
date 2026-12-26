@@ -162,6 +162,16 @@ class SlicingUnitTests(unittest.TestCase):
           document.getElementById('slice-scope').value='work';
         }""")
 
+    def test_outline_preview_compensates_current_matrix(self):
+        self.js("""() => {
+          const H=testHelpers,p=Object.create(UXSecondary.Preview.prototype),old=new THREE.Matrix4().makeTranslation(1,2,3),current=old.clone().multiply(new THREE.Matrix4().makeTranslation(4,5,6));
+          const delta=p.outlineTransform({matrix:current.toArray()},{header:{matrix_at_slice:old.toArray()}});
+          const point=new THREE.Vector3(7,8,9).applyMatrix4(old).applyMatrix4(delta);
+          H.close(point.toArray(),[11,13,15],'轮廓缓存没有从切片位置补偿到当前位置');
+          const same=p.outlineTransform({matrix:old.toArray()},{header:{matrix_at_slice:old.toArray()}});
+          H.close(new THREE.Vector3(1,2,3).applyMatrix4(same).toArray(),[1,2,3],'未移动文字不应再偏移');
+        }""")
+
     def test_snapshot_restore_roundtrip(self):
         self.js("""() => {
           const H=testHelpers,m=H.model(),d=H.syntheticData(),s=H.makeSlicing(m,d);
