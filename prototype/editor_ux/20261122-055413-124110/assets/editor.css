@@ -314,6 +314,7 @@ h2{font-size:11px;font-weight:550;letter-spacing:-.01em;margin:0}
 #identity .id-state{color:hsl(var(--accent))}
 #identity .id-state.muted{color:hsl(var(--warning))}
 #marquee{position:absolute;border:1px solid hsl(var(--accent));background:hsl(var(--accent)/.14);pointer-events:none;z-index:5}
+#marquee[data-mode="crossing"]{border-style:dashed;border-color:hsl(var(--axis-y));background:hsl(var(--axis-y)/.10)}
 #boot-error{
   position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;justify-content:center;
   gap:6px;padding:32px clamp(20px,8vw,120px);

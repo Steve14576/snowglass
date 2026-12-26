@@ -68,6 +68,7 @@ class Discovery:
         if format not in ('all', 'gguf', 'safetensors') or sort not in SORTS:
             raise ValueError('搜索格式或排序无效')
         key = (query.strip(), format, sort, max_results)
+        url = None
         if page:
             if not isinstance(page, str):
                 raise ValueError('搜索分页标识无效')

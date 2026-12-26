@@ -81,7 +81,11 @@
         const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:tint(),wireframe:true,side:THREE.DoubleSide,depthTest:false}));mesh.matrixAutoUpdate=false;mesh.matrix.copy(matrix);mesh.userData.id=target;this.hidden.add(mesh);this.hits.push(mesh);
       }this.scene.render();}
     hiddenPick(e){this.hidden.updateMatrixWorld(true);return this.ray(e).intersectObjects(this.hits,false)[0]?.object.userData.id||null;}
-    hiddenBox(rect){return [...new Set(this.hits.filter(m=>{const p=new THREE.Vector3().setFromMatrixPosition(m.matrix).project(this.scene.camera),r=this.scene.renderer.domElement.getBoundingClientRect(),x=r.left+(p.x+1)*r.width/2,y=r.top+(1-p.y)*r.height/2;return x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom;}).map(m=>m.userData.id))];}
+    hiddenBox(rect,crossing=false){this.hidden.updateMatrixWorld(true);const r=this.scene.renderer.domElement.getBoundingClientRect();return [...new Set(this.hits.filter(m=>{
+      m.geometry.computeBoundingBox();const b=m.geometry.boundingBox,p=new THREE.Vector3();let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+      for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z]){p.set(x,y,z).applyMatrix4(m.matrixWorld).project(this.scene.camera);const sx=r.left+(p.x+1)*r.width/2,sy=r.top+(1-p.y)*r.height/2;left=Math.min(left,sx);right=Math.max(right,sx);top=Math.min(top,sy);bottom=Math.max(bottom,sy);}
+      return crossing?right>=rect.left&&left<=rect.right&&bottom>=rect.top&&top<=rect.bottom:left>=rect.left&&right<=rect.right&&top>=rect.top&&bottom<=rect.bottom;
+    }).map(m=>m.userData.id))];}
   }
   window.UXEditGeometry={Geometry,PLANES,vector,scalar,textFrame};
 })();

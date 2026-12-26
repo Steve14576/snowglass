@@ -33,7 +33,7 @@
   const RANGES={
     gridX:[1,64,1],gridY:[1,64,1],gridZ:[1,64,1],subI:[1,16,1],subJ:[1,16,1],subK:[1,16,1],
     frameT:[0,.5,.001],shellT:[0,.5,.001],frameGray:[0,1,.005],shellGray:[0,1,.002],
-    cellA:[.002,.08,.001],cellB:[.002,.08,.001],cellC:[.002,.08,.001],gap:[-.3,.3,.005],labelSize:[.1,4,.05],labelDepth:[0,5,.01],labelGray:[0,1,.005],solidSegments:[4,64,1],
+    cellA:[.002,.20,.001],cellB:[.002,.20,.001],cellC:[.002,.20,.001],gap:[-.3,.3,.005],labelSize:[.1,4,.05],labelDepth:[0,5,.01],labelGray:[0,1,.005],solidSegments:[4,64,1],
     black:[-.5,1.5,.01],white:[-.5,2.5,.01],cutoff:[0,1,.005],
     squash:[.2,2,.01],depth:[1,30,.1],pitch:[.02,.3,.005],dotUm:[20,120,1],speed:[500,20000,100]
   };

@@ -38,7 +38,7 @@
       canvas.addEventListener('pointerdown',e=>{if(e.button!==0||this.commandTool?.active)return;this.down={x:e.clientX,y:e.clientY,shift:e.shiftKey,ctrl:e.ctrlKey||e.metaKey};
         const wantBox=this.boxMode||e.shiftKey;
         if(wantBox&&!this.gumball.axis&&!this.gumball.dragging){this.orbit.enabled=false;this.boxStart={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);}});
-      canvas.addEventListener('pointermove',e=>{if(this.commandTool?.active)return;if(this.boxStart){const r=element.getBoundingClientRect(),box=document.getElementById('marquee');box.hidden=false;box.style.left=Math.min(e.clientX,this.boxStart.x)-r.left+'px';box.style.top=Math.min(e.clientY,this.boxStart.y)-r.top+'px';box.style.width=Math.abs(e.clientX-this.boxStart.x)+'px';box.style.height=Math.abs(e.clientY-this.boxStart.y)+'px';return;}
+      canvas.addEventListener('pointermove',e=>{if(this.commandTool?.active)return;if(this.boxStart){this.drawMarquee(this.boxStart,{x:e.clientX,y:e.clientY});return;}
         if(!this.gumball.dragging)this.onHover(this.pick(e),e);});
       canvas.addEventListener('pointerup',e=>{
         if(e.button===2){const down=this.rightDown;this.rightDown=null;
@@ -46,7 +46,7 @@
           return;
         }
         if(this.commandTool?.active){this.down=null;return;}
-        if(this.boxStart){const a=this.boxStart,b={x:e.clientX,y:e.clientY},ids=[...this.blockIds,...this.annotationView.hits.map(m=>m.userData.id)].filter(id=>{const p=this.screen(id);return p.x>=Math.min(a.x,b.x)&&p.x<=Math.max(a.x,b.x)&&p.y>=Math.min(a.y,b.y)&&p.y<=Math.max(a.y,b.y);});
+        if(this.boxStart){const a=this.boxStart,b={x:e.clientX,y:e.clientY},candidates=[...new Set([...this.blockIds,...this.annotationView.hits.map(m=>m.userData.id)])],ids=this.boxSelection(a,b,candidates);
           this.boxStart=null;document.getElementById('marquee').hidden=true;this.orbit.enabled=true;this.onSelect(ids,'replace');return;}
         if(this.down&&Math.hypot(e.clientX-this.down.x,e.clientY-this.down.y)<4&&!this.gumball.axis&&!this.gumball.dragging){
           const id=this.pick(e);
@@ -141,6 +141,11 @@
       }
       const distance=Math.max(1+need,.5)*1.06;
       this.orbit.target.set(0,0,0);this.camera.position.copy(dir).multiplyScalar(distance);this.orbit.update();this.render();}
+    drawMarquee(a,b){const r=this.element.getBoundingClientRect(),box=document.getElementById('marquee'),crossing=b.x<a.x;box.hidden=false;box.dataset.mode=crossing?'crossing':'window';box.style.left=Math.min(a.x,b.x)-r.left+'px';box.style.top=Math.min(a.y,b.y)-r.top+'px';box.style.width=Math.abs(a.x-b.x)+'px';box.style.height=Math.abs(a.y-b.y)+'px';}
+    screenBox(id){const m=this.model.world(id),zs=this.model.nodes.get(id).type==='label'?[0]:[-.5,.5],r=this.renderer.domElement.getBoundingClientRect(),p=new THREE.Vector3();let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+      for(const x of [-.5,.5])for(const y of [-.5,.5])for(const z of zs){p.set(x,y,z).applyMatrix4(m).project(this.camera);const sx=r.left+(p.x+1)*r.width/2,sy=r.top+(1-p.y)*r.height/2;left=Math.min(left,sx);right=Math.max(right,sx);top=Math.min(top,sy);bottom=Math.max(bottom,sy);}return {left,right,top,bottom};}
+    boxSelection(a,b,ids){const rect={left:Math.min(a.x,b.x),right:Math.max(a.x,b.x),top:Math.min(a.y,b.y),bottom:Math.max(a.y,b.y)},crossing=b.x<a.x;
+      return ids.filter(id=>{const p=this.screenBox(id);return crossing?p.right>=rect.left&&p.left<=rect.right&&p.bottom>=rect.top&&p.top<=rect.bottom:p.left>=rect.left&&p.right<=rect.right&&p.top>=rect.top&&p.bottom<=rect.bottom;});}
     screen(id){const p=this.model.bounds([id]).getCenter(new THREE.Vector3()).project(this.camera),r=this.renderer.domElement.getBoundingClientRect();return {x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};}
     pick(e,forCommand=false,accept=null){const r=this.renderer.domElement.getBoundingClientRect();this.mouse.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);this.scene.updateMatrixWorld();this.ray.setFromCamera(this.mouse,this.camera);
       if(e.altKey&&!forCommand){const h=this.ray.intersectObjects(this.ghostHits||[],false)[0];return h?.object.userData.id||null;}

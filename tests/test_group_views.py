@@ -332,6 +332,18 @@ class FrontendTests(unittest.TestCase):
             self.assertTrue(page.evaluate("uxEditor.scene.boxMode"))
             page.keyboard.press("b")
             self.assertFalse(page.evaluate("uxEditor.scene.boxMode"))
+            marquee = page.evaluate("""() => {
+              const s=uxEditor.scene,id=uxEditor.model.leaves(['work'])[0],b=s.screenBox(id),x=(b.left+b.right)/2,y=(b.top+b.bottom)/2;
+              const inner={left:x-1,right:x+1,top:y-1,bottom:y+1};
+              const window=s.boxSelection({x:inner.left,y:inner.top},{x:inner.right,y:inner.bottom},[id]);
+              const crossing=s.boxSelection({x:inner.right,y:inner.bottom},{x:inner.left,y:inner.top},[id]);
+              s.drawMarquee({x:10,y:10},{x:30,y:30});const solid=document.getElementById('marquee').dataset.mode;
+              s.drawMarquee({x:30,y:10},{x:10,y:30});const dashed=document.getElementById('marquee').dataset.mode;
+              document.getElementById('marquee').hidden=true;return {id,window,crossing,solid,dashed};
+            }""")
+            self.assertEqual(marquee['window'], [])
+            self.assertEqual(marquee['crossing'], [marquee['id']])
+            self.assertEqual((marquee['solid'], marquee['dashed']), ('window', 'crossing'))
             page.evaluate("uxEditor.select(['global'])")
             self.assertEqual(page.locator("#property-title").inner_text(), "属性")
             self.assertIn("当前作用域：全局默认", page.locator("#property-summary").inner_text())
