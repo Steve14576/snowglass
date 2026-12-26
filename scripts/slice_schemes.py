@@ -145,6 +145,24 @@ def merge_primary(base, fresh, target):
     return result
 
 
+def idle_glyph_owners(target):
+    """无输出文字也须推进冻结签名；真正提交但失败的文字不在此列。"""
+    labels = {n.get('id') for n in target.get('model', {}).get('nodes', []) if n.get('type') == 'label'}
+    result = set()
+    for owner in labels:
+        raw = target.get('l2Signatures', {}).get(owner)
+        try:
+            value = json.loads(raw)
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(value, list) or len(value) < 10 or value[1] != owner or value[3] != 'glyph-v1':
+            continue
+        depth, gray = value[8], value[9]
+        if value[4] is False or (isinstance(depth, (int, float)) and depth <= 0) or (isinstance(gray, (int, float)) and gray <= 0):
+            result.add(owner)
+    return result
+
+
 def publish(project, target, job_id, outcome, primary=None, secondary=None):
     if target is None or outcome not in ('complete', 'partial'):
         return None
@@ -162,6 +180,8 @@ def publish(project, target, job_id, outcome, primary=None, secondary=None):
         previous = schemes['current'].get('2', {}).get('l2Signatures', {})
         # 文字也是独立二级内容源；只记录本次成功版本的冻结签名，不取任务期间的新参数。
         completed = {r['owner'] for r in secondary if r['kind'] in ('weight', 'glyph')}
+        # 隐藏／零厚度／零灰度文字没有新版本可写，但重切已确认其冻结状态；否则旧启用签名会让星号永远无法消退。
+        completed |= idle_glyph_owners(target)
         record['l2Signatures'] = {**previous, **{k:v for k,v in target.get('l2Signatures', {}).items() if k in completed}}
     if target['mode'] == 'new':
         if any(r['level'] == record['level'] and r['name'].casefold() == record['name'].casefold() for r in schemes['alternatives']):

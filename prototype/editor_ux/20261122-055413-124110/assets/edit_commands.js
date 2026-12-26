@@ -81,7 +81,7 @@
     offer(ids,mode='add'){if(!this.active||this.parameter||this.step().type!=='objects')return false;const s=this.step();
       const valid=[...new Set(ids.map(id=>this.selectionId(id)).filter(id=>id!==null))];
       if(ids.length&&!valid.length){this.error='对象不适用于当前步骤';this.errorElement.textContent=this.error;return false;}
-      if(s.single)this.ids=mode==='remove'?[]:valid.slice(-1);else{const set=new Set(this.ids);valid.forEach(id=>mode==='remove'||mode==='toggle'&&set.has(id)?set.delete(id):set.add(id));this.ids=[...set];}
+      if(s.single)this.ids=mode==='remove'?[]:valid.slice(-1);else if(mode==='replace')this.ids=valid;else{const set=new Set(this.ids);valid.forEach(id=>mode==='remove'||mode==='toggle'&&set.has(id)?set.delete(id):set.add(id));this.ids=[...set];}
       this.error='';this.callbacks.select(this.ids);this.readout();return true;}
     pickIds(text){const tokens=text.trim().split(/[,，;；]+/).map(v=>v.trim()).filter(Boolean),ids=[];for(const token of tokens){const matches=[...this.model.nodes.values()].filter(n=>n.id===token||n.name===token);if(matches.length!==1)throw Error('对象名不唯一或不存在：'+token);ids.push(matches[0].id);}return this.offer(ids);}
     advance(){if(this.parameter||this.drag)return;try{if(!this.active){this.executeInput();return;}if(this.step().type==='objects'&&this.input.trim()&&!this.pickIds(this.input))return;this.next();}catch(e){this.error=e.message;this.errorElement.textContent=this.error;}}
@@ -114,7 +114,7 @@
         if(s.signed)return '输入非零高度（mm）或沿轴拖拉，空格继续。';
         return '输入长度（mm）或鼠标拖拉，空格继续。';
       }
-      if(s.type==='objects')return '点选'+(s.single?'一个对象':'对象')+'或输入名称／ID，空格继续。';
+      if(s.type==='objects')return '单击'+(s.single?'选一个对象':'选择')+'，Ctrl／Cmd跳选，Shift＋左键拖动框选，左键拖动视角；也可输入名称／ID，空格继续。';
       if(s.type==='text')return s.value?'沿用组名可空格继续；改名后Enter继续。':'输入文本，Enter继续（空格用于文字）。';
       return '';
     }
@@ -171,17 +171,14 @@
     pointer(e,phase){if(!this.active||e.target!==this.scene.renderer.domElement||e.button===2||e.buttons&2)return;
       if(this.parameter){e.stopImmediatePropagation();if(phase!=='move')e.preventDefault();return;}
       const s=this.step();if(s.type==='point'){this.pointPointer(e,phase);return;}
-      if(!['scalar','objects'].includes(s.type))return;e.stopImmediatePropagation();if(phase!=='move')e.preventDefault();
-      if(phase==='down'){if(e.button!==0)return;this.drag={x:e.clientX,y:e.clientY,remove:e.ctrlKey||e.metaKey,box:s.type==='objects'&&e.shiftKey};e.target.setPointerCapture(e.pointerId);return;}
-      if(phase==='move'){if(s.type!=='objects'){if(this.drag){this.input='';this.inputSource=null;$('edit-cli-input').value='';}this.hover=this.geometry.sample(this,e);this.readout();}else if(this.drag?.box)this.scene.drawMarquee(this.drag,{x:e.clientX,y:e.clientY});return;}
-      if(phase==='up'&&this.drag){const d=this.drag;this.drag=null;$('marquee').hidden=true;if(s.type==='objects'){
-          const accept=id=>this.selectionId(id)!==null;
-          let ids;if(d.box){const end={x:e.clientX,y:e.clientY},crossing=end.x<d.x,rect={left:Math.min(d.x,end.x),right:Math.max(d.x,end.x),top:Math.min(d.y,end.y),bottom:Math.max(d.y,end.y)},candidates=this.model.leaves(['work','refs','annotations']).filter(id=>this.model.active(id)&&(!accept||accept(id)));ids=this.id==='show'?this.geometry.hiddenBox(rect,crossing):this.scene.boxSelection(d,end,candidates);}
-          else{const id=this.id==='show'?this.geometry.hiddenPick(e):this.scene.pick(e,true,accept);ids=id?[id]:[];}this.offer(ids,d.remove?'remove':'add');
-        }else{const value=this.geometry.sample(this,e,true);this.hover=null;
-          if(value!==null){this.input=Array.isArray(value)?value.map(n=>Number(n.toFixed(6))).join(', '):String(Number(value.toFixed(6)));this.inputSource='pointer';$('edit-cli-input').value=this.input;this.error='';}
-          else this.error='此视角无法稳定取点，请输数值或旋转视图。';
-          this.readout();}}}
+      // 对象选择直接沿用 Scene 的全局手势：左键转视角、Shift框选、Ctrl跳选。
+      if(s.type==='objects'||s.type!=='scalar')return;e.stopImmediatePropagation();if(phase!=='move')e.preventDefault();
+      if(phase==='down'){if(e.button!==0)return;this.drag={x:e.clientX,y:e.clientY};e.target.setPointerCapture(e.pointerId);return;}
+      if(phase==='move'){if(this.drag){this.input='';this.inputSource=null;$('edit-cli-input').value='';}this.hover=this.geometry.sample(this,e);this.readout();return;}
+      if(phase==='up'&&this.drag){this.drag=null;const value=this.geometry.sample(this,e,true);this.hover=null;
+        if(value!==null){this.input=Array.isArray(value)?value.map(n=>Number(n.toFixed(6))).join(', '):String(Number(value.toFixed(6)));this.inputSource='pointer';$('edit-cli-input').value=this.input;this.error='';}
+        else this.error='此视角无法稳定取点，请输数值或旋转视图。';
+        this.readout();}}
     editText(id){this.editId=id;$('text-edit-content').value=this.model.nodes.get(id).data.text;$('text-edit-error').textContent='';$('text-edit-dialog').showModal();$('text-edit-content').focus();}
   }
   window.UXEditCommands=Commands;

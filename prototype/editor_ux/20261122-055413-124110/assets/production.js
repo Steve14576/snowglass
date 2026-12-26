@@ -34,8 +34,9 @@
   }
   class Controller {
     constructor(M,D,slicing,callbacks){this.model=M;this.data=D;this.slicing=slicing;this.callbacks=callbacks;this.job=null;this.busy=false;this.catalogue=[];this.online=false;this.timer=null;
-      document.getElementById('export').onclick=()=>this.openExport();document.getElementById('export-start').onclick=()=>{const format=document.getElementById('export-format').value;document.getElementById('export-dialog').close();this.prepare('export',format);};
+      document.getElementById('export').onclick=()=>this.openExport();document.getElementById('export-start').onclick=()=>{const format=document.getElementById('export-format').value,obj_group=document.getElementById('export-obj-group').value;document.getElementById('export-dialog').close();this.prepare('export',format,{obj_group});};
       document.getElementById('export-close').onclick=()=>document.getElementById('export-dialog').close();
+      document.getElementById('export-format').onchange=()=>this.exportOptions();document.getElementById('export-obj-group').onchange=()=>this.exportOptions();
       document.getElementById('production-cancel').onclick=()=>this.cancel();
     }
     async api(path,body){const r=await fetch('/api/production/'+path,{cache:'no-store',method:body?'POST':'GET',headers:body?{'Content-Type':'application/json','X-Snowglass-Token':this.slicing.token}:{},...(body?{body:JSON.stringify(body)}:{})});const v=await r.json();if(!r.ok)throw Error(v.error||'生产服务 HTTP '+r.status);return v;}
@@ -44,8 +45,12 @@
     showDownload(result){const a=document.getElementById('production-download');a.href=result.download_url;a.hidden=false;a.textContent='下载最近导出与清单';}
     openExport(){if(this.busy)return;const mode=this.model.resolve('global','secondaryEncoding').value,select=document.getElementById('export-format');
       const ply=select.querySelector('[value="ply"]');ply.disabled=mode==='solid';if(mode==='solid'&&!['obj','stl','step'].includes(select.value))select.value='obj';
-      document.getElementById('export-note').textContent=mode==='solid'?'当前为实心 cell：OBJ/STL/STEP按灰度缩放权重实体；100%文字直接复用轮廓挤出并保留字洞，其他灰度沿用 cell 采样；纯点PLY已禁用。框和壳不进入此模式。':'PLY只写二级占用中心，无面、无实体；3MF保留一级体积灰度；OBJ/STL/STEP保留独立实体作检查。下游兼容均需验证。';document.getElementById('export-dialog').showModal();}
-    async prepare(action,format){
+      this.exportOptions();document.getElementById('export-dialog').showModal();}
+    exportOptions(){const format=document.getElementById('export-format').value,group=document.getElementById('export-obj-group').value,mode=this.model.resolve('global','secondaryEncoding').value;
+      document.getElementById('export-obj-group-label').hidden=format!=='obj';
+      const note=mode==='solid'?'当前为实心 cell：OBJ/STL/STEP按灰度缩放权重实体；100%文字直接复用轮廓挤出并保留字洞，其他灰度沿用 cell 采样；纯点PLY已禁用。框和壳不进入此模式。':'PLY只写二级占用中心，无面、无实体；3MF保留一级体积灰度；OBJ/STL/STEP保留独立实体作检查。下游兼容均需验证。';
+      document.getElementById('export-note').textContent=note+(format==='obj'?(group==='source'?' OBJ只按内容源合并对象声明，顶点、面、字洞和独立闭合壳全部保留，不做布尔融合。':' OBJ保留每实体一个对象；实体很多时 Rhino 可能长时间无响应。'):'');}
+    async prepare(action,format,options={}){
       if(this.busy||this.slicing.active||this.slicing.starting){this.callbacks.message('已有切片／生产任务进行中；等它结束或先取消，再发起新任务。');return;}
       let job=null;this.job=null;this.cancelRequested=false;this.busy=true;this.lastOwners=null;this.lastSignatures=null;this.rejectedIds=null;
       this.label=action==='slice2'?'完整作品二级切片':format.toUpperCase()+' 导出';
@@ -66,13 +71,14 @@
         this.lastSignatures=this.slicing.l2Snapshot(ids,frozen);
         // 第一道确认在一切重活之前：与一级同为「先确认后干活」；导出额外保留预估后的终确认。
         const l2=action==='slice2'?this.slicing.l2State(owners):null;
+        const objNote=action==='export'&&format==='obj'?(options.obj_group==='solid'?'OBJ：每实体一个对象，对象数量很大时 Rhino 可能很慢。\n':'OBJ：按内容源分组；只减少对象记录，不改变几何。\n'):'';
         const firstText=action==='slice2'
           ?(target?(target.mode==='new'?`另切片为「${target.name}」；当前工作稿保留。\n`:'覆盖当前工作稿的二级结果指向；旧缓存和备选保留。\n'):'')+(l2.recorded===0?'二级未切片：将首次展开写入工程。\n':l2.stale||l2.missing?`参数已变化：${l2.stale}/${l2.recorded} 个已记录源不一致，${l2.missing} 个文字源未记录；匹配缓存仍复用。\n`:'二级参数未变：内容相同的缓存自动复用。\n')+
             `${items.length} 个内容源（${mode==='solid'?'权重 cell 和启用文字':'权重cell、启用框壳和文字'}）；范围：${scope==='selected'?'所选对象':'作品范围'}。\n`+
             '灰度由本机 Python 服务按一级统计计算，与缓存一致的源直接复用；后台逐源落盘，关掉页面也不中断。\n'+
             '结果另存工程目录，旧完成版本不覆盖；可取消，已完成源保留。\n'+
             `二级编码：${ENCODING_NAMES[mode]}。`+(mode==='solid'?`权重与文字采样格按灰度生成同比缩放实体；文字保留轮廓和洞，明确排除 ${excluded} 个框/壳源，不生成 subcell。尺寸映射不是标准CAM灰度字段。`:mode==='binary'?'每个 subcell 一 bit，按高位在前编码灰度；点数不代表视觉明暗。框壳文字仍按格中心判内。':'只将已有灰度离散为0/1；框壳文字使用格中心判内的体素化近似，边界不能当作厂家加工仿真。')
-          :`${items.length} 个内容源；先核验输入并预估${format==='ply'?'点数':'实体数'}与体量，预估后弹最终确认。\n`+
+          :objNote+`${items.length} 个内容源；先核验输入并预估${format==='ply'?'点数':'实体数'}与体量，预估后弹最终确认。\n`+
             (format==='ply'?'只读二级占用中心写纯点 PLY，不重切、不实体化、不融合；完整作品也流式写出，下游尚未验收。':mode==='solid'?'只读实心尺寸缓存，按当前a/b/c写出独立闭合实体；不重切，不把尺寸当成标准CAM灰度。':'只读相应层结果，不重切；不融合subcell。');
         if(!await this.callbacks.confirm(action==='slice2'?'执行完整作品二级切片':'执行 '+format.toUpperCase()+' 导出',firstText)){
           this.busy=false;this.slicing.render();this.render();return;}
@@ -86,7 +92,7 @@
           this.callbacks.progress?.(i,items.length,`${this.label} · 准备内容源 ${i+1}/${items.length} · ${items[i].id}`);
           payloads.push(await source(frozen,this.data,items[i],level===1?'radial':null));
         }
-        const base={action,format,scheme_target:target,topology_sha256:frozen.provenance.topology_sha256,source_ids:items.map(s=>s.id),document:target?.model||this.callbacks.snapshot(),warnings:action==='export'?{...UXChecks.run(frozen),layout:frozen.layoutWarnings}:null,project_dir:this.callbacks.projectDirectory(),scope};
+        const base={action,format,obj_group:action==='export'&&format==='obj'?(options.obj_group||'source'):null,scheme_target:target,topology_sha256:frozen.provenance.topology_sha256,source_ids:items.map(s=>s.id),document:target?.model||this.callbacks.snapshot(),warnings:action==='export'?{...UXChecks.run(frozen),layout:frozen.layoutWarnings}:null,project_dir:this.callbacks.projectDirectory(),scope};
         try{
           job=await this.api('prepare',{...base,sources:payloads});
           // 护栏：旧版服务会静默忽略 sources 字段（completed 仍为 0）。新后端 completed=有效源数，

@@ -35,22 +35,22 @@
       canvas.addEventListener('contextmenu',e=>e.preventDefault());
       const restoreGizmo=()=>{this.gumball.enabled=true;};
       window.addEventListener('pointerup',restoreGizmo);window.addEventListener('pointercancel',restoreGizmo);
-      canvas.addEventListener('pointerdown',e=>{if(e.button!==0||this.commandTool?.active)return;this.down={x:e.clientX,y:e.clientY,shift:e.shiftKey,ctrl:e.ctrlKey||e.metaKey};
+      canvas.addEventListener('pointerdown',e=>{const command=this.commandSelection();if(e.button!==0||(this.commandTool?.active&&!command))return;this.down={x:e.clientX,y:e.clientY,shift:e.shiftKey,ctrl:e.ctrlKey||e.metaKey};
         const wantBox=this.boxMode||e.shiftKey;
         if(wantBox&&!this.gumball.axis&&!this.gumball.dragging){this.orbit.enabled=false;this.boxStart={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);}});
-      canvas.addEventListener('pointermove',e=>{if(this.commandTool?.active)return;if(this.boxStart){this.drawMarquee(this.boxStart,{x:e.clientX,y:e.clientY});return;}
-        if(!this.gumball.dragging)this.onHover(this.pick(e),e);});
+      canvas.addEventListener('pointermove',e=>{const command=this.commandSelection();if(this.commandTool?.active&&!command)return;if(this.boxStart){this.drawMarquee(this.boxStart,{x:e.clientX,y:e.clientY});return;}
+        if(!command&&!this.gumball.dragging)this.onHover(this.pick(e),e);});
       canvas.addEventListener('pointerup',e=>{
         if(e.button===2){const down=this.rightDown;this.rightDown=null;
-          if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<4&&down.id&&(this.selected.includes(down.id)||this.model.leaves(this.selected).includes(down.id))&&this.pick(e)===down.id)this.onContext(e,down.id);
+          if(!this.commandTool?.active&&down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<4&&down.id&&(this.selected.includes(down.id)||this.model.leaves(this.selected).includes(down.id))&&this.pick(e)===down.id)this.onContext(e,down.id);
           return;
         }
-        if(this.commandTool?.active){this.down=null;return;}
-        if(this.boxStart){const a=this.boxStart,b={x:e.clientX,y:e.clientY},candidates=[...new Set([...this.blockIds,...this.annotationView.hits.map(m=>m.userData.id)])],ids=this.boxSelection(a,b,candidates);
+        const command=this.commandSelection();if(this.commandTool?.active&&!command){this.down=null;return;}
+        if(this.boxStart){const a=this.boxStart,b={x:e.clientX,y:e.clientY},rect={left:Math.min(a.x,b.x),right:Math.max(a.x,b.x),top:Math.min(a.y,b.y),bottom:Math.max(a.y,b.y)},crossing=b.x<a.x,candidates=[...new Set([...this.blockIds,...this.annotationView.hits.map(m=>m.userData.id)])],ids=command?.id==='show'?command.geometry.hiddenBox(rect,crossing):this.boxSelection(a,b,candidates);
           this.boxStart=null;document.getElementById('marquee').hidden=true;this.orbit.enabled=true;this.onSelect(ids,'replace');return;}
         if(this.down&&Math.hypot(e.clientX-this.down.x,e.clientY-this.down.y)<4&&!this.gumball.axis&&!this.gumball.dragging){
-          const id=this.pick(e);
-          if(!id){this.onSelect(['global'],'replace');}// 点空白不清选，指回全局：选中态永远有落点，属性面板始终可用
+          const id=command?.id==='show'?command.geometry.hiddenPick(e):this.pick(e,!!command,command?id=>command.selectionId(id)!==null:null);
+          if(!id){this.onSelect(command?[]:['global'],'replace');}// 普通状态点空白指回全局；命令状态只清空自己的对象集。
           else this.onSelect([id],this.down.ctrl?'toggle':this.down.shift?'toggle':'replace');
         }this.down=null;
       });
@@ -120,6 +120,7 @@
       if(this.rotationSnap)try{this.rotationSnap.draw();}catch(e){this.rotationSnapError=e.message;console.error('旋转辅助显示失败',e);this.rotationSnap.canvas.hidden=this.rotationSnap.note.hidden=true;}
     }
     resize(){const w=this.element.clientWidth,h=this.element.clientHeight;if(!w||!h)return;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.render();}
+    commandSelection(){const c=this.commandTool;return c?.active&&!c.parameter&&c.step().type==='objects'?c:null;}
     setMode(mode){this.mode=mode;if(mode==='off')this.gumball.detach();else this.gumball.setMode(mode);this.syncPivot();}
     select(ids){this.selected=ids;this.syncPivot();}
     syncPivot(){if(this.previewReadOnly||this.commandTool?.active){this.gumball.detach();return;}if(this.gumball.dragging)return;const T=THREE,ids=this.selected.filter(id=>this.model.nodes.has(id)&&this.model.active(id)&&!['project','global','reference','annotationRoot'].includes(this.model.nodes.get(id).type));

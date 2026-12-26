@@ -344,6 +344,15 @@ class FrontendTests(unittest.TestCase):
             self.assertEqual(marquee['window'], [])
             self.assertEqual(marquee['crossing'], [marquee['id']])
             self.assertEqual((marquee['solid'], marquee['dashed']), ('window', 'crossing'))
+            command = page.evaluate("""() => {
+              const c=uxEditor.commands,id=uxEditor.model.leaves(['work'])[0];c.start('hide');let stopped=false;
+              c.pointer({target:c.scene.renderer.domElement,button:0,buttons:0,stopImmediatePropagation(){stopped=true;}},'down');
+              const delegated=!stopped&&c.drag===null;c.offer([id],'replace');const replaced=c.ids.slice();c.offer([id],'toggle');const toggled=c.ids.slice();
+              c.cancel(false);return {delegated,replaced,toggled,id};
+            }""")
+            self.assertTrue(command['delegated'])
+            self.assertEqual(command['replaced'], [command['id']])
+            self.assertEqual(command['toggled'], [])
             page.evaluate("uxEditor.select(['global'])")
             self.assertEqual(page.locator("#property-title").inner_text(), "属性")
             self.assertIn("当前作用域：全局默认", page.locator("#property-summary").inner_text())

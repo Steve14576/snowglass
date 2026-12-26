@@ -98,6 +98,22 @@ class SchemeTests(unittest.TestCase):
             if mode == 'replace':
                 self.assertEqual(project.doc['document']['slice']['l2Signatures']['text-ok'], '冻结文字灰度')
 
+    def test_secondary_publishes_idle_glyph_without_cache(self):
+        project = self.project()
+        target = self.target(project, level=2)
+        ids = ['text-ok', 'text-failed', 'text-hidden', 'text-zero']
+        target['model']['nodes'] = [{'id': id_, 'type': 'label'} for id_ in ids]
+        def signature(id_, active=True, depth=.1, gray=1):
+            return json.dumps(['sha', id_, 'solid', 'glyph-v1', active, '文字', 'Microsoft YaHei', 'font-reference.v1', depth, gray], separators=(',', ':'))
+        target['l2Signatures'] = {
+            'text-ok': signature('text-ok'), 'text-failed': signature('text-failed'),
+            'text-hidden': signature('text-hidden', active=False), 'text-zero': signature('text-zero', gray=0)}
+        record = schemes.publish(project, target, 'idle-text-job', 'partial', secondary=[{'id': 'text-ok', 'owner': 'text-ok', 'kind': 'glyph'}])
+        self.assertEqual(record['l2Signatures']['text-ok'], target['l2Signatures']['text-ok'])
+        self.assertEqual(record['l2Signatures']['text-hidden'], target['l2Signatures']['text-hidden'])
+        self.assertEqual(record['l2Signatures']['text-zero'], target['l2Signatures']['text-zero'])
+        self.assertNotIn('text-failed', record['l2Signatures'])
+
     def test_secondary_partial_cancel_and_explicit_version(self):
         project = self.project()
         records = []

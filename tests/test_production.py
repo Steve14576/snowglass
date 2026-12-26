@@ -297,11 +297,15 @@ class ProductionTests(unittest.TestCase):
         return lambda:g.occupied_meshes(self.source,header,path),header['subcells_on']
 
     def test_obj_and_stl_same_subcells_not_fused(self):
-        meshes,count=self.occupied();obj=self.root/'model.obj';stl=self.root/'model.stl'
+        meshes,count=self.occupied();obj=self.root/'model.obj';grouped=self.root/'grouped.obj';stl=self.root/'model.stl'
         self.assertEqual(formats.write_obj(obj,meshes(),lambda n:None),count)
+        self.assertEqual(formats.write_obj(grouped,((*item,self.source['id']) for item in meshes()),lambda n:None,group='source'),count)
         self.assertEqual(formats.write_stl(stl,meshes(),lambda n:None),count)
         lines=obj.read_text().splitlines();self.assertEqual(sum(l.startswith('o ') for l in lines),count)
         self.assertEqual(sum(l.startswith('f ') for l in lines),count*12)
+        grouped_lines=grouped.read_text().splitlines();self.assertEqual(sum(l.startswith('o ') for l in grouped_lines),1)
+        self.assertEqual(sum(l.startswith('f ') for l in grouped_lines),count*12)
+        self.assertEqual([l for l in lines if l.startswith(('v ','f '))],[l for l in grouped_lines if l.startswith(('v ','f '))])
         self.assertEqual(stl.stat().st_size,84+600*count)
         triangles=np.frombuffer(stl.read_bytes()[84:],dtype=np.dtype([('normal','<f4',(3,)),('v','<f4',(3,3)),('a','<u2')]))['v']
         vertices=np.array([[float(n) for n in l.split()[1:]] for l in lines if l.startswith('v ')])

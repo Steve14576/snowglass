@@ -62,6 +62,8 @@ class ProductionJobs:
     def prepare(self,project,request):
         action=request.get('action');format_=request.get('format')
         if action not in ('slice2','export') or (action=='export' and format_ not in export_formats.WRITERS):raise ValueError('任务动作或导出格式无效')
+        obj_group=request.get('obj_group','source') if format_=='obj' else None
+        if format_=='obj' and obj_group not in ('source','solid'):raise ValueError('OBJ对象分组无效')
         if cache.sha(project.dir/'topology.json')!=request.get('topology_sha256'):raise ValueError('当前工程拓扑与页面不匹配')
         ids=request.get('source_ids')
         if not isinstance(ids,list) or not ids or len(ids)>20000 or any(not isinstance(x,str) or len(x)>200 for x in ids) or len(set(ids))!=len(ids):raise ValueError('生产内容清单无效或重复')
@@ -97,7 +99,7 @@ class ProductionJobs:
         job={'id':ident,'action':action,'format':format_,'state':'uploading','stage':'准备输入','completed':0,'total':len(ids),'reused':0,
              'source_ids':ids,'project_dir':str(project.dir),'topology_sha256':request['topology_sha256'],
              'document':document,'warnings':request.get('warnings',{}),'scope':request.get('scope','work'),'created_at':datetime.now().isoformat(),
-             'directory':str(directory),'cancel':False,'started_at':time.time(),'scheme_target':target}
+             'directory':str(directory),'cancel':False,'started_at':time.time(),'scheme_target':target,'obj_group':obj_group}
         with self.lock:self.jobs[ident]=job
         if rejected:job['rejected']=rejected
         if sources is not None:
@@ -196,7 +198,7 @@ class ProductionJobs:
                 'scaled-cell-solids' if modes=={'solid'} else 'independent-solids-no-fusion')
             estimate={'sources':len(j['source_ids']),'solids':count,'bytes':estimated_bytes,
                       'exact_bytes':j['format']=='stl','geometry':policy,'triangles_per_solid':triangles_per_solid,
-                      'direct_glyphs':direct,
+                      'direct_glyphs':direct,'obj_group':j.get('obj_group') if j['format']=='obj' else None,
                       'note':'满灰度文字按轮廓直出；其余文本估算同为量级。不保证下游CAM接受或一实体一爆点'}
             if j['action']=='export':
                 estimate['free_bytes']=shutil.disk_usage(Path(self.export_root.anchor)).free
@@ -281,12 +283,15 @@ class ProductionJobs:
                                     'piece_layout':[{**p,'region':s['parts'][i]['region']} for i,p in enumerate(h['pieces'])] if s['kind']=='weight' else h['pieces']}
                         for item in items:
                             if serial%512==0:tick('写入点云' if format_=='ply' else '写入独立实体')
-                            serial+=1;yield item
+                            serial+=1;yield (*item,s['id']) if format_=='obj' else item
                         spans.append({'id':s['id'],'kind':s['kind'],'first':first,'count':serial-first,
                                       'geometry':s['geometry'],'matrix':s.get('matrix'),'ijk':s['ijk'],'encoding':geom.encoding(s),
                                       **detail})
                         j['completed']+=1;self.publish(j)
-                count=export_formats.WRITERS[format_](work,meshes(),lambda n:tick('写入几何：'+str(n)))
+                if format_=='obj':
+                    count=export_formats.write_obj(work,meshes(),lambda n:tick('写入几何：'+str(n)),j.get('obj_group','source'))
+                else:
+                    count=export_formats.WRITERS[format_](work,meshes(),lambda n:tick('写入几何：'+str(n)))
                 tick('校验与打包')
                 if not count or count!=j['estimate']['solids']:
                     raise ValueError('导出实体数与预估不一致；不发布不完整文件')
@@ -294,6 +299,7 @@ class ProductionJobs:
                 point_cloud=format_=='ply'
                 manifest={'kind':'snowglass.export.v1','format':format_,'level':1 if format_=='3mf' else 2,'unit':'mm',
                     'coordinate_system':'right-handed Z-up','solids':count,'points':count if point_cloud else 0,
+                                        'obj_group':j.get('obj_group') if format_=='obj' else None,
                     'geometry_policy':'point-centers-no-faces' if point_cloud else (
                                             'glyph-outline+scaled-cell-solids' if any(s.get('representation')=='glyph-outline-extruded' for s in spans) and all(s['encoding']=='solid' for s in spans) else
                                             'scaled-cell-solids' if spans and all(s['encoding']=='solid' for s in spans) else 'independent-solids-no-fusion'),'source_spans':spans,

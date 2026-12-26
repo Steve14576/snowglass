@@ -22,13 +22,17 @@ def numbers(values):
     return ' '.join(format(float(v),'.17g') for v in values)
 
 
-def write_obj(path,meshes,tick):
-    count=0;vertex_base=1
+def write_obj(path,meshes,tick,group='solid'):
+    """group=source 只合并 OBJ 对象声明；顶点、面和独立闭合壳全部保留。"""
+    if group not in ('source','solid'):raise ValueError('OBJ对象分组无效')
+    count=0;vertex_base=1;current=None
     with Path(path).open('x',encoding='utf-8',newline='\n') as f:
-        f.write('# snowglass; units=mm; independent closed meshes; no fusion\n')
-        for ident,vertices,faces,gray in meshes:
+        f.write('# snowglass; units=mm; independent closed meshes; no fusion; object-group='+group+'\n')
+        for item in meshes:
+            ident,vertices,faces,gray=item[:4];owner=item[4] if len(item)>4 else ident
             if count%1024==0:tick(count)
-            f.write('o '+ident.replace(' ','_')+'\n')
+            name=owner if group=='source' else ident
+            if group=='solid' or name!=current:f.write('o '+name.replace(' ','_')+'\n');current=name
             f.writelines('v '+numbers(v)+'\n' for v in vertices)
             f.writelines('f '+' '.join(str(vertex_base+int(i)) for i in face)+'\n' for face in faces)
             vertex_base+=len(vertices);count+=1
