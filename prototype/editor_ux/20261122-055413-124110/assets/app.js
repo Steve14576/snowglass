@@ -408,7 +408,7 @@
           if(!project.open){message('没有打开的工程；先新建或打开一个');return;}
           // 不用 window.prompt：内置 webview 里它可能被禁用，点下去什么都不发生
           const input=$('saveas-name'),note=$('saveas-note');
-          input.value=project.name+'-副本';note.textContent='会复制块云；两份工程互不影响。';note.classList.remove('error');
+          input.value=project.name+'-副本';note.textContent='复制工程及切片缓存，副本独立。';note.classList.remove('error');
           $('saveas-dialog').showModal();input.focus();input.select();
         }
         async function confirmSaveAs(){

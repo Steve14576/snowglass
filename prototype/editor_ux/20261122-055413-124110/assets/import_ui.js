@@ -61,7 +61,7 @@
       if(this.c.show?.()===false)return;
       if(this.inline&&this.opened)return;
       this.opened=true;this.epoch++;this.busy=false;this.creating=false;this.resolved=null;this.downloaded=null;
-      this.chooseRole=null;this.choice={};this.invalidate();this.note('选择一个模型包：多塔/分片可以属于同一个模型，量化版本不能合并。');this.renderPackages();
+      this.chooseRole=null;this.choice={};this.invalidate();this.note('选择一套模型包；独立模型和量化候选不合并。');this.renderPackages();
       if(!this.inline)this.dialog.showModal();this.sync();await this.loadModels();
     }
     async loadModels(){return this.action(async epoch=>{
@@ -104,7 +104,7 @@
       this.note(result.candidates.length?'选择主权重，可选视觉附件':result.note);
     },'resolve');}
     async download(){return this.action(async epoch=>{
-      this.invalidate();this.note('正在开始独立下载任务；不会自动创建工程……');
+      this.invalidate();this.note('正在下载所选文件……');
       const j=await this.c.api('/api/import/hf/download',{resolution:this.resolved.id,main:$('new-candidate').value,vision:$('new-vision-candidate').value||null});
       if(epoch!==this.epoch){await this.c.api(`/api/import/hf/jobs/${j.id}/cancel`,{});return;}this.job=j.id;
       for(;;){
@@ -112,14 +112,14 @@
         this.note(`${state.state==='cancelling'?'取消中':'下载'} ${state.file_index}/${state.file_count} · ${state.file} · ${size(state.done)} / ${size(state.total)}`);
         if(state.state==='complete'){
           this.downloaded={source:state.source,vision:state.vision,origin:state.origin};this.job=null;
-          this.note('下载及文件校验完成；请点击「检查模型包」，不会自动创建。');return;
+          this.note('下载完成，请检查模型包。');return;
         }
         if(['failed','cancelled'].includes(state.state)){this.job=null;throw Error(state.error||state.note||'下载取消');}
         await new Promise(r=>setTimeout(r,700));
       }
     },'download');}
     async inspect(){return this.action(async epoch=>{
-      this.invalidate();this.note('检查文件集、张量表和架构规则；不执行切片或推理……');
+      this.invalidate();this.note('正在检查文件集和读取能力……');
       const result=await this.c.api('/api/import/inspect',this.inputs());if(epoch!==this.epoch)return;
       this.report=result.report;this.session=result.session;this.renderReport();
       if(result.report.status==='choose'){
@@ -127,7 +127,7 @@
         this.renderPackages();this.note(`请选择 ${this.chooseRole==='vision'?'视觉附件':'主模型'} 文件集，然后再次检查`);return;
       }
       this.chooseRole=null;if(!this.resolved)this.packageChoices=[];this.renderPackages();
-      this.note(this.session?'检查完成。确认报告后创建；首次切片仍需另外执行。':'检查未通过；修正阻断问题后重试。',!this.session);
+      this.note(this.session?'检查完成，可创建工程。':'检查未通过；修正阻断问题后重试。',!this.session);
     });}
     renderReport(){UXImportView.report($('new-report'),this.report);}
     async create(){return this.action(async epoch=>{
@@ -140,7 +140,7 @@
     },'create');}
     async cancel(){
       if(this.creating)return;this.epoch++;if(!this.inline)this.dialog.close();this.busy=false;this.invalidate();
-      this.choice={};this.chooseRole=null;this.resolved=null;this.downloaded=null;this.packageChoices=[];$('new-candidate').value=$('new-vision-candidate').value='';this.operation=null;this.browser.reset();const repo=$('import-repository');repo.replaceChildren();delete repo.dataset.path;delete repo.dataset.mode;this.sync();this.renderPackages();this.note('已取消当前操作；输入保留，需重新检查后才能创建。');
+      this.choice={};this.chooseRole=null;this.resolved=null;this.downloaded=null;this.packageChoices=[];$('new-candidate').value=$('new-vision-candidate').value='';this.operation=null;this.browser.reset();const repo=$('import-repository');repo.replaceChildren();delete repo.dataset.path;delete repo.dataset.mode;this.sync();this.renderPackages();this.note('已取消；输入保留，需重新检查。');
       if(this.job){const id=this.job;this.job=null;
         try{await this.c.api(`/api/import/hf/jobs/${id}/cancel`,{});this.c.message('已请求取消下载；网络读取返回或超时后生效，不会创建工程。');}
         catch(e){this.c.message('取消请求未送达：'+e.message+'；下载可能继续，但不会自动建工程。');}
