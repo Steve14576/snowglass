@@ -67,6 +67,42 @@ EVIDENCE = (
         "并行检索的官方手册摘录支持 STL/OBJ 生成点云并完成切片；主会话未逐页重抓。",
         "Click [Generate] to generate point cloud data and complete the slice.",
     ),
+    Evidence(
+        "CRYSTALMARK-WORKFLOW", "A", "https://www.ezcad.com/glass-inner-engraving-control-system-crystalmark-3d/",
+        "CrystalMark 3D 是加工控制软件，支持 STL／点云、分层切片、路径和焦点控制；公开页未给材料安全优化算法。",
+        "Supports 3D and 2.5D Engraving; Compatible with *.STL and point cloud file formats; Fast Layer Slicing.",
+        ("STL", "point cloud", "Layer Slicing"),
+    ),
+    Evidence(
+        "XTOOL-UV-HARDWARE", "A", "https://support.xtool.com/article/2359",
+        "F2 Ultra UV 为5W、355±5nm，内雕XY工作区70×70mm。",
+        "Working laser: 5 W UV laser; Working laser wavelength: 355 ± 5 nm; Inner engraving work area: 70 mm × 70 mm.",
+        ("5 W UV laser", "355 ± 5 nm", "70 mm × 70 mm"),
+    ),
+    Evidence(
+        "XTOOL-CRACK-RISKS", "A", "https://support.xtool.com/article/2708",
+        "xTool 官方明确把过密点距、过高功率和过慢速度与能量重叠及内部裂纹联系起来。",
+        "Improper Point Spacing & Layer Height; Excessive Laser Power; Overly Slow Engraving Speed; Internal Cracks Inside the Material.",
+        ("Improper Point Spacing", "Internal Cracks Inside the Material", "Overly Slow Engraving Speed"),
+    ),
+    Evidence(
+        "HANS-532-THROUGHPUT", "A", "https://cn.hanslaser.net/news_detail/id-437.html",
+        "大族官方介绍532nm焦点微爆点工艺，样本设备约2–2.5kHz、每秒约2000–2500点。",
+        "通常使用532nm的绿光激光；工作频率约为2-2.5KHz，即每秒能打约2000-2500个点。",
+        ("532nm", "2-2.5KHz", "2000-2500"),
+    ),
+    Evidence(
+        "VITRO-WAVELENGTHS-SOFTWARE", "A", "https://www.vitro.de/en/",
+        "Vitro 同族系统提供1064/532/355nm，并将点云生成与机器控制分为不同软件。",
+        "wavelengths of 1064, 532 and 355 nm; Voxelworx Point cloud creation; VitroMark machine control.",
+        ("1064", "Voxelworx", "VitroMark"),
+    ),
+    Evidence(
+        "PERFECTLASER-COMMERCIAL-SAMPLE", "A", "http://www.whjxl.com/shui-jing-diao-ke/pe-dp-0812.html",
+        "商业样本标称800×1200×150mm、点距0.07–0.12mm、点大小40–80um、4500dot/s，并保留XP/Win7 32bit支持；不是行业标准。",
+        "800*1200*150mm; 雕刻点距0.07-0.12mm; 雕刻点大小40-80um; 最大雕刻速度4500dot/second; Windows XP、win7 32bit.",
+        ("0.07-0.12mm", "40-80um", "4500dot/second", "Windows XP"),
+    ),
 )
 
 

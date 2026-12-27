@@ -2,7 +2,7 @@
  "kind": "snowglass.project.v1",
  "name": "A1_qwen_3.5_4B_Q3KXL",
  "created_at": "2026-12-26T03:52:19",
- "modified_at": "2026-12-27T04:53:52",
+ "modified_at": "2026-12-27T11:25:29",
  "models": [
   {
    "id": "m1",
@@ -12852,11 +12852,11 @@
    }
   ],
   "project_dir": "E:\\E_Vault\\CC_Formed_Projs2\\snowglass\\projects\\A1_qwen_3.5_4B_Q3KXL.snowglass",
-  "captured_at_ms": 1798318392938,
+  "captured_at_ms": 1798341865014,
   "slice": {
    "tasks": [],
    "active": null,
-   "production": null,
+   "production": "task-20261227-045330-2984c6fc",
    "l2Signatures": {
     "embed": "[\"2687170b8793fc4b50984479705920de57458ed61d23df88c1bccce95cf84140\",\"embed\",\"solid\",{\"channel\":\"full\",\"sourceConvention\":\"gguf\",\"extraDiagnostics\":false,\"windowMode\":\"range\",\"black\":0,\"white\":1,\"curve\":{\"nodes\":[{\"x\":0,\"y\":0,\"out\":[0.12985163204747774,0.1666666567325592]},{\"x\":0.43270029673590504,\"y\":0.535859375,\"in\":[0.3028486646884272,0.36919271826744116],\"out\":[0.5993669733366795,0.6914285714285714]},{\"x\":1,\"y\":1,\"in\":[0.833333323399226,0.833333323399226]}]},\"filter\":false,\"cutoff\":0.25},[[\"text\",\"token_embd.weight\",true,\"9fdcee48ef82eb79c2195fa3dfd16d91550fa2c63fe5607b2d87ed2f9d969968\",\"9fdcee48ef82eb79c2195fa3dfd16d91550fa2c63fe5607b2d87ed2f9d969968\",null]]]",
     "L00.attn_norm": "[\"2687170b8793fc4b50984479705920de57458ed61d23df88c1bccce95cf84140\",\"L00.attn_norm\",\"solid\",{\"channel\":\"full\",\"sourceConvention\":\"gguf\",\"extraDiagnostics\":false,\"windowMode\":\"range\",\"black\":0,\"white\":1,\"curve\":{\"nodes\":[{\"x\":0,\"y\":0},{\"x\":1,\"y\":1}]},\"filter\":false,\"cutoff\":0.25},[[\"text\",\"blk.0.attn_norm.weight\",true,\"4f6ca40598d4f14123a2d44b8aecd39e8fb8032261b15e24256227bbc709449b\",\"4f6ca40598d4f14123a2d44b8aecd39e8fb8032261b15e24256227bbc709449b\",null]]]",
@@ -132754,7 +132754,7 @@
     "1": "current",
     "2": "current"
    },
-   "mode": "preview",
+   "mode": "preview2",
    "primaryDetail": "always",
    "secondaryDetail": "always",
    "selected": [
@@ -132767,14 +132767,14 @@
    "outline": false,
    "exposure": 1,
    "camera": [
-    4.3039099860379,
-    -78.85427313171832,
-    48.87986909665945
+    -1.564831614557027,
+    -209.97527854453116,
+    75.68751572297884
    ],
    "target": [
-    4.840532248424832,
-    5.623103797655197,
-    26.683891057408115
+    -3.9850314276798913,
+    6.76296257604938,
+    38.62755112512697
    ],
    "open": [
     "project",
@@ -132816,8 +132816,7 @@
     "label-group-37",
     "label-group-34",
     "refs",
-    "ghost-1",
-    "work"
+    "ghost-1"
    ],
    "groupOpen": [],
    "treeSections": [
@@ -341286,6 +341285,20 @@
     "solids": 199654,
     "points": 0,
     "bytes": 180760473
+   }
+  },
+  {
+   "id": "task-20261227-112431-1517b070",
+   "created_at": "2026-12-27T11:24:31.830791",
+   "format": "stl",
+   "scope": "work",
+   "result": {
+    "directory": "E:\\E_Vault\\CC_Formed_Projs2\\snowglass\\out\\exports\\A1_qwen_3.5_4B_Q3KXL\\task-20261227-112431-1517b070",
+    "download_url": "/p/export/task-20261227-112431-1517b070/delivery.zip",
+    "file_url": "/p/export/task-20261227-112431-1517b070/snowglass_20261227-112431-1517b070.stl",
+    "solids": 199654,
+    "points": 0,
+    "bytes": 143817584
    }
   }
  ]
