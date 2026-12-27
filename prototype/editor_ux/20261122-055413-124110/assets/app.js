@@ -53,7 +53,7 @@
   }
   function markDirty(){if(dirty)return;dirty=true;renderProject();}
   function markClean(){dirty=false;renderProject();}
-  async function refreshProject(){try{project=await projectApi('/api/project');}catch(e){project={open:false};}renderProject();return project;}
+  async function refreshProject(){try{project=await projectApi('/api/project');}catch(e){project={open:false};}renderProject();projectOpen.renderProject(project);return project;}
   async function connect(){
     const badge=$('service-state');badge.dataset.state='connecting';badge.textContent='本机服务 · 检查中';
     try{const c=await projectApi('/api/slice1/capabilities');if(c.kind!=='snowglass.slice1-service.v1'||!c.token)throw Error('服务身份或任务令牌不匹配，请使用当前本机服务');
@@ -62,29 +62,19 @@
   }
   const importer=new UXImportUI({api:projectApi,project:()=>project,isDirty:()=>dirty,confirm:confirmAction,message,connect,
     show:()=>workspaces.select('model')});
-  workspaces.onChange=name=>{if(name==='model')importer.open();};
+  const projectOpen=new UXProjectOpen({api:projectApi,project:()=>project,isDirty:()=>dirty,confirm:confirmAction,connect,
+    show:()=>workspaces.select('model'),import:()=>importer.open(),opened:async()=>location.reload(),
+    legacy:()=>{if(!window.uxEditor){projectOpen.note('旧 JSON 只恢复当前已打开模型工程的编辑状态。',true);return;}$('project-file').click();}});
+  workspaces.onChange=name=>{if(name==='model')projectOpen.activate();};
   workspaces.beforeChange=()=>{if(importer.creating){message('正在创建工程，请等待完成后再切换。');return false;}return true;};
   $('import-back').onclick=()=>workspaces.select('editor');
+  $('new-project').onclick=()=>projectOpen.show();
   $('service-state').onclick=()=>connect().then(()=>message('本机服务可连接。若编辑器此前启动失败，请刷新页面重新载入；不会自动切片。')).catch(e=>message(e.message));
-  async function enterProject(name){
-    const note=$('open-note');note.classList.remove('error');note.textContent='正在打开 '+name+' …';
-    try{if(dirty&&!await confirmAction('切换工程','当前改动尚未保存，切换后会丢失。继续？')){note.textContent='';return;}
-      await connect();await projectApi('/api/project/open',{name});location.reload();
-    }catch(e){note.textContent='打开失败：'+e.message;note.classList.add('error');}
-  }
-  $('open-project').onclick=async()=>{
-    const list=$('project-list'),note=$('open-note');list.replaceChildren();note.classList.remove('error');note.textContent='正在读取本机工程清单……';$('open-dialog').showModal();
-    try{await connect();const {projects}=await projectApi('/api/projects');for(const p of projects||[]){const li=document.createElement('li'),button=document.createElement('button');button.type='button';button.textContent=p.name;button.onclick=()=>enterProject(p.name);li.append(button);list.append(li);}
-      note.textContent=projects?.length?'选择一个已有工程。':'还没有工程，请到「模型」工作区导入。';
-    }catch(e){note.textContent=e.message;note.classList.add('error');}
-  };
-  $('open-cancel').onclick=()=>$('open-dialog').close();
-  $('open-local').onclick=()=>{if(!window.uxEditor){$('open-note').textContent='本地 JSON 只恢复已打开模型的编辑状态；请先选择本机工程。';return;}$('open-dialog').close();$('project-file').click();};
   try{
     await connect().catch(e=>message(e.message));await refreshProject();
     if(!project.open){workspaces.select('model');document.querySelector('.editor-header').inert=true;
       message('尚未载入工程；请到模型工作区导入，或打开已有工程。');$('coverage').textContent='本机模式 · 创建不自动切片';
-      bootFail('尚未载入工程','请在「模型」工作区导入一套文件包，或用顶部「打开」选择已有工程。若本机服务不可用，先检查服务连接。','创建并打开成功后进入编辑器；未切片不填模拟雪花。','');return;}
+      bootFail('尚未载入工程','请在「模型」工作区导入一套文件包，或用顶部「打开模型」选择打开方式。若本机服务不可用，先检查服务连接。','创建并打开成功后进入编辑器；未切片不填模拟雪花。','');return;}
     const [topo,manifest,provenance]=await Promise.all([json((project.files||{}).topology||'data/topology.json'),json((project.files||{}).manifest||'data/manifest.json'),json((project.files||{}).provenance||'provenance.json')]);await libraries();
     const model=new UXModel.Model(topo,provenance),data=new UXData.Data(manifest);let selected=['L16.down'],preview=['L16.down'],results=[],serial=0,saveTimer,inspector,tree,scene,dataTimer=null,structPending=false,viewMode='prepare',previewLoading=false,previewResults=[],slicing=null,bootDoc=null,production=null,primary=null,secondary=null,secondaryReader=null,secondaryLoad=null,schemes=null,commands=null;
     // 工程里存着排布、覆盖与视图；打开工程时先恢复它，而不是只加载拓扑。

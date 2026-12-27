@@ -52,7 +52,7 @@
       if($('new-refresh'))$('new-refresh').disabled=this.busy;
       $('new-ok').disabled=this.busy||!this.session||!$('new-name').value.trim();
       $('new-export-report').disabled=!this.report;$('new-cancel').disabled=this.creating;
-      for(const id of ['new-project','open-project','import-back'])if($(id))$(id).disabled=this.creating;
+      for(const id of ['new-project','model-mode-import-tab','model-mode-existing-tab','import-back'])if($(id))$(id).disabled=this.creating;
       this.dialog.setAttribute('aria-busy',String(this.busy));this.browser.sync();
       for(const b of $('import-packages').querySelectorAll('button'))b.disabled=this.busy||b.dataset.unavailable==='true';
       this.presentation.sync();

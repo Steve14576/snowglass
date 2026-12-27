@@ -87,6 +87,17 @@ class ProjectState:
             pj.remember(project)
             return project
 
+    def relink_source(self, request):
+        with self.lock:
+            if self.project is None:
+                raise RuntimeError('没有打开的工程')
+            if self.production.active(self.project):
+                raise RuntimeError('二级切片／导出仍在进行，完成或取消后再重定位')
+            result = pj.relink_source(self.project, request.get('model_id') or '',
+                                      request.get('role') or '', request.get('path') or '')
+            self._sync_slicer()
+            return result
+
     def create_import(self, request, jobs):
         with self.lock:
             current = str(self.project.dir) if self.project else None
@@ -585,9 +596,18 @@ class Handler(SimpleHTTPRequestHandler):
                 self.send_json(self.downloads.download(request.get('resolution'), request.get('main'), request.get('vision')), 202)
             elif path.startswith('/api/import/hf/jobs/') and path.endswith('/cancel'):
                 self.send_json(self.downloads.cancel(path.split('/')[-2]))
+            elif path == '/api/project/inspect':
+                self.send_json({'project': pj.inspect_project(request.get('path') or '')})
             elif path == '/api/project/open':
-                project = self.state.open(request.get('name') or '')
+                if self.jobs.active() or self.state.production.active(self.state.project):
+                    raise RuntimeError('切片／导出仍在进行，完成或取消后再切换工程')
+                project = self.state.open(request.get('path') or request.get('name') or '')
                 self.send_json(pj.status(project))
+            elif path == '/api/project/relink-source':
+                if self.jobs.active():
+                    raise RuntimeError('一级切片仍在进行，完成或取消后再重定位')
+                self.send_json({'relinked': self.state.relink_source(request),
+                                'project': pj.status(self.state.project)})
             elif path == '/api/project/save':
                 self.send_json(self.state.save(request.get('document'), request.get('extra')))
             elif path == '/api/project/save-as':
@@ -675,17 +695,23 @@ def main():
         else:
             found = pj.list_projects()
             last = pj.last_name()
-            if last and (pj.PROJECTS / (last + pj.SUFFIX)).is_dir():
-                # 上次打开的工程优先；它若已被删除或损坏，再回退到启发式选择。
-                state.adopt(pj.open_project(last))
-                opened = state.project
-            elif found:
+            if last:
+                try:
+                    # 新版保存完整目录；旧版纯工程名仍由 open_project 解析。
+                    state.adopt(pj.open_project(last))
+                    opened = state.project
+                except (OSError, ValueError) as exc:
+                    print('最近工程恢复失败，回退到可用工程：' + str(exc), flush=True)
+            if opened is None and found:
                 # 优先打开“有主模型数据”的最近工程：空壳（无拓扑）和只建了结构的探针工程都不该成为默认，
                 # 否则页面一启动就 /p/topology.json 404，或者打开一个没雪花的空工程。
-                usable = [item for item in found if (Path(item['dir']) / 'topology.json').is_file()]
+                available = [item for item in found if item.get('available', True)]
+                usable = [item for item in available if (Path(item['dir']) / 'topology.json').is_file()]
                 with_data = [item for item in usable if any((Path(item['dir']) / 'tensors').glob('*.json'))]
-                state.adopt(pj.open_project((with_data or usable or found)[0]['dir']))
-                opened = state.project
+                candidates = with_data or usable or available
+                if candidates:
+                    state.adopt(pj.open_project(candidates[0]['dir']))
+                    opened = state.project
     except (OSError, ValueError) as e:
         print('打开工程失败，以未打开状态启动：' + str(e), flush=True)
     if opened is not None:

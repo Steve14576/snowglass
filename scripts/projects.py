@@ -110,6 +110,37 @@ def refresh_sources(project: Project) -> dict:
     return {"changed": changed}
 
 
+def relink_source(project: Project, model_id: str, role: str, path: str) -> dict:
+    """只重接身份完全一致的移动源；真正换权重必须另建工程。"""
+    project.load()
+    model = next((m for m in project.doc.get("models") or [] if m.get("id") == model_id), None)
+    if model is None or role not in (model.get("sources") or {}):
+        raise ValueError("工程中没有这个模型来源角色")
+    entry = model["sources"][role]
+    candidate = Path(path).expanduser()
+    if not candidate.is_absolute():
+        candidate = ROOT / candidate
+    candidate = candidate.resolve()
+    if not candidate.is_file() and not candidate.is_dir():
+        raise FileNotFoundError(f"模型来源不存在：{candidate}")
+    fresh = source_identity(candidate, project.dir)
+    expected_kind = entry.get("kind") or "file"
+    mismatched = []
+    for key in ("kind", "size", "mtime_ns"):
+        expected = expected_kind if key == "kind" else entry.get(key)
+        if fresh.get(key) != expected:
+            mismatched.append(key)
+    if expected_kind == "directory" and fresh.get("files") != entry.get("files"):
+        mismatched.append("files")
+    if mismatched:
+        raise ValueError("候选文件与已记录来源身份不一致（" + "、".join(mismatched) +
+                         "）；为避免把另一组权重接到旧缓存，未修改工程")
+    # format/selection 等检查语义随旧记录保留；这里只替换同一来源的位置与身份。
+    model["sources"][role] = {**entry, **fresh}
+    project.save()
+    return {"model": model_id, "role": role, "source": model["sources"][role]}
+
+
 class Project:
     def __init__(self, directory: Path):
         self.dir = Path(directory).resolve()
@@ -206,37 +237,90 @@ def open_project(name_or_path: str) -> Project:
     return project
 
 
+def inspect_project(path: str) -> dict:
+    """只读检查候选目录；不绑定当前工程，也不加入最近记录。"""
+    return _project_item(open_project(path).dir)
+
+
+def _recent_records() -> list[dict]:
+    try:
+        doc = json.loads(RECENTS.read_text(encoding="utf-8"))
+        if not isinstance(doc, dict) or doc.get("schema") != "snowglass.recent-projects.v1":
+            return []
+        return [row for row in doc.get("projects") or [] if isinstance(row, dict) and row.get("path")]
+    except (OSError, ValueError, TypeError):
+        return []
+
+
+def _path_key(path: str | Path) -> str:
+    return os.path.normcase(str(Path(path).resolve()))
+
+
+def _project_item(entry: Path, opened_at: str | None = None) -> dict:
+    item = {"name": entry.name.removesuffix(SUFFIX), "dir": str(entry),
+            "available": entry.is_dir(), "opened_at": opened_at,
+            "external": entry.resolve().parent != PROJECTS.resolve()}
+    try:
+        project = Project(entry)
+        doc = project.load()
+        item.update(models=[m.get("name") for m in doc.get("models") or []],
+                    modified_at=doc.get("modified_at"), kind=doc.get("kind"),
+                    missing_sources=project.missing_sources(), ready=project.ready())
+    except FileNotFoundError:
+        item.update(available=False, kind=None, error="工程目录或 project.json 不存在")
+    except (OSError, ValueError, TypeError) as exc:
+        item.update(available=False, kind=None, error=str(exc))
+    return item
+
+
 def list_projects() -> list[dict]:
-    found = []
+    local = []
     if PROJECTS.is_dir():
-        for entry in sorted(PROJECTS.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True):
-            if not entry.is_dir() or not entry.name.endswith(SUFFIX):
-                continue
-            item = {"name": entry.name[: -len(SUFFIX)], "dir": str(entry)}
-            try:
-                doc = json.loads((entry / "project.json").read_text(encoding="utf-8"))
-                item["models"] = [m.get("name") for m in doc.get("models") or []]
-                item["modified_at"] = doc.get("modified_at")
-                item["kind"] = doc.get("kind")
-            except (OSError, ValueError):
-                item["kind"] = None
-            found.append(item)
-    return found
+        entries = [p for p in PROJECTS.iterdir() if p.is_dir() and p.name.endswith(SUFFIX)]
+        for entry in sorted(entries, key=lambda p: p.stat().st_mtime, reverse=True):
+            local.append(_project_item(entry))
+    by_path = {_path_key(item["dir"]): item for item in local}
+    for order, record in enumerate(_recent_records()):
+        path = str(Path(record["path"]).expanduser().resolve())
+        key = _path_key(path)
+        if key in by_path:
+            item = by_path[key]
+            item["opened_at"] = record.get("opened_at")
+        else:
+            item = _project_item(Path(path), record.get("opened_at"))
+            by_path[key] = item
+            local.append(item)
+        item["_recent_order"] = order
+    # 文件里的顺序是最后打开的真源；秒级时间只显示，不能决定同秒操作的先后。
+    local.sort(key=lambda item: (item.get("_recent_order") is None, item.get("_recent_order", 0)))
+    for item in local:
+        item.pop("_recent_order", None)
+    return local
 
 
 LAST = ROOT / "cache" / "last_project.txt"
+RECENTS = ROOT / "cache" / "recent_projects.json"
+RECENT_LIMIT = 20
 
 
 def remember(project: "Project") -> None:
-    """记住最后一次打开的工程。重启后按它恢复，而不是按修改时间猜。"""
+    """记住完整目录，外部工程重启后也能恢复；旧纯名字记录仍可读取。"""
     try:
         LAST.parent.mkdir(parents=True, exist_ok=True)
-        LAST.write_text(project.name, encoding="utf-8")
+        LAST.write_text(str(project.dir), encoding="utf-8")
+        stamp = now()
+        rows = [row for row in _recent_records() if _path_key(row["path"]) != _path_key(project.dir)]
+        rows.insert(0, {"path": str(project.dir), "opened_at": stamp})
+        staging = RECENTS.with_suffix(".json.tmp")
+        staging.write_text(json.dumps({"schema": "snowglass.recent-projects.v1",
+                                       "projects": rows[:RECENT_LIMIT]}, ensure_ascii=False, indent=1), encoding="utf-8")
+        os.replace(staging, RECENTS)
     except OSError:
         pass
 
 
 def last_name() -> str | None:
+    """历史函数名保留；返回值现在可能是完整目录，也可能是旧版纯工程名。"""
     try:
         return LAST.read_text(encoding="utf-8").strip() or None
     except OSError:
