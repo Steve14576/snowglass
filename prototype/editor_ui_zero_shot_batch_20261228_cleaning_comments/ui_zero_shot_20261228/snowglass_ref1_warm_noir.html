@@ -1,0 +1,3003 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SNOWGLASS — A1_qwen_3.5_4B_Q3KXL</title>
+<style>
+/* ============================================================
+   SNOWGLASS · ref1 — Warm Noir Editorial & Swiss Technical Grid
+   ============================================================ */
+:root{
+  --bg0:#0B0A09; --bg1:#14110F; --bg2:#1B1714; --bg3:#221D19;
+  --ink:#E4DFD7; --ink2:#B9B2A8; --meta:#8E8880; --meta2:#6A655E;
+  --amber:#C69766; --amber2:#E0B88C; --amber-w:rgba(198,151,102,.15);
+  --line:rgba(228,223,215,.14); --line2:rgba(228,223,215,.08); --line-hi:rgba(228,223,215,.35);
+  --ok:#8FB08A; --warn:#D9A441; --bad:#C8715E; --info:#7FA3B5;
+  --rail:56px; --top:44px; --sub:42px; --tree:272px; --props:336px; --cmd:52px;
+  --ease:cubic-bezier(.16,1,.3,1);
+  --mono:"JetBrains Mono","IBM Plex Mono","Geist Mono","SFMono-Regular",Consolas,"Cascadia Mono",monospace;
+  --disp:"Outfit","Space Grotesk","Syne","Segoe UI Variable Display","Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+  --sans:"Inter","Segoe UI Variable Text","Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:
+    radial-gradient(900px 520px at 78% -8%, rgba(198,151,102,.10), transparent 62%),
+    radial-gradient(620px 420px at 8% 108%, rgba(198,151,102,.06), transparent 60%),
+    linear-gradient(180deg,var(--bg1),var(--bg0));
+  color:var(--ink);font:12px/1.5 var(--sans);overflow:hidden;
+  -webkit-font-smoothing:antialiased;user-select:none;
+}
+/* film grain */
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;opacity:.045;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:rgba(228,223,215,.12);border-left:1px solid var(--line2)}
+::-webkit-scrollbar-thumb:hover{background:rgba(228,223,215,.24)}
+::-webkit-scrollbar-track{background:transparent}
+*{scrollbar-width:thin;scrollbar-color:rgba(228,223,215,.16) transparent}
+
+.mono{font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--meta)}
+.mono-s{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--meta)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.rail-rule{width:16px;height:1px;background:var(--line);margin:8px 0}
+
+/* ---------- App frame ---------- */
+#app{display:grid;grid-template-columns:var(--rail) 1fr;height:100vh}
+
+/* ---------- Left meta rail ---------- */
+#rail{
+  border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;
+  padding:10px 0 12px;gap:0;background:linear-gradient(180deg,rgba(20,17,15,.7),rgba(11,10,9,.5));
+  position:relative;z-index:30;
+}
+#rail .brand{width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--line);margin-bottom:14px}
+#rail .ver{font-family:var(--mono);font-size:10px;line-height:1.05;letter-spacing:.1em;color:var(--meta);text-align:center}
+#rail .ver b{display:block;color:var(--ink2);font-weight:500}
+#rail .swatches{display:flex;flex-direction:column;gap:4px;margin:12px 0}
+#rail .swatches i{width:14px;height:14px;border:1px solid var(--line);display:block}
+#rail .slot{width:30px;height:30px;border:1px solid var(--line);margin:10px 0;display:grid;place-items:center}
+#rail .slot svg{opacity:.75}
+#rail .vtext{
+  writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--mono);font-size:9.5px;
+  letter-spacing:.2em;color:var(--meta2);text-transform:uppercase;white-space:nowrap;
+}
+#rail .spacer{flex:1}
+#rail .vtext.b{color:var(--meta)}
+#rail .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(143,176,138,.12);margin:10px 0 4px}
+#rail .dot.off{background:var(--bad);box-shadow:0 0 0 3px rgba(200,113,94,.14)}
+#rail .k{font-family:var(--mono);font-size:9px;color:var(--meta2);letter-spacing:.1em}
+
+/* ---------- Main column ---------- */
+#main{display:grid;grid-template-rows:var(--top) 1fr;min-width:0;min-height:0}
+
+/* ---------- Top bar ---------- */
+#topbar{
+  display:flex;align-items:center;gap:0;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(27,23,20,.86),rgba(11,10,9,.72));backdrop-filter:blur(14px);
+}
+.seg{display:flex;height:100%;border-right:1px solid var(--line)}
+.seg button{
+  height:100%;padding:0 14px;font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--meta);position:relative;transition:color .5s var(--ease),letter-spacing .5s var(--ease);
+}
+.seg button:hover{color:var(--ink);letter-spacing:.19em}
+.seg button.on{color:var(--ink)}
+.seg button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--amber)}
+.tb{display:flex;align-items:center;gap:0;height:100%}
+.tb .btn{
+  height:100%;padding:0 12px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--meta);border-left:1px solid var(--line);transition:all .5s var(--ease);white-space:nowrap;
+}
+.tb .btn:hover{color:var(--ink);background:var(--amber-w)}
+.tb .btn[disabled]{color:var(--meta2);cursor:not-allowed;background:none}
+.proj{display:flex;align-items:baseline;gap:10px;padding:0 14px;min-width:0;flex:1}
+.proj .name{font-family:var(--disp);font-weight:500;letter-spacing:.08em;text-transform:uppercase;font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.proj .dirty{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:var(--amber);text-transform:uppercase;white-space:nowrap}
+.proj .sub{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.svc{
+  height:100%;display:flex;align-items:center;gap:8px;padding:0 14px;border-left:1px solid var(--line);
+  font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--meta);
+}
+.svc .led{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(143,176,138,.12)}
+.svc.off .led{background:var(--bad);box-shadow:0 0 0 3px rgba(200,113,94,.14)}
+.svc:hover{color:var(--ink);background:var(--amber-w)}
+
+/* ---------- Views ---------- */
+.view{min-height:0;min-width:0;display:none}
+.view.on{display:block}
+#v-editor.on{display:grid;grid-template-rows:var(--sub) 1fr var(--cmd)}
+
+/* ============================================================
+   MODEL WORKSPACE
+   ============================================================ */
+#v-model.on{display:grid;grid-template-rows:auto auto 1fr}
+.mw-head{
+  display:grid;grid-template-columns:1fr auto;align-items:end;gap:24px;
+  padding:22px 28px 16px;border-bottom:1px solid var(--line);position:relative;
+}
+.mw-head .eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--meta);text-transform:uppercase}
+.mw-head h1{
+  margin:6px 0 0;font-family:var(--disp);font-weight:500;font-size:34px;line-height:1.05;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--ink);
+}
+.mw-head h1 span{color:var(--amber)}
+.mw-head p{margin:8px 0 0;color:var(--ink2);max-width:62ch;font-size:12.5px;line-height:1.7}
+.mw-head .aside{text-align:right;font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--meta);text-transform:uppercase;line-height:1.9}
+.mw-head .aside b{color:var(--ink2);font-weight:400}
+.mw-modes{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
+.mw-mode{
+  padding:14px 28px 13px;border-right:1px solid var(--line);text-align:left;position:relative;
+  transition:background .6s var(--ease);
+}
+.mw-mode:last-child{border-right:0}
+.mw-mode:hover{background:rgba(198,151,102,.05)}
+.mw-mode .idx{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--meta2)}
+.mw-mode .t{font-family:var(--disp);font-size:16px;letter-spacing:.08em;text-transform:uppercase;color:var(--meta);margin-top:4px;transition:color .5s var(--ease)}
+.mw-mode .d{color:var(--meta);font-size:11.5px;margin-top:3px}
+.mw-mode.on{background:rgba(198,151,102,.07)}
+.mw-mode.on .t{color:var(--ink)}
+.mw-mode.on .idx{color:var(--amber)}
+.mw-mode.on::before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:var(--amber)}
+
+.mw-body{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);min-height:0}
+.pane{min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--line)}
+.pane:last-child{border-right:0}
+.pane-h{
+  display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);
+  font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--meta);flex:none;
+}
+.pane-h .grow{flex:1}
+.pane-h .count{color:var(--meta2)}
+.pane-b{flex:1;min-height:0;overflow:auto}
+
+.src-tabs{display:flex;gap:0;border-bottom:1px solid var(--line);flex:none}
+.src-tabs button{
+  padding:9px 16px;font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--meta);
+  border-right:1px solid var(--line);position:relative;
+}
+.src-tabs button.on{color:var(--ink);background:rgba(198,151,102,.07)}
+.src-tabs button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--amber)}
+
+.qbar{display:flex;align-items:stretch;border-bottom:1px solid var(--line);flex:none}
+.qbar .field{flex:1;display:flex;align-items:center;gap:8px;padding:0 14px;height:38px}
+.qbar .field .k{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--meta2);text-transform:uppercase}
+.qbar input[type=text]{
+  flex:1;background:transparent;border:0;outline:0;font-family:var(--mono);font-size:11.5px;color:var(--ink);letter-spacing:.02em;
+}
+.qbar input::placeholder{color:var(--meta2)}
+.qbar .go{padding:0 18px;border-left:1px solid var(--line);font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);transition:background .5s var(--ease)}
+.qbar .go:hover{background:var(--amber-w)}
+.filterbar{display:flex;align-items:center;gap:0;border-bottom:1px solid var(--line);flex:none;flex-wrap:wrap}
+.chip{
+  padding:8px 12px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--meta);
+  border-right:1px solid var(--line);transition:all .4s var(--ease);
+}
+.chip:hover{color:var(--ink)}
+.chip.on{color:var(--amber);background:var(--amber-w)}
+.filterbar .sp{flex:1}
+.filterbar .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--meta2);text-transform:uppercase;padding:0 10px}
+.sel{
+  background:transparent;border:0;border-left:1px solid var(--line);height:30px;padding:0 10px;
+  font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);outline:0;cursor:pointer;
+}
+.sel option{background:var(--bg1);color:var(--ink)}
+
+.rows{display:flex;flex-direction:column}
+.row{
+  display:grid;grid-template-columns:22px 1fr auto;gap:12px;align-items:start;padding:12px 16px;
+  border-bottom:1px solid var(--line2);text-align:left;transition:background .4s var(--ease),border-color .4s var(--ease);
+  position:relative;
+}
+.row:hover{background:rgba(198,151,102,.04)}
+.row.on{background:rgba(198,151,102,.08);border-bottom-color:var(--line)}
+.row.on::before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:var(--amber)}
+.row .ix{font-family:var(--mono);font-size:9.5px;color:var(--meta2);letter-spacing:.1em;padding-top:2px}
+.row .nm{font-size:12.5px;color:var(--ink);letter-spacing:.01em}
+.row .nm b{font-weight:500}
+.row .sub{font-family:var(--mono);font-size:10px;color:var(--meta);letter-spacing:.06em;margin-top:3px}
+.row .rt{text-align:right;font-family:var(--mono);font-size:10px;color:var(--meta);letter-spacing:.06em;white-space:nowrap}
+.row .rt .tag{display:inline-block;border:1px solid var(--line);padding:1px 5px;margin-left:4px;color:var(--ink2)}
+.pager{display:flex;align-items:center;gap:0;border-top:1px solid var(--line);flex:none}
+.pager button,.pager span{padding:9px 12px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--meta);border-right:1px solid var(--line);text-transform:uppercase}
+.pager button:hover:not([disabled]){color:var(--ink);background:var(--amber-w)}
+.pager button[disabled]{color:var(--meta2);cursor:not-allowed}
+.pager .sp{flex:1;border:0}
+.pager .note{color:var(--meta2);border:0}
+
+/* detail pane */
+.det{padding:18px 20px 22px}
+.det .eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--meta);text-transform:uppercase}
+.det h2{margin:8px 0 4px;font-family:var(--disp);font-weight:500;font-size:20px;letter-spacing:.06em;text-transform:uppercase}
+.det .path{font-family:var(--mono);font-size:10.5px;color:var(--meta);letter-spacing:.04em;word-break:break-all}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:14px 0 0;font-family:var(--mono);font-size:10.5px}
+.kv dt{color:var(--meta2);letter-spacing:.14em;text-transform:uppercase;font-size:9.5px;padding-top:1px}
+.kv dd{margin:0;color:var(--ink2);letter-spacing:.03em}
+.sec{margin-top:20px;border-top:1px solid var(--line);padding-top:12px}
+.sec>.h{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--meta);margin-bottom:10px}
+.sec>.h .sp{flex:1}
+.files{display:flex;flex-direction:column;border:1px solid var(--line)}
+.file{display:grid;grid-template-columns:1fr auto auto;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line2);align-items:center;text-align:left;font-family:var(--mono);font-size:10.5px;color:var(--ink2)}
+.file:last-child{border-bottom:0}
+.file:hover{background:rgba(198,151,102,.05)}
+.file.on{background:var(--amber-w);color:var(--ink)}
+.file .sz{color:var(--meta)}
+.file .role{border:1px solid var(--line);padding:1px 5px;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--meta)}
+.file .role.main{color:var(--amber);border-color:rgba(198,151,102,.4)}
+.file .role.opt{color:var(--info);border-color:rgba(127,163,181,.35)}
+.pack{
+  display:grid;grid-template-columns:1fr auto;gap:10px;padding:11px 12px;border:1px solid var(--line);margin-top:8px;text-align:left;
+  transition:border-color .5s var(--ease),background .5s var(--ease);
+}
+.pack:hover{border-color:var(--line-hi)}
+.pack.on{border-color:rgba(198,151,102,.55);background:var(--amber-w)}
+.pack .t{font-size:12px;color:var(--ink)}
+.pack .s{font-family:var(--mono);font-size:10px;color:var(--meta);letter-spacing:.05em;margin-top:3px}
+.pack .r{font-family:var(--mono);font-size:10px;color:var(--meta);text-align:right;white-space:nowrap}
+.report{border:1px solid var(--line);padding:12px 14px;background:rgba(11,10,9,.5);font-family:var(--mono);font-size:10.5px}
+.report .ln{display:flex;gap:10px;padding:2px 0;color:var(--ink2)}
+.report .ln::before{content:">";color:var(--meta2)}
+.report .ln.ok::before{content:"✓";color:var(--ok)}
+.report .ln.warn{color:var(--warn)}.report .ln.warn::before{content:"!";color:var(--warn)}
+.report .ln.bad{color:var(--bad)}.report .ln.bad::before{content:"×";color:var(--bad)}
+.actbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.btn-s{
+  border:1px solid var(--line);padding:8px 13px;font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--ink2);transition:all .5s var(--ease);
+}
+.btn-s:hover:not([disabled]){border-color:var(--line-hi);color:var(--ink);background:var(--amber-w)}
+.btn-s[disabled]{opacity:.38;cursor:not-allowed}
+.btn-s.pri{border-color:rgba(198,151,102,.6);color:var(--amber2);background:rgba(198,151,102,.10)}
+.btn-s.pri:hover:not([disabled]){background:rgba(198,151,102,.20)}
+.btn-s.danger{border-color:rgba(200,113,94,.5);color:var(--bad)}
+.mini{
+  border:1px solid var(--line);padding:3px 7px;font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--meta);transition:all .4s var(--ease);
+}
+.mini:hover:not([disabled]){color:var(--ink);border-color:var(--line-hi);background:var(--amber-w)}
+.mini[disabled]{opacity:.4;cursor:not-allowed}
+.mini.pri{border-color:rgba(198,151,102,.55);color:var(--amber2)}
+.empty{padding:34px 20px;text-align:center;color:var(--meta2);font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase}
+
+/* ============================================================
+   EDITOR — sub toolbar
+   ============================================================ */
+#subbar{
+  display:flex;align-items:stretch;border-bottom:1px solid var(--line);
+  background:rgba(20,17,15,.72);backdrop-filter:blur(12px);overflow:hidden;
+}
+.grp{display:flex;align-items:stretch;border-right:1px solid var(--line)}
+.grp .lbl{
+  display:flex;align-items:center;padding:0 9px 0 12px;font-family:var(--mono);font-size:9px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--meta2);white-space:nowrap;
+}
+.tb-btn{
+  display:flex;align-items:center;gap:7px;padding:0 11px;font-family:var(--mono);font-size:10px;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--meta);border-left:1px solid var(--line2);position:relative;white-space:nowrap;
+  transition:color .45s var(--ease),background .45s var(--ease);
+}
+.tb-btn:hover{color:var(--ink);background:rgba(198,151,102,.07)}
+.tb-btn.on{color:var(--ink);background:var(--amber-w)}
+.tb-btn.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--amber)}
+.tb-btn[disabled]{color:var(--meta2);cursor:not-allowed;background:none}
+.tb-btn .ic{width:13px;height:13px;flex:none;opacity:.85}
+.tb-btn .ic svg{width:13px;height:13px;display:block}
+.tb-btn .split{color:var(--meta2);margin-left:2px}
+.tb-btn .badge{font-size:9px;color:var(--warn);letter-spacing:.1em}
+#subbar .sp{flex:1;min-width:8px}
+
+/* ============================================================
+   EDITOR — work grid
+   ============================================================ */
+#work{display:grid;grid-template-columns:var(--tree) minmax(0,1fr) var(--props);min-height:0;min-width:0}
+#work.focus{grid-template-columns:0 minmax(0,1fr) 0}
+#work.focus #tree,#work.focus #props{display:none}
+#work.focus #viewport{border:0}
+
+/* ---------- Tree ---------- */
+#tree{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:rgba(11,10,9,.35)}
+#tree .tbar{display:flex;align-items:stretch;border-bottom:1px solid var(--line);flex:none}
+#tree .tbar .field{flex:1;display:flex;align-items:center;gap:8px;padding:0 10px;height:32px}
+#tree .tbar .field .k{font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--meta2);text-transform:uppercase}
+#tree .tbar input{flex:1;background:transparent;border:0;outline:0;font-family:var(--mono);font-size:11px;color:var(--ink)}
+#tree .tbar input::placeholder{color:var(--meta2)}
+#tree .acts{display:flex;flex:none;border-bottom:1px solid var(--line)}
+#tree .acts button{
+  flex:1;padding:7px 4px;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--meta);
+  border-right:1px solid var(--line2);transition:all .4s var(--ease);
+}
+#tree .acts button:last-child{border-right:0}
+#tree .acts button:hover:not([disabled]){color:var(--ink);background:var(--amber-w)}
+#tree .acts button[disabled]{color:var(--meta2);cursor:not-allowed}
+#tree .list{flex:1;min-height:0;overflow:auto;padding:6px 0 14px}
+.tsect{
+  display:flex;align-items:center;gap:8px;padding:10px 12px 5px;font-family:var(--mono);font-size:9px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--meta2);
+}
+.tsect .ln{flex:1;height:1px;background:var(--line2)}
+.node{
+  display:grid;grid-template-columns:14px 1fr auto;gap:6px;align-items:center;padding:4px 12px 4px 6px;
+  font-size:11.5px;color:var(--ink2);cursor:pointer;position:relative;white-space:nowrap;
+}
+.node:hover{background:rgba(198,151,102,.05);color:var(--ink)}
+.node.on{background:var(--amber-w);color:var(--ink)}
+.node.on::before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:var(--amber)}
+.node.hidden{opacity:.38}
+.node .tw{width:14px;height:14px;display:grid;place-items:center;color:var(--meta2);font-family:var(--mono);font-size:9px}
+.node .tw svg{width:8px;height:8px}
+.node .lbl{overflow:hidden;text-overflow:ellipsis}
+.node .lbl .kd{font-family:var(--mono);font-size:9.5px;color:var(--meta2);letter-spacing:.1em;margin-right:6px;text-transform:uppercase}
+.node .meta{font-family:var(--mono);font-size:9.5px;color:var(--meta2);letter-spacing:.06em}
+.node .eye{opacity:0;width:14px;height:14px;display:grid;place-items:center;color:var(--meta)}
+.node:hover .eye,.node.hidden .eye{opacity:.7}
+.node .eye:hover{color:var(--amber)}
+.node .stale{color:var(--warn)}
+#tree .foot{
+  flex:none;border-top:1px solid var(--line);padding:8px 12px;display:flex;gap:10px;align-items:center;
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--meta2);text-transform:uppercase;
+}
+
+/* ---------- Viewport ---------- */
+#viewport{position:relative;min-width:0;min-height:0;overflow:hidden;background:
+  radial-gradient(70% 60% at 50% 46%, rgba(198,151,102,.07), transparent 70%),
+  linear-gradient(180deg,rgba(20,17,15,.5),rgba(11,10,9,.9));}
+#viewport canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#viewport canvas.grabbing{cursor:grabbing}
+#viewport canvas.cross{cursor:crosshair}
+#viewport::before{ /* swiss grid */
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(var(--line2) 1px,transparent 1px),linear-gradient(90deg,var(--line2) 1px,transparent 1px);
+  background-size:64px 64px;
+  -webkit-mask-image:radial-gradient(75% 70% at 50% 50%,transparent 30%,#000 100%);
+          mask-image:radial-gradient(75% 70% at 50% 50%,transparent 30%,#000 100%);
+}
+.hud{position:absolute;pointer-events:none;z-index:5}
+.hud>*{pointer-events:auto}
+.glass{
+  background:linear-gradient(180deg,rgba(34,29,25,.62),rgba(11,10,9,.50));
+  backdrop-filter:blur(16px) contrast(1.05);-webkit-backdrop-filter:blur(16px) contrast(1.05);
+  border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 18px 40px -24px rgba(0,0,0,.9);
+}
+.vp-tl{left:14px;top:12px;display:flex;flex-direction:column;gap:8px}
+.vp-tr{right:14px;top:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.vp-bl{left:14px;bottom:14px;display:flex;flex-direction:column;gap:8px}
+.vp-br{right:14px;bottom:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.vp-bc{left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px;align-items:flex-end}
+
+.ident{padding:9px 12px 10px;min-width:230px}
+.ident .k{font-family:var(--mono);font-size:9px;letter-spacing:.2em;color:var(--meta2);text-transform:uppercase}
+.ident .t{font-size:13px;color:var(--ink);margin-top:3px;letter-spacing:.01em}
+.ident .s{font-family:var(--mono);font-size:9.5px;color:var(--meta);letter-spacing:.1em;margin-top:3px;text-transform:uppercase}
+.ident .rowx{display:flex;gap:10px;margin-top:7px;align-items:center}
+
+.gizmo{display:flex}
+.gizmo button{
+  width:34px;height:30px;display:grid;place-items:center;color:var(--meta);border-right:1px solid var(--line2);
+  transition:all .4s var(--ease);
+}
+.gizmo button:last-child{border-right:0}
+.gizmo button:hover{color:var(--ink);background:var(--amber-w)}
+.gizmo button.on{color:var(--amber);background:var(--amber-w)}
+.gizmo button svg{width:14px;height:14px}
+
+.vmenu{padding:6px 0;min-width:200px}
+.vmenu .mh{padding:6px 12px 7px;font-family:var(--mono);font-size:9px;letter-spacing:.2em;color:var(--meta2);text-transform:uppercase}
+.vmenu button{
+  display:flex;width:100%;align-items:center;gap:10px;padding:7px 12px;text-align:left;font-size:11.5px;color:var(--ink2);
+}
+.vmenu button:hover{background:var(--amber-w);color:var(--ink)}
+.vmenu button .kk{margin-left:auto;font-family:var(--mono);font-size:9.5px;color:var(--meta2);letter-spacing:.1em}
+.vmenu .sep{height:1px;background:var(--line);margin:5px 0}
+
+.obs{padding:11px 13px 12px;width:236px}
+.obs .mh{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:9px;letter-spacing:.2em;color:var(--meta2);text-transform:uppercase;margin-bottom:9px}
+.obs .mh .x{margin-left:auto;color:var(--meta)}
+.obs .r{display:grid;grid-template-columns:74px 1fr 42px;gap:8px;align-items:center;margin-top:7px}
+.obs .r label{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:var(--meta);text-transform:uppercase}
+.obs .r .v{font-family:var(--mono);font-size:10px;color:var(--ink2);text-align:right}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;height:14px;background:transparent;cursor:pointer;width:100%;
+}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--line-hi)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:2px;height:11px;background:var(--amber);margin-top:-5px}
+input[type=range]::-moz-range-track{height:1px;background:var(--line-hi)}
+input[type=range]::-moz-range-thumb{width:2px;height:11px;background:var(--amber);border:0;border-radius:0}
+
+.stats{padding:9px 12px;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:var(--meta);line-height:1.85;text-transform:uppercase;min-width:210px}
+.stats b{color:var(--ink2);font-weight:400}
+.stats .warn{color:var(--warn)}
+.stats .ok{color:var(--ok)}
+
+.hover{padding:8px 11px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--ink2);min-width:180px}
+.hover .h{color:var(--meta2);letter-spacing:.18em;text-transform:uppercase;font-size:9px;margin-bottom:4px}
+.hover .g{display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
+.hover .g span:nth-child(odd){color:var(--meta2)}
+.hover .g span:nth-child(even){color:var(--ink2);text-align:right}
+
+.warnbar{
+  display:flex;align-items:center;gap:12px;padding:9px 12px;border:1px solid rgba(217,164,65,.35);
+  background:linear-gradient(180deg,rgba(217,164,65,.10),rgba(217,164,65,.04));
+  font-size:11.5px;color:#E7C98A;max-width:520px;
+}
+.warnbar .ic{color:var(--warn);font-family:var(--mono)}
+.warnbar .sp{flex:1}
+
+.task{width:340px;padding:12px 14px 13px}
+.task .h{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;color:var(--ink2);text-transform:uppercase}
+.task .h .sp{flex:1}
+.task .h .pc{color:var(--amber)}
+.ticks{display:flex;gap:2px;margin:10px 0 8px;height:10px}
+.ticks i{flex:1;background:var(--line);transition:background .3s linear}
+.ticks i.on{background:var(--amber)}
+.task .msg{font-family:var(--mono);font-size:10px;color:var(--meta);letter-spacing:.06em}
+.task .foot{display:flex;gap:8px;margin-top:10px;justify-content:flex-end}
+
+.keys{padding:12px 14px 14px;width:392px}
+.keys .h{display:flex;align-items:center;font-family:var(--mono);font-size:9px;letter-spacing:.2em;color:var(--meta2);text-transform:uppercase;margin-bottom:10px}
+.keys .h .x{margin-left:auto;color:var(--meta)}
+.keys .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
+.keys .it{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line2)}
+.keys kbd{
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;border:1px solid var(--line);padding:2px 6px;color:var(--ink2);
+  background:rgba(228,223,215,.04);white-space:nowrap;
+}
+.keys .d{font-size:11.5px;color:var(--ink2)}
+
+.report-hud{width:400px;max-height:60vh;overflow:auto;padding:14px 16px 16px}
+.report-hud .h{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;color:var(--meta2);text-transform:uppercase}
+.report-hud .h .x{margin-left:auto;color:var(--meta)}
+.report-hud .big{display:flex;align-items:baseline;gap:10px;margin:12px 0 4px}
+.report-hud .big .n{font-family:var(--disp);font-size:30px;letter-spacing:.04em;color:var(--ink)}
+.report-hud .big .u{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--meta);text-transform:uppercase}
+.report-hud .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.report-hud .box{border:1px solid var(--line);padding:10px 11px}
+.report-hud .box .k{font-family:var(--mono);font-size:9px;letter-spacing:.18em;color:var(--meta2);text-transform:uppercase}
+.report-hud .box .v{font-family:var(--mono);font-size:13px;color:var(--ink);margin-top:5px}
+.report-hud .box .s{font-family:var(--mono);font-size:9.5px;color:var(--meta);margin-top:4px;letter-spacing:.05em}
+.brk{position:relative;padding:12px 14px 12px}
+.brk::before,.brk::after{content:"";position:absolute;width:12px;height:12px;border:1px solid var(--line-hi)}
+.brk::before{left:-1px;top:-1px;border-right:0;border-bottom:0}
+.brk::after{right:-1px;bottom:-1px;border-left:0;border-top:0}
+
+/* ---------- Command rail ---------- */
+#cmdbar{
+  display:flex;align-items:stretch;border-top:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(20,17,15,.7),rgba(11,10,9,.85));position:relative;
+}
+#cmdbar .cl{display:flex;align-items:center;padding:0 12px 0 14px;font-family:var(--mono);font-size:9px;letter-spacing:.2em;color:var(--meta2);text-transform:uppercase;white-space:nowrap}
+.fam{display:flex;align-items:stretch;border-left:1px solid var(--line)}
+.fam .main{
+  display:flex;align-items:center;gap:8px;padding:0 13px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink2);transition:all .45s var(--ease);white-space:nowrap;
+}
+.fam .main:hover{color:var(--ink);background:var(--amber-w)}
+.fam .main svg{width:13px;height:13px;opacity:.85}
+.fam .chev{width:26px;display:grid;place-items:center;color:var(--meta);border-left:1px solid var(--line2)}
+.fam .chev:hover{color:var(--amber);background:var(--amber-w)}
+.fam .chev svg{width:9px;height:9px}
+.fam.active .main{color:var(--amber);background:var(--amber-w)}
+#cmdbar .sp{flex:1}
+#cmdbar .hint{display:flex;align-items:center;gap:8px;padding:0 14px;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--meta2);text-transform:uppercase;white-space:nowrap}
+#cmdbar .hint kbd{border:1px solid var(--line);padding:1px 5px;color:var(--meta)}
+
+/* command panel (docked above cmdbar) */
+#cmdpanel{
+  position:absolute;left:0;right:0;bottom:100%;border-top:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(34,29,25,.9),rgba(11,10,9,.86));
+  backdrop-filter:blur(18px) contrast(1.05);-webkit-backdrop-filter:blur(18px) contrast(1.05);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 -30px 60px -40px rgba(0,0,0,.9);
+  transform:translateY(8px);opacity:0;pointer-events:none;transition:transform .6s var(--ease),opacity .45s var(--ease);
+  z-index:20;
+}
+#cmdpanel.on{transform:none;opacity:1;pointer-events:auto}
+.cp{display:grid;grid-template-columns:230px minmax(0,1fr) 250px;gap:0}
+.cp .steps{border-right:1px solid var(--line);padding:14px 16px}
+.cp .steps .ttl{font-family:var(--mono);font-size:9px;letter-spacing:.2em;color:var(--meta2);text-transform:uppercase}
+.cp .steps h4{margin:6px 0 12px;font-family:var(--disp);font-weight:500;font-size:15px;letter-spacing:.08em;text-transform:uppercase}
+.cp .steps ol{list-style:none;margin:0;padding:0;counter-reset:s}
+.cp .steps li{counter-increment:s;display:grid;grid-template-columns:20px 1fr;gap:8px;padding:7px 0;color:var(--meta);font-size:11.5px;border-bottom:1px solid var(--line2)}
+.cp .steps li::before{content:"0" counter(s);font-family:var(--mono);font-size:9.5px;color:var(--meta2);letter-spacing:.1em;padding-top:2px}
+.cp .steps li.cur{color:var(--ink)}
+.cp .steps li.cur::before{color:var(--amber)}
+.cp .steps li.done{color:var(--meta2)}
+.cp .steps li.done::before{content:"✓";color:var(--ok)}
+.cp .body{padding:14px 18px;min-width:0;max-height:220px;overflow:auto}
+.cp .body .ph{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;color:var(--meta2);text-transform:uppercase;margin-bottom:10px}
+.cp .side{border-left:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.cp .side .sp{flex:1}
+.cp .opt{padding:9px 10px;border:1px solid var(--line);text-align:left;transition:all .4s var(--ease)}
+.cp .opt:hover{border-color:var(--line-hi);background:var(--amber-w)}
+.cp .opt.on{border-color:rgba(198,151,102,.55);background:var(--amber-w)}
+.cp .opt .t{font-size:11.5px;color:var(--ink)}
+.cp .opt .s{font-family:var(--mono);font-size:9.5px;color:var(--meta);margin-top:3px;letter-spacing:.05em}
+.cp .note{font-family:var(--mono);font-size:9.5px;color:var(--meta2);letter-spacing:.08em;line-height:1.7}
+
+/* ============================================================
+   PROPERTIES
+   ============================================================ */
+#props{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:rgba(11,10,9,.35)}
+#props .scope{border-bottom:1px solid var(--line);padding:10px 14px 11px;flex:none}
+#props .scope .k{font-family:var(--mono);font-size:9px;letter-spacing:.2em;color:var(--meta2);text-transform:uppercase}
+#props .scope .t{font-size:13px;color:var(--ink);margin-top:3px}
+#props .scope .b{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.pill{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--line);padding:2px 6px;color:var(--meta)}
+.pill.i{color:var(--info);border-color:rgba(127,163,181,.35)}
+.pill.o{color:var(--amber);border-color:rgba(198,151,102,.4)}
+.pill.m{color:var(--bad);border-color:rgba(200,113,94,.4)}
+.pill.g{color:var(--meta2)}
+.views{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);flex:none}
+.views button{
+  padding:9px 6px;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--meta);
+  border-right:1px solid var(--line2);position:relative;line-height:1.35;transition:all .45s var(--ease);
+}
+.views button:last-child{border-right:0}
+.views button:hover{color:var(--ink)}
+.views button.on{color:var(--ink);background:var(--amber-w)}
+.views button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--amber)}
+.views button small{display:block;font-size:8.5px;letter-spacing:.18em;color:var(--meta2);margin-top:2px}
+.views button.on small{color:var(--amber)}
+.cats{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line);flex:none}
+.cats button{
+  padding:7px 9px;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;color:var(--meta);border-right:1px solid var(--line2);
+  border-bottom:1px solid var(--line2);transition:all .4s var(--ease);
+}
+.cats button:hover{color:var(--ink)}
+.cats button.on{color:var(--amber);background:var(--amber-w)}
+.cats button[disabled]{color:var(--meta2);opacity:.5;cursor:not-allowed}
+#props .scroll{flex:1;min-height:0;overflow:auto;padding-bottom:26px}
+.legacy{
+  margin:10px 12px 0;padding:8px 10px;border:1px solid var(--line);font-family:var(--mono);font-size:9.5px;
+  letter-spacing:.08em;color:var(--meta2);display:flex;gap:8px;align-items:center;
+}
+.legacy .sp{flex:1}
+.sec2{border-bottom:1px solid var(--line)}
+.sec2>.hd{
+  display:flex;align-items:center;gap:8px;padding:10px 12px 9px;width:100%;text-align:left;
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink2);
+}
+.sec2>.hd:hover{background:rgba(198,151,102,.05)}
+.sec2>.hd .tw{width:10px;height:10px;display:grid;place-items:center;color:var(--meta2)}
+.sec2>.hd .tw svg{width:7px;height:7px;transition:transform .5s var(--ease)}
+.sec2.closed>.hd .tw svg{transform:rotate(-90deg)}
+.sec2>.hd .cnt{color:var(--meta2);margin-left:auto}
+.sec2>.hd .help{width:15px;height:15px;display:grid;place-items:center;border:1px solid var(--line);color:var(--meta2);font-size:9px;font-family:var(--mono)}
+.sec2>.hd .help:hover{color:var(--amber);border-color:var(--amber)}
+.sec2 .bd{padding:0 12px 12px}
+.sec2.closed .bd{display:none}
+.sechelp{
+  margin:0 0 10px;padding:8px 10px;border-left:1px solid var(--amber);background:rgba(198,151,102,.06);
+  font-size:11px;color:var(--ink2);line-height:1.65;
+}
+.fld{display:grid;grid-template-columns:96px 1fr auto;gap:8px;align-items:center;padding:4px 0}
+.fld .lb{font-size:11px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fld .lb .u{font-family:var(--mono);font-size:9px;color:var(--meta2);margin-left:4px}
+.fld .ctl{display:flex;align-items:center;gap:6px;min-width:0}
+.fld .st{width:18px;height:16px;display:grid;place-items:center;font-family:var(--mono);font-size:9px;border:1px solid transparent;color:var(--meta2);cursor:pointer}
+.fld .st:hover{border-color:var(--line);color:var(--amber)}
+.fld .st.i{color:var(--info)}
+.fld .st.o{color:var(--amber)}
+.fld .st.m{color:var(--bad)}
+.inp{
+  width:100%;background:rgba(228,223,215,.03);border:1px solid var(--line);height:24px;padding:0 7px;outline:0;
+  font-family:var(--mono);font-size:11px;color:var(--ink);letter-spacing:.02em;transition:border-color .4s var(--ease),background .4s var(--ease);
+  font-variant-numeric:tabular-nums;
+}
+.inp:focus{border-color:rgba(198,151,102,.6);background:rgba(198,151,102,.06)}
+.inp:disabled{color:var(--meta2);background:transparent}
+.inp.inh{color:var(--ink2);border-style:dashed}
+.inp.mix{color:var(--bad)}
+.inp.sel{height:24px;padding:0 6px;cursor:pointer;text-transform:none;letter-spacing:.02em;font-size:11px;border-left:1px solid var(--line)}
+.xyz{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;width:100%}
+.xyz .ax{position:relative}
+.xyz .ax span{position:absolute;left:5px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:8.5px;color:var(--meta2);letter-spacing:.08em;pointer-events:none}
+.xyz .inp{padding-left:16px}
+.seg2{display:flex;width:100%;border:1px solid var(--line)}
+.seg2 button{
+  flex:1;height:22px;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;color:var(--meta);border-right:1px solid var(--line2);
+  transition:all .4s var(--ease);white-space:nowrap;
+}
+.seg2 button:last-child{border-right:0}
+.seg2 button:hover{color:var(--ink)}
+.seg2 button.on{color:var(--amber);background:var(--amber-w)}
+.chk{display:flex;align-items:center;gap:7px;cursor:pointer;font-size:11px;color:var(--ink2)}
+.chk i{width:12px;height:12px;border:1px solid var(--line-hi);display:grid;place-items:center;flex:none}
+.chk.on i{background:var(--amber);border-color:var(--amber)}
+.chk.on i::after{content:"";width:5px;height:5px;background:var(--bg0)}
+.chk[data-disabled]{opacity:.4;cursor:not-allowed}
+.curve{border:1px solid var(--line);background:rgba(11,10,9,.5);padding:8px}
+.curve svg{display:block;width:100%;height:92px;cursor:crosshair}
+.curve .ft{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.eff{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--meta2);text-transform:uppercase}
+.eff i{width:5px;height:5px;border-radius:50%;background:var(--ok)}
+.eff.l1 i{background:var(--warn)}
+.eff.l2 i{background:var(--bad)}
+.resline{display:grid;grid-template-columns:1fr auto;gap:8px;padding:4px 0;font-family:var(--mono);font-size:10.5px;border-bottom:1px solid var(--line2)}
+.resline .k{color:var(--meta)}
+.resline .v{color:var(--ink2);text-align:right}
+.resline .v.ok{color:var(--ok)}.resline .v.warn{color:var(--warn)}.resline .v.bad{color:var(--bad)}
+.stale-note{
+  margin:10px 12px 0;padding:8px 10px;border:1px solid rgba(217,164,65,.35);background:rgba(217,164,65,.07);
+  font-size:11px;color:#E7C98A;display:flex;gap:8px;align-items:center;
+}
+.stale-note .sp{flex:1}
+#props .foot{flex:none;border-top:1px solid var(--line);padding:8px 12px;display:flex;gap:6px;align-items:center}
+
+/* ============================================================
+   Popover / menu / dialogs
+   ============================================================ */
+#menu{
+  position:fixed;z-index:200;min-width:206px;padding:6px 0;display:none;
+  background:linear-gradient(180deg,rgba(34,29,25,.94),rgba(11,10,9,.92));
+  backdrop-filter:blur(18px) contrast(1.05);-webkit-backdrop-filter:blur(18px) contrast(1.05);
+  border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 30px 60px -30px #000;
+}
+#menu.on{display:block}
+#menu .mh{padding:6px 12px 7px;font-family:var(--mono);font-size:9px;letter-spacing:.2em;color:var(--meta2);text-transform:uppercase}
+#menu button{display:flex;width:100%;align-items:center;gap:10px;padding:7px 12px;text-align:left;font-size:11.5px;color:var(--ink2)}
+#menu button:hover{background:var(--amber-w);color:var(--ink)}
+#menu button[disabled]{color:var(--meta2);cursor:not-allowed}
+#menu button[disabled]:hover{background:none}
+#menu button .kk{margin-left:auto;font-family:var(--mono);font-size:9.5px;color:var(--meta2);letter-spacing:.08em}
+#menu .sep{height:1px;background:var(--line);margin:5px 0}
+#menu button.danger{color:var(--bad)}
+
+#modal{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;background:rgba(6,5,5,.62);backdrop-filter:blur(6px)}
+#modal.on{display:flex}
+.dlg{
+  width:min(560px,92vw);max-height:86vh;display:flex;flex-direction:column;position:relative;
+  background:linear-gradient(180deg,rgba(34,29,25,.94),rgba(11,10,9,.94));
+  border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 50px 90px -40px #000;
+}
+.dlg.wide{width:min(760px,94vw)}
+.dlg::before,.dlg::after{content:"";position:absolute;width:12px;height:12px;border:1px solid var(--line-hi);pointer-events:none}
+.dlg::before{left:-1px;top:-1px;border-right:0;border-bottom:0}
+.dlg::after{right:-1px;bottom:-1px;border-left:0;border-top:0}
+.dlg .dh{padding:14px 18px 12px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:12px}
+.dlg .dh .k{font-family:var(--mono);font-size:9px;letter-spacing:.2em;color:var(--meta2);text-transform:uppercase}
+.dlg .dh h3{margin:0;font-family:var(--disp);font-weight:500;font-size:16px;letter-spacing:.08em;text-transform:uppercase}
+.dlg .dh .x{margin-left:auto;font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--meta);text-transform:uppercase}
+.dlg .dh .x:hover{color:var(--ink)}
+.dlg .db{padding:16px 18px;overflow:auto}
+.dlg .df{padding:12px 18px 14px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center}
+.dlg .df .sp{flex:1}
+.dlg .df .note{font-family:var(--mono);font-size:9.5px;color:var(--meta2);letter-spacing:.1em;text-transform:uppercase}
+.dlg p{margin:0 0 10px;color:var(--ink2);line-height:1.7}
+.dlg .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.frow{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center;margin-bottom:9px}
+.frow label{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:var(--meta);text-transform:uppercase}
+.frow textarea{
+  width:100%;min-height:66px;background:rgba(228,223,215,.03);border:1px solid var(--line);outline:0;padding:7px 8px;
+  font-family:var(--mono);font-size:11px;color:var(--ink);resize:vertical;
+}
+.frow textarea:focus{border-color:rgba(198,151,102,.6)}
+.fmt{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--line)}
+.fmt button{
+  padding:10px 6px;border-right:1px solid var(--line2);text-align:left;position:relative;transition:all .4s var(--ease);
+}
+.fmt button:last-child{border-right:0}
+.fmt button:hover{background:rgba(198,151,102,.05)}
+.fmt button.on{background:var(--amber-w)}
+.fmt button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--amber)}
+.fmt .e{font-family:var(--disp);font-size:14px;letter-spacing:.1em;color:var(--ink)}
+.fmt .l{font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--meta);margin-top:4px;line-height:1.5}
+.fmt button.on .l{color:var(--amber)}
+.est{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);margin-top:12px}
+.est div{padding:10px 11px;border-right:1px solid var(--line2)}
+.est div:last-child{border-right:0}
+.est .k{font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--meta2);text-transform:uppercase}
+.est .v{font-family:var(--mono);font-size:13px;color:var(--ink);margin-top:5px}
+.est .s{font-family:var(--mono);font-size:9px;color:var(--meta);margin-top:3px;letter-spacing:.06em}
+.risk{border:1px solid rgba(217,164,65,.35);background:rgba(217,164,65,.07);padding:10px 12px;margin-top:12px;font-size:11.5px;color:#E7C98A;line-height:1.7}
+.risk.bad{border-color:rgba(200,113,94,.4);background:rgba(200,113,94,.07);color:#E0A090}
+.risk.ok{border-color:rgba(143,176,138,.35);background:rgba(143,176,138,.06);color:#B8D1B3}
+.dlg .ticks{height:12px;margin:14px 0 10px}
+.dlg .prog-msg{font-family:var(--mono);font-size:10px;color:var(--meta);letter-spacing:.06em}
+.dlres{border:1px solid var(--line);padding:10px 12px;margin-top:12px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.dlres .n{font-family:var(--mono);font-size:11px;color:var(--ink)}
+.dlres .s{font-family:var(--mono);font-size:9.5px;color:var(--meta);margin-top:3px;letter-spacing:.06em}
+
+/* toast */
+#toast{position:fixed;right:20px;bottom:20px;z-index:400;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.tst{
+  padding:9px 12px;border:1px solid var(--line);background:rgba(11,10,9,.9);backdrop-filter:blur(14px);
+  font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--ink2);text-transform:uppercase;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 20px 40px -24px #000;
+  display:flex;gap:10px;align-items:center;animation:tin .5s var(--ease);
+}
+.tst b{color:var(--amber);font-weight:400}
+.tst.bad b{color:var(--bad)}.tst.ok b{color:var(--ok)}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#boot{position:fixed;inset:0;z-index:500;display:grid;place-items:center;background:var(--bg0);transition:opacity .9s var(--ease)}
+#boot.off{opacity:0;pointer-events:none}
+#boot .b{text-align:center}
+#boot .b .n{font-family:var(--disp);font-size:22px;letter-spacing:.3em;text-transform:uppercase}
+#boot .b .s{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--meta2);margin-top:10px;text-transform:uppercase}
+#boot .b .ln{width:180px;height:1px;background:var(--line);margin:14px auto 0;position:relative;overflow:hidden}
+#boot .b .ln i{position:absolute;left:0;top:0;height:100%;width:40%;background:var(--amber);animation:bl 1.1s var(--ease) infinite}
+@keyframes bl{from{left:-40%}to{left:100%}}
+</style>
+</head>
+<body>
+
+<div id="boot"><div class="b">
+  <div class="n">Snowglass</div>
+  <div class="s">正在装载工程 · A1_qwen_3.5_4B_Q3KXL</div>
+  <div class="ln"><i></i></div>
+</div></div>
+
+<div id="app">
+
+  <!-- ===================== LEFT META RAIL ===================== -->
+  <aside id="rail">
+    <div class="brand" title="Snowglass">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#C69766" stroke-width="1">
+        <path d="M8 1v14M1 8h14M3.2 3.2l9.6 9.6M12.8 3.2L3.2 12.8"/>
+      </svg>
+    </div>
+    <div class="ver"><b>0.9</b>26<br>28</div>
+    <div class="swatches" title="灰度状态">
+      <i style="background:#E4DFD7"></i><i style="background:#8E8880"></i><i style="background:#C69766"></i>
+    </div>
+    <div class="slot" title="当前工程缩略">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#8E8880" stroke-width="1">
+        <rect x="2" y="2" width="5" height="5"/><rect x="9" y="2" width="5" height="5"/><rect x="2" y="9" width="5" height="5"/><rect x="9" y="9" width="5" height="5"/>
+      </svg>
+    </div>
+    <div class="vtext">DALIAN · 38.88N 121.61E</div>
+    <div class="rail-rule"></div>
+    <div class="vtext">Qwen3.5-4B · Q3_K_XL</div>
+    <div class="spacer"></div>
+    <div class="vtext b" id="railFocus">专注模式 · 关</div>
+    <div class="dot" id="railDot"></div>
+    <div class="k" id="railSvc">SVC</div>
+  </aside>
+
+  <!-- ===================== MAIN ===================== -->
+  <div id="main">
+
+    <!-- TOP BAR -->
+    <header id="topbar">
+      <div class="seg" role="tablist" aria-label="工作区">
+        <button id="ws-model" data-ws="model">模型工作区</button>
+        <button id="ws-editor" data-ws="editor" class="on">编辑器工作区</button>
+      </div>
+      <div class="tb">
+        <button class="btn" id="tb-open">打开模型</button>
+        <button class="btn" id="tb-save">保存</button>
+        <button class="btn" id="tb-saveas">另存为</button>
+      </div>
+      <div class="proj">
+        <span class="name" id="projName">A1_qwen_3.5_4B_Q3KXL</span>
+        <span class="dirty" id="projDirty">● 未保存</span>
+        <span class="sub" id="projSub">Qwen3.5-4B · Q3_K_XL · 36 层 · 2.61 GB</span>
+      </div>
+      <button class="svc" id="svcBtn" title="点击查看本机服务">
+        <span class="led"></span><span id="svcTxt">本机服务 · 已连接</span>
+      </button>
+    </header>
+
+    <!-- ==================== MODEL WORKSPACE ==================== -->
+    <section class="view" id="v-model">
+      <div class="mw-head">
+        <div>
+          <div class="eyebrow">模型工作区 · 顶层任务</div>
+          <h1>打开<span>模型</span></h1>
+        </div>
+        <div class="aside">
+          当前工程 <b id="mwCur">A1_qwen_3.5_4B_Q3KXL</b><br>
+          模型库 <b>Hugging Face</b><br>
+          服务 <b id="mwSvc">已连接</b>
+        </div>
+      </div>
+
+      <div class="mw-modes" role="tablist">
+        <button class="mw-mode on" data-mode="import">
+          <div class="idx">方式 A</div>
+          <div class="t">导入模型文件</div>
+          <div class="d">在线模型库（当前为 Hugging Face）或本机 GGUF / safetensors / 索引 / 模型目录</div>
+        </button>
+        <button class="mw-mode" data-mode="project">
+          <div class="idx">方式 B</div>
+          <div class="t">打开已有 .snowglass</div>
+          <div class="d">最近工程与本机工程；只检查并加入候选，最后明确打开所选模型</div>
+        </button>
+      </div>
+
+      <!-- MODE A -->
+      <div class="mw-body" id="mw-import">
+        <div class="pane">
+          <div class="src-tabs">
+            <button class="on" data-src="online">在线模型库</button>
+            <button data-src="local">本地文件</button>
+          </div>
+
+          <!-- ONLINE -->
+          <div id="src-online" style="display:flex;flex-direction:column;min-height:0;flex:1">
+            <div class="qbar">
+              <div class="field">
+                <span class="k">搜索</span>
+                <input type="text" id="q-online" value="qwen3.5 4b gguf" placeholder="仓库名、关键词、标签">
+              </div>
+              <button class="go" id="btn-search">检索</button>
+            </div>
+            <div class="filterbar">
+              <button class="chip on" data-fmt="all">全部</button>
+              <button class="chip" data-fmt="gguf">GGUF</button>
+              <button class="chip" data-fmt="safetensors">safetensors</button>
+              <span class="lbl">排序</span>
+              <select class="sel" id="sort-online">
+                <option value="rel">相关度</option><option value="upd">最近更新</option>
+                <option value="dl">下载量</option><option value="like">喜欢</option>
+              </select>
+              <span class="sp"></span>
+              <button class="chip" id="btn-manual">手动填写仓库 / Revision</button>
+            </div>
+            <div class="pane-h">
+              <span>仓库结果</span><span class="grow"></span>
+              <span class="count" id="online-count">—</span>
+            </div>
+            <div class="pane-b"><div class="rows" id="online-rows"></div></div>
+            <div class="pager">
+              <button id="pg-prev">‹ 上一页</button>
+              <span id="pg-no">1</span>
+              <button id="pg-next">下一页 ›</button>
+              <span class="sp"></span>
+              <span class="note">结果数量上限 100 · 每页 20</span>
+            </div>
+          </div>
+
+          <!-- LOCAL -->
+          <div id="src-local" style="display:none;flex-direction:column;min-height:0;flex:1">
+            <div class="qbar">
+              <div class="field">
+                <span class="k">路径</span>
+                <input type="text" id="q-local-path" value="E:\E_Vault\models\qwen35" placeholder="本机模型目录">
+              </div>
+              <button class="go" id="btn-scan">扫描</button>
+            </div>
+            <div class="filterbar">
+              <button class="chip on" data-lfmt="all">全部</button>
+              <button class="chip" data-lfmt="gguf">GGUF</button>
+              <button class="chip" data-lfmt="safetensors">safetensors</button>
+              <span class="sp"></span>
+              <button class="chip" id="btn-refresh">刷新清单</button>
+            </div>
+            <div class="qbar" style="border-bottom:1px solid var(--line)">
+              <div class="field">
+                <span class="k">清单搜索</span>
+                <input type="text" id="q-local" placeholder="按文件名、量化、目录筛选">
+              </div>
+            </div>
+            <div class="pane-h"><span>本机模型清单</span><span class="grow"></span><span class="count" id="local-count">—</span></div>
+            <div class="pane-b"><div class="rows" id="local-rows"></div></div>
+          </div>
+        </div>
+
+        <div class="pane">
+          <div class="pane-h">
+            <span>详情</span><span class="grow"></span>
+            <span class="count" id="det-kind">未选择</span>
+          </div>
+          <div class="pane-b"><div class="det" id="det"></div></div>
+        </div>
+      </div>
+
+      <!-- MODE B -->
+      <div class="mw-body" id="mw-project" style="display:none">
+        <div class="pane">
+          <div class="qbar">
+            <div class="field">
+              <span class="k">搜索</span>
+              <input type="text" id="q-proj" placeholder="按工程名称、模型名称或目录">
+            </div>
+          </div>
+          <div class="filterbar">
+            <span class="lbl">来源</span>
+            <button class="chip on" data-pf="all">全部</button>
+            <button class="chip" data-pf="recent">最近工程</button>
+            <button class="chip" data-pf="local">本机工程</button>
+            <span class="sp"></span>
+            <button class="chip" id="btn-adddir">＋ 添加 .snowglass 目录</button>
+          </div>
+          <div class="pane-h"><span>工程列表</span><span class="grow"></span><span class="count" id="proj-count">—</span></div>
+          <div class="pane-b"><div class="rows" id="proj-rows"></div></div>
+          <div class="pager">
+            <button id="btn-recover" class="mini" style="margin:8px 12px">恢复旧 JSON 编辑状态</button>
+            <span class="sp"></span>
+            <span class="note">打开工程不复制原始权重</span>
+          </div>
+        </div>
+        <div class="pane">
+          <div class="pane-h"><span>工程详情</span><span class="grow"></span><span class="count" id="pdet-kind">未选择</span></div>
+          <div class="pane-b"><div class="det" id="pdet"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== EDITOR WORKSPACE ==================== -->
+    <section class="view on" id="v-editor">
+
+      <!-- SUB TOOLBAR -->
+      <div id="subbar">
+        <div class="grp">
+          <span class="lbl">显示</span>
+          <button class="tb-btn on" data-view="prep">准备</button>
+          <button class="tb-btn" data-view="l1">一级预览</button>
+          <button class="tb-btn" data-view="l2">二级预览</button>
+        </div>
+        <div class="grp">
+          <span class="lbl">方案</span>
+          <button class="tb-btn" id="btn-l1plan"><span class="ic">◧</span><span id="l1planTxt">一级 · 当前工作稿</span><span class="split">▾</span></button>
+          <button class="tb-btn" id="btn-l2plan"><span class="ic">◨</span><span id="l2planTxt">二级 · 当前工作稿</span><span class="split">▾</span></button>
+          <button class="tb-btn on" id="btn-env">块包络</button>
+        </div>
+        <div class="grp">
+          <span class="lbl">计算</span>
+          <button class="tb-btn" id="btn-range"><span class="ic">⊞</span><span id="rangeTxt">范围 · 作品范围</span><span class="split">▾</span></button>
+          <button class="tb-btn" id="btn-gmap">保存灰度映射</button>
+          <button class="tb-btn" id="btn-l1">一级切片<span class="split">▾</span></button>
+          <button class="tb-btn" id="btn-l2">二级切片<span class="split">▾</span></button>
+        </div>
+        <div class="grp">
+          <button class="tb-btn" id="btn-export">导出</button>
+          <button class="tb-btn" id="btn-undo" disabled>撤销</button>
+          <button class="tb-btn" id="btn-redo" disabled>重做</button>
+          <button class="tb-btn" id="btn-report">后验报告</button>
+          <button class="tb-btn" id="btn-focus">专注模式</button>
+        </div>
+        <span class="sp"></span>
+        <div class="grp" style="border-right:0">
+          <span class="lbl" id="subHint">切换显示不等于重新计算</span>
+        </div>
+      </div>
+
+      <!-- WORK GRID -->
+      <div id="work">
+
+        <!-- TREE -->
+        <aside id="tree">
+          <div class="tbar">
+            <div class="field">
+              <span class="k">树</span>
+              <input type="text" id="tree-q" placeholder="搜索对象、组、标注">
+            </div>
+          </div>
+          <div class="acts">
+            <button id="tr-group" title="将所选对象打组">打组</button>
+            <button id="tr-ungroup" title="炸开所选组">解组</button>
+            <button id="tr-ungroup-keep" title="炸开但保留成员当前参数">解组保留</button>
+            <button id="tr-del" title="删除所选">删除</button>
+          </div>
+          <div class="list" id="tree-list"></div>
+          <div class="foot">
+            <span id="tree-sel">未选择</span><span style="flex:1"></span><span>组是操作关系 · 不复制对象</span>
+          </div>
+        </aside>
+
+        <!-- VIEWPORT -->
+        <main id="viewport">
+          <canvas id="cv"></canvas>
+
+          <div class="hud vp-tl">
+            <div class="glass ident" id="ident">
+              <div class="k">当前选择</div>
+              <div class="t" id="identT">—</div>
+              <div class="s" id="identS">—</div>
+              <div class="rowx">
+                <span class="pill" id="identKind">—</span>
+                <span class="pill" id="identState">—</span>
+              </div>
+            </div>
+            <div class="glass gizmo" id="gizmo">
+              <button data-g="move" class="on" title="移动手柄 (W)">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1"><path d="M8 1v14M1 8h14M8 1l-2 2M8 1l2 2M8 15l-2-2M8 15l2-2M1 8l2-2M1 8l2 2M15 8l-2-2M15 8l-2 2"/></svg>
+              </button>
+              <button data-g="rot" title="旋转手柄 (E) · 90° 吸附">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1"><path d="M13 8a5 5 0 1 1-2-4"/><path d="M11 1v3h3"/></svg>
+              </button>
+              <button data-g="scl" title="缩放手柄 (R)">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1"><path d="M2 14L14 2M14 2H9M14 2v5M2 14h5M2 14V9"/></svg>
+              </button>
+              <button data-g="off" title="关闭手柄 (Q)">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1"><path d="M3 3l10 10M13 3L3 13"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="hud vp-tr">
+            <div class="glass gizmo" id="vbtns">
+              <button id="v-fit" title="全景 (F)">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></svg>
+              </button>
+              <button id="v-focus" title="聚焦所选 (G)">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1"><circle cx="8" cy="8" r="3"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3"/></svg>
+              </button>
+              <button id="v-front" title="正面 (1)">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1"><rect x="2" y="3" width="12" height="10"/><path d="M2 8h12M8 3v10"/></svg>
+              </button>
+              <button id="v-iso" title="隔离选区 (I)">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1"><rect x="5" y="5" width="6" height="6"/><path d="M1 1h4M11 1h4M1 15h4M11 15h4" stroke-dasharray="2 2"/></svg>
+              </button>
+              <button id="v-obs" title="观察设置与屏幕曝光 (O)">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1"><circle cx="8" cy="8" r="3.2"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2"/></svg>
+              </button>
+              <button id="v-keys" title="键位帮助 (?)">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1"><rect x="1.5" y="4" width="13" height="8"/><path d="M4 7h1M6.5 7h1M9 7h1M11.5 7h1M4.5 10h7"/></svg>
+              </button>
+              <button id="v-menu" title="视图菜单">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
+              </button>
+            </div>
+            <div class="glass obs" id="obsPanel" style="display:none">
+              <div class="mh"><span>观察设置</span><span class="x" id="obsClose">✕</span></div>
+              <div class="r"><label>屏幕曝光</label><input type="range" id="obs-exp" min="0.4" max="2.2" step="0.05" value="1.05"><span class="v" id="obs-exp-v">1.05</span></div>
+              <div class="r"><label>显示精度</label><input type="range" id="obs-prec" min="1" max="4" step="1" value="2"><span class="v" id="obs-prec-v">2 / 4</span></div>
+              <div class="r"><label>点上限</label><input type="range" id="obs-cap" min="20" max="400" step="20" value="220"><span class="v" id="obs-cap-v">220k</span></div>
+              <div class="r" style="grid-template-columns:74px 1fr"><label>环境光</label><div class="seg2" id="obs-amb"><button class="on">琥珀</button><button>中性</button><button>冷</button></div></div>
+            </div>
+            <div class="glass keys" id="keysPanel" style="display:none">
+              <div class="h"><span>键位与鼠标语义</span><span class="x" id="keysClose">✕</span></div>
+              <div class="grid">
+                <div class="it"><kbd>左键拖动</kbd><span class="d">旋转视角</span></div>
+                <div class="it"><kbd>右键拖动</kbd><span class="d">平移视图</span></div>
+                <div class="it"><kbd>滚轮</kbd><span class="d">缩放</span></div>
+                <div class="it"><kbd>Shift+左键</kbd><span class="d">框选</span></div>
+                <div class="it"><kbd>左→右</kbd><span class="d">完整包含</span></div>
+                <div class="it"><kbd>右→左</kbd><span class="d">相交交叉</span></div>
+                <div class="it"><kbd>单击</kbd><span class="d">替换选择</span></div>
+                <div class="it"><kbd>Ctrl/Cmd 单击</kbd><span class="d">跳选</span></div>
+                <div class="it"><kbd>W / E / R / Q</kbd><span class="d">移动 / 旋转 / 缩放 / 关手柄</span></div>
+                <div class="it"><kbd>F / G / 1 / I</kbd><span class="d">全景 / 聚焦 / 正面 / 隔离</span></div>
+                <div class="it"><kbd>Shift</kbd><span class="d">旋转抓手 90° 吸附（可自由旋转）</span></div>
+                <div class="it"><kbd>Esc</kbd><span class="d">取消命令 / 关闭面板</span></div>
+              </div>
+            </div>
+            <div class="glass vmenu" id="vmenu" style="display:none">
+              <div class="mh">视图</div>
+              <button data-act="fit">全景<span class="kk">F</span></button>
+              <button data-act="focus">聚焦所选<span class="kk">G</span></button>
+              <button data-act="front">正面<span class="kk">1</span></button>
+              <button data-act="top">顶视<span class="kk">2</span></button>
+              <button data-act="side">侧视<span class="kk">3</span></button>
+              <div class="sep"></div>
+              <button data-act="iso">隔离选区<span class="kk">I</span></button>
+              <button data-act="obs">观察设置与屏幕曝光<span class="kk">O</span></button>
+              <div class="sep"></div>
+              <button data-act="keys">键位帮助<span class="kk">?</span></button>
+            </div>
+          </div>
+
+          <div class="hud vp-bl">
+            <div class="glass warnbar" id="warnbar">
+              <span class="ic">!</span>
+              <span id="warnTxt">原始权重来源缺失：E:\E_Vault\models\qwen35\Qwen3.5-4B-Q3_K_XL.gguf</span>
+              <span class="sp"></span>
+              <button class="mini pri" id="btn-reloc">重定位来源</button>
+            </div>
+            <div class="glass hover" id="hover" style="display:none">
+              <div class="h">悬停</div>
+              <div class="g" id="hoverG"></div>
+            </div>
+          </div>
+
+          <div class="hud vp-br">
+            <div class="glass report-hud" id="reportHud" style="display:none">
+              <div class="h"><span>后验报告 · 一级工作稿</span><span class="x" id="reportClose">✕</span></div>
+              <div class="big"><span class="n num" id="repBig">0</span><span class="u">正灰度格 / 候选格</span></div>
+              <div class="cols">
+                <div class="box"><div class="k">候选格</div><div class="v num" id="repCand">0</div><div class="s">作品范围内全部 cell</div></div>
+                <div class="box"><div class="k">每格合并量</div><div class="v num" id="repMerge">0</div><div class="s">二级 subcell 平均</div></div>
+                <div class="box"><div class="k">几何风险</div><div class="v num" id="repRisk">—</div><div class="s" id="repRiskS">—</div></div>
+                <div class="box"><div class="k">来源</div><div class="v" id="repSrc" style="font-size:11px">—</div><div class="s">一级统计来源</div></div>
+              </div>
+              <div class="report" style="margin-top:12px" id="repLog"></div>
+            </div>
+            <div class="glass stats" id="stats">
+              <div>视图 <b id="stView">准备</b> · <span id="stStale" class="warn">二级需更新</span></div>
+              <div>候选格 <b class="num" id="stCand">0</b> · 正灰度 <b class="num" id="stPos">0</b></div>
+              <div>显示精度 <b id="stPrec">2 / 4</b> · 点上限 <b id="stCap">220k</b></div>
+              <div>相机 <b class="num" id="stCam">—</b></div>
+            </div>
+          </div>
+
+          <div class="hud vp-bc">
+            <div class="glass task" id="task" style="display:none">
+              <div class="h"><span id="taskT">任务</span><span class="sp"></span><span class="pc num" id="taskPc">0%</span></div>
+              <div class="ticks" id="taskTicks"></div>
+              <div class="msg" id="taskMsg">—</div>
+              <div class="foot">
+                <button class="mini" id="taskCancel">取消</button>
+                <button class="mini pri" id="taskDownload" style="display:none">下载结果</button>
+              </div>
+            </div>
+          </div>
+        </main>
+
+        <!-- PROPERTIES -->
+        <aside id="props">
+          <div class="scope">
+            <div class="k">当前作用域</div>
+            <div class="t" id="pScope">—</div>
+            <div class="b" id="pPills"></div>
+          </div>
+          <div class="views" id="pViews">
+            <button class="on" data-pv="general">通用<small>完整参数</small></button>
+            <button data-pv="l1c">一级 Critical<small>模型到数据</small></button>
+            <button data-pv="l2c">二级 Critical<small>灰度到加工</small></button>
+          </div>
+          <div class="cats" id="pCats"></div>
+          <div class="scroll" id="pScroll"></div>
+          <div class="foot">
+            <button class="mini" id="pResetAll">全部恢复继承</button>
+            <span style="flex:1"></span>
+            <span class="mono-s" id="pFoot">切换视图不改变对象</span>
+          </div>
+        </aside>
+      </div>
+
+      <!-- COMMAND RAIL -->
+      <div id="cmdbar">
+        <span class="cl">编辑命令</span>
+        <div class="fam" data-fam="blank">
+          <button class="main" data-cmd="blank"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1"><rect x="2" y="4" width="12" height="8"/></svg>毛坯</button>
+          <button class="chev" data-chev="blank" title="展开毛坯命令">▾</button>
+        </div>
+        <div class="fam" data-fam="vis">
+          <button class="main" data-cmd="vis"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1"><path d="M1 8s2.6-5 7-5 7 5 7 5-2.6 5-7 5-7-5-7-5z"/><circle cx="8" cy="8" r="2"/></svg>隐藏 / 显示</button>
+          <button class="chev" data-chev="vis" title="展开可见性命令">▾</button>
+        </div>
+        <div class="fam" data-fam="group">
+          <button class="main" data-cmd="group"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1"><rect x="1.5" y="1.5" width="6" height="6"/><rect x="8.5" y="8.5" width="6" height="6"/><path d="M8.5 4.5h3v3M7.5 11.5h-3v-3"/></svg>组</button>
+          <button class="chev" data-chev="group" title="展开组命令">▾</button>
+        </div>
+        <div class="fam" data-fam="text">
+          <button class="main" data-cmd="text"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1"><path d="M2 3h12M8 3v10M5.5 13h5"/></svg>文本</button>
+          <button class="chev" data-chev="text" title="展开文本命令">▾</button>
+        </div>
+        <span class="sp"></span>
+        <span class="hint"><kbd>Esc</kbd> 取消命令 · <kbd>Shift</kbd>+左键 框选 · <kbd>右键</kbd> 对象菜单</span>
+
+        <!-- COMMAND PANEL -->
+        <div id="cmdpanel"><div class="cp">
+          <div class="steps" id="cpSteps"></div>
+          <div class="body" id="cpBody"></div>
+          <div class="side" id="cpSide"></div>
+        </div></div>
+      </div>
+
+    </section>
+  </div>
+</div>
+
+<!-- CONTEXT MENU -->
+<div id="menu"></div>
+
+<!-- MODAL -->
+<div id="modal"><div class="dlg" id="dlg"></div></div>
+
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+   SNOWGLASS ref1 prototype — state, data, render
+   ============================================================ */
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = n => Number(n).toLocaleString('en-US');
+
+/* ---------------- sample data ---------------- */
+const REPOS = [
+  {id:'r1',name:'Qwen/Qwen3.5-4B-GGUF',fmt:'gguf',dl:412800,like:2380,upd:'2026-12-19',rev:'main',
+   desc:'Qwen3.5-4B 的官方 GGUF 量化包，含 mmproj 视觉附件。',
+   files:[
+     {n:'Qwen3.5-4B-Q3_K_XL.gguf',sz:'2.61 GB',role:'主体',main:true},
+     {n:'Qwen3.5-4B-Q4_K_M.gguf',sz:'3.12 GB',role:'候选',main:true},
+     {n:'Qwen3.5-4B-Q5_K_M.gguf',sz:'3.78 GB',role:'候选',main:true},
+     {n:'mmproj-Qwen3.5-4B-f16.gguf',sz:'1.09 GB',role:'视觉附件',opt:true},
+     {n:'README.md',sz:'14 KB',role:'文档',opt:true}
+   ]},
+  {id:'r2',name:'unsloth/Qwen3.5-4B-GGUF',fmt:'gguf',dl:188300,like:612,upd:'2026-12-22',rev:'main',
+   desc:'社区量化版，提供 Q2_K 到 Q8_0 全档位。',
+   files:[
+     {n:'Qwen3.5-4B-Q2_K.gguf',sz:'1.71 GB',role:'候选',main:true},
+     {n:'Qwen3.5-4B-Q3_K_XL.gguf',sz:'2.61 GB',role:'主体',main:true},
+     {n:'Qwen3.5-4B-Q8_0.gguf',sz:'4.90 GB',role:'候选',main:true}
+   ]},
+  {id:'r3',name:'Qwen/Qwen3.5-4B',fmt:'safetensors',dl:256400,like:1204,upd:'2026-12-11',rev:'refs/pr/14',
+   desc:'safetensors 分片权重 + config + index。',
+   files:[
+     {n:'model.safetensors.index.json',sz:'42 KB',role:'索引',main:true},
+     {n:'model-00001-of-00003.safetensors',sz:'3.90 GB',role:'分片',main:true},
+     {n:'model-00002-of-00003.safetensors',sz:'3.86 GB',role:'分片',main:true},
+     {n:'model-00003-of-00003.safetensors',sz:'1.12 GB',role:'分片',main:true},
+     {n:'config.json',sz:'3.2 KB',role:'配置',main:true}
+   ]},
+  {id:'r4',name:'bartowski/Qwen3.5-4B-GGUF',fmt:'gguf',dl:96400,like:288,upd:'2026-12-03',rev:'main',
+   desc:'含 imatrix 校准的量化包，体积略大。',
+   files:[
+     {n:'Qwen3.5-4B-Q4_K_M-imat.gguf',sz:'3.19 GB',role:'主体',main:true},
+     {n:'Qwen3.5-4B-Q3_K_XL-imat.gguf',sz:'2.68 GB',role:'候选',main:true}
+   ]},
+  {id:'r5',name:'Qwen/Qwen3.5-4B-Instruct',fmt:'safetensors',dl:143900,like:540,upd:'2026-12-08',rev:'main',
+   desc:'指令微调权重，层结构与基座一致。',
+   files:[
+     {n:'model.safetensors.index.json',sz:'40 KB',role:'索引',main:true},
+     {n:'model-00001-of-00002.safetensors',sz:'4.10 GB',role:'分片',main:true},
+     {n:'model-00002-of-00002.safetensors',sz:'3.52 GB',role:'分片',main:true},
+     {n:'config.json',sz:'3.2 KB',role:'配置',main:true}
+   ]}
+];
+const LOCAL = [
+  {id:'l1',name:'Qwen3.5-4B-Q3_K_XL.gguf',fmt:'gguf',dir:'E:\\E_Vault\\models\\qwen35',sz:'2.61 GB',upd:'2026-11-30 18:02',
+   files:[{n:'Qwen3.5-4B-Q3_K_XL.gguf',sz:'2.61 GB',role:'主体',main:true},{n:'mmproj-Qwen3.5-4B-f16.gguf',sz:'1.09 GB',role:'视觉附件',opt:true}]},
+  {id:'l2',name:'Qwen3.5-4B-Q4_K_M.gguf',fmt:'gguf',dir:'E:\\E_Vault\\models\\qwen35',sz:'3.12 GB',upd:'2026-11-30 18:04',
+   files:[{n:'Qwen3.5-4B-Q4_K_M.gguf',sz:'3.12 GB',role:'主体',main:true}]},
+  {id:'l3',name:'Qwen3.5-4B (safetensors)',fmt:'safetensors',dir:'E:\\E_Vault\\models\\qwen35\\hf',sz:'8.88 GB',upd:'2026-12-11 09:20',
+   files:[{n:'model.safetensors.index.json',sz:'42 KB',role:'索引',main:true},{n:'model-00001-of-00003.safetensors',sz:'3.90 GB',role:'分片',main:true},{n:'model-00002-of-00003.safetensors',sz:'3.86 GB',role:'分片',main:true},{n:'model-00003-of-00003.safetensors',sz:'1.12 GB',role:'分片',main:true},{n:'config.json',sz:'3.2 KB',role:'配置',main:true}]},
+  {id:'l4',name:'zz-arch-mamba.snowglass',fmt:'gguf',dir:'E:\\E_Vault\\CC_Formed_Projs2\\snowglass\\projects',sz:'1.34 GB',upd:'2026-12-01 04:18',
+   files:[{n:'zz-arch-mamba-Q4_K_M.gguf',sz:'1.34 GB',role:'主体',main:true}]}
+];
+const PROJECTS = [
+  {id:'p1',name:'A1_qwen_3.5_4B_Q3KXL',model:'Qwen3.5-4B · Q3_K_XL',upd:'2026-12-27 21:40',path:'E:\\E_Vault\\CC_Formed_Projs2\\snowglass\\projects\\qwen35_9b.snowglass',
+   src:'recent',avail:true,topo:true,l1:true,manifest:true,trace:true,missing:false},
+  {id:'p2',name:'A2_qwen_3.5_4B_Q4KM',model:'Qwen3.5-4B · Q4_K_M',upd:'2026-12-24 11:05',path:'E:\\E_Vault\\CC_Formed_Projs2\\snowglass\\projects\\qwen35_9b_q4.snowglass',
+   src:'recent',avail:true,topo:true,l1:true,manifest:true,trace:true,missing:true},
+  {id:'p3',name:'B1_mamba_arch_study',model:'zz-arch-mamba · Q4_K_M',upd:'2026-12-01 04:18',path:'E:\\E_Vault\\CC_Formed_Projs2\\snowglass\\projects\\zz-arch-mamba.snowglass',
+   src:'local',avail:true,topo:true,l1:true,manifest:true,trace:false,missing:false},
+  {id:'p4',name:'C0_layer_probe',model:'Qwen3.5-4B · Q3_K_XL',upd:'2026-11-21 21:09',path:'E:\\E_Vault\\CC_Formed_Projs2\\snowglass\\prototype\\data\\gray_samples',
+   src:'local',avail:false,topo:true,l1:false,manifest:false,trace:false,missing:true}
+];
+
+/* ---------------- tree ---------------- */
+const TREE = [
+  {sec:'权重主体'},
+  {id:'w-embed',kind:'weight',lbl:'embedding',kd:'EMB',meta:'151936×2048'},
+  {id:'w-l0',kind:'weight',lbl:'blk.0',kd:'L0',meta:'attn+mlp',open:true,children:[
+    {id:'w-l0-qkv',kind:'weight',lbl:'blk.0.attn_qkv',kd:'ATTN',meta:'6144×2048'},
+    {id:'w-l0-o',kind:'weight',lbl:'blk.0.attn_output',kd:'ATTN',meta:'2048×2048'},
+    {id:'w-l0-gate',kind:'weight',lbl:'blk.0.ffn_gate',kd:'MLP',meta:'9728×2048'},
+    {id:'w-l0-up',kind:'weight',lbl:'blk.0.ffn_up',kd:'MLP',meta:'9728×2048'},
+    {id:'w-l0-down',kind:'weight',lbl:'blk.0.ffn_down',kd:'MLP',meta:'2048×9728',stale:true}
+  ]},
+  {id:'w-l1',kind:'weight',lbl:'blk.1',kd:'L1',meta:'attn+mlp'},
+  {id:'w-l15',kind:'weight',lbl:'blk.15',kd:'L15',meta:'attn+mlp'},
+  {id:'w-l35',kind:'weight',lbl:'blk.35',kd:'L35',meta:'attn+mlp'},
+  {id:'w-norm',kind:'weight',lbl:'output_norm',kd:'NORM',meta:'2048'},
+  {sec:'毛坯参照'},
+  {id:'b-block',kind:'blank',lbl:'毛坯 · 长方体',kd:'BLANK',meta:'120×120×80'},
+  {id:'b-sphere',kind:'blank',lbl:'毛坯 · 球',kd:'BLANK',meta:'R 60'},
+  {sec:'文本与标注'},
+  {id:'t-title',kind:'text',lbl:'标题文字',kd:'TEXT',meta:'Qwen3.5-4B'},
+  {id:'t-label',kind:'text',lbl:'标签 · 按层聚合',kd:'LABEL',meta:'36 条'},
+  {sec:'操作组'},
+  {id:'g-main',kind:'group',lbl:'主体结构组',kd:'GROUP',meta:'7 成员',open:true,children:[
+    {id:'g-l0',kind:'group',lbl:'L0 注意力组',kd:'GROUP',meta:'2 成员'},
+    {id:'g-l0mlp',kind:'group',lbl:'L0 MLP 组',kd:'GROUP',meta:'3 成员'}
+  ]}
+];
+const NODE_BY_ID = {};
+(function walk(list,parent){list.forEach(n=>{if(n.id){NODE_BY_ID[n.id]=n;n.parent=parent||null;if(n.children)walk(n.children,n);}});})(TREE,null);
+
+/* ---------------- property model ---------------- */
+const CATS = [
+  {id:'space',n:'空间与排布',views:['general','l1c','l2c']},
+  {id:'m2d',n:'模型到数据',views:['general','l1c']},
+  {id:'d2g',n:'数据到灰度',views:['general','l2c']},
+  {id:'posf',n:'位置筛选',views:['general','l2c']},
+  {id:'cell',n:'cell 尺寸',views:['general','l2c']},
+  {id:'g2m',n:'灰度到加工',views:['general','l2c']},
+  {id:'shell',n:'框壳与文字',views:['general','l2c']},
+  {id:'disp',n:'显示与参照',views:['general','l2c']},
+  {id:'res',n:'结果与边界',views:['general','l1c','l2c']},
+  {id:'blank',n:'毛坯',views:['general'],onlyKind:['blank']}
+];
+/* effect: 0 instant, 1 needs L1, 2 needs L2 */
+const P = {
+  offsetX:{v:0,def:0,eff:0,unit:'mm'}, offsetY:{v:0,def:0,eff:0,unit:'mm'}, offsetZ:{v:0,def:0,eff:0,unit:'mm'},
+  rotX:{v:0,def:0,eff:0,unit:'°'}, rotY:{v:0,def:0,eff:0,unit:'°'}, rotZ:{v:0,def:0,eff:0,unit:'°'},
+  sclX:{v:1,def:1,eff:0}, sclY:{v:1,def:1,eff:0}, sclZ:{v:1,def:1,eff:0},
+  centerMode:{v:'总体中心',def:'总体中心',eff:0,type:'seg',opts:['总体中心','各自中心']},
+  worldRead:{v:'0.00, 0.00, 0.00',def:'0.00, 0.00, 0.00',eff:0,ro:true},
+  localSclX:{v:1,def:1,eff:1}, localSclY:{v:1,def:1,eff:1}, localSclZ:{v:1,def:1,eff:1},
+  localRotX:{v:0,def:0,eff:1,unit:'°'}, localRotY:{v:0,def:0,eff:1,unit:'°'}, localRotZ:{v:0,def:0,eff:1,unit:'°'},
+  gridX:{v:24,def:24,eff:1}, gridY:{v:16,def:16,eff:1}, gridZ:{v:12,def:12,eff:1},
+  statSrc:{v:'GGUF 数值约定',def:'GGUF 数值约定',eff:1,type:'sel',opts:['GGUF 数值约定','HF 数值约定','原始张量']},
+  diag:{v:'额外诊断 · 关',def:'额外诊断 · 关',eff:1,type:'sel',opts:['额外诊断 · 关','额外诊断 · 开']},
+  winLo:{v:0.04,def:0.04,eff:2}, winHi:{v:0.96,def:0.96,eff:2},
+  black:{v:0.12,def:0.12,eff:2}, white:{v:0.88,def:0.88,eff:2},
+  posfEn:{v:true,def:true,eff:2,type:'chk'}, posfTh:{v:0.21,def:0.21,eff:2},
+  cellA:{v:2.4,def:2.4,eff:2,unit:'mm'}, cellB:{v:2.4,def:2.4,eff:2,unit:'mm'}, cellC:{v:1.8,def:1.8,eff:2,unit:'mm'},
+  encode:{v:'径向',def:'径向',eff:2,type:'seg',opts:['径向','二进制','实心']},
+  subI:{v:3,def:3,eff:2}, subJ:{v:3,def:3,eff:2}, subK:{v:2,def:2,eff:2},
+  solid:{v:'椭球',def:'椭球',eff:2,type:'seg',opts:['长方体','椭球']},
+  ellip:{v:8,def:8,eff:2,unit:'段'},
+  shellT:{v:1.6,def:1.6,eff:2,unit:'mm'}, shellG:{v:0.42,def:0.42,eff:2},
+  gap:{v:2.0,def:2.0,eff:2,unit:'mm'}, eqW:{v:'同组等宽',def:'同组等宽',eff:2,type:'seg',opts:['同组等宽','按参数规模']},
+  vcomp:{v:0.62,def:0.62,eff:2}, baseDepth:{v:6,def:6,eff:2,unit:'mm'},
+  font:{v:'思源黑体 CN',def:'思源黑体 CN',eff:0,type:'sel',opts:['思源黑体 CN','Noto Sans','JetBrains Mono']},
+  fsize:{v:9,def:9,eff:0,unit:'mm'}, fthick:{v:1.2,def:1.2,eff:0,unit:'mm'}, fgray:{v:0.74,def:0.74,eff:0},
+  falign:{v:'左对齐',def:'左对齐',eff:0,type:'seg',opts:['左对齐','居中','右对齐']},
+  srcFollow:{v:true,def:true,eff:0,type:'chk'},
+  lblAxis:{v:'Z 轴',def:'Z 轴',eff:0,type:'seg',opts:['X 轴','Y 轴','Z 轴']},
+  lblAgg:{v:'按层',def:'按层',eff:0,type:'sel',opts:['按层','按功能块','按量化段']},
+  lblSide:{v:'外侧',def:'外侧',eff:0,type:'seg',opts:['内侧','外侧']},
+  lblGap:{v:3.0,def:3.0,eff:0,unit:'mm'},
+  blShape:{v:'长方体',def:'长方体',eff:0,type:'seg',opts:['长方体','球']},
+  blX:{v:120,def:120,eff:0,unit:'mm'}, blY:{v:120,def:120,eff:0,unit:'mm'}, blZ:{v:80,def:80,eff:0,unit:'mm'},
+  blIn:{v:4,def:4,eff:0,unit:'mm'}, blRef:{v:'主参照',def:'主参照',eff:0,type:'sel',opts:['主参照','仅显示']},
+  pitch:{v:0.06,def:0.06,eff:2,unit:'mm'}, spot:{v:0.045,def:0.045,eff:2,unit:'mm'}, speed:{v:1200,def:1200,eff:2,unit:'点/秒'},
+  expo:{v:1.05,def:1.05,eff:0}, prec:{v:2,def:2,eff:0}, cap:{v:220,def:220,eff:0,unit:'k'},
+  isoSel:{v:false,def:false,eff:0,type:'chk'},
+  rSrc:{v:'一级统计 · GGUF',def:'一级统计 · GGUF',eff:0,ro:true},
+  rState:{v:'二级需更新',def:'二级需更新',eff:0,ro:true},
+  rCand:{v:0,def:0,eff:0,ro:true}, rPos:{v:0,def:0,eff:0,ro:true}, rMerge:{v:0,def:0,eff:0,ro:true},
+  rGeo:{v:'待二级切片',def:'待二级切片',eff:0,ro:true}, rRisk:{v:'—',def:'—',eff:0,ro:true}
+};
+/* per-node overrides: key -> {state:'o', v} */
+const OVR = {};
+const OVR_SEED = {'w-l0-down':{black:{state:'o',v:0.20}, winHi:{state:'o',v:0.90}}, 'w-l0-qkv':{cellC:{state:'o',v:2.1}}};
+
+/* ---------------- app state ---------------- */
+const S = {
+  ws:'editor',
+  mode:'import', src:'online', fmtFilter:'all', lfmt:'all', pf:'all',
+  selRepo:REPOS[0].id, selPack:0, selLocal:LOCAL[0].id, selProj:PROJECTS[0].id,
+  qOnline:'', qLocal:'', qProj:'', page:1, sort:'rel',
+  manual:false,
+  dirty:false,
+  view:'prep', l1plan:'当前工作稿', l2plan:'当前工作稿',
+  range:'作品范围', env:true,
+  sel:['w-l0-down'], hidden:new Set(), isolated:false,
+  gizmo:'move', snap:true,
+  exp:1.05, prec:2, cap:220, amb:'amber',
+  propView:'general', propCat:'all',
+  stale:{l1:false,l2:true},
+  l1done:true, l2done:false,
+  reportOpen:false,
+  focus:false,
+  cmd:null, cmdStep:0,
+  undo:[], redo:[],
+  svc:true,
+  curProj:'A1_qwen_3.5_4B_Q3KXL'
+};
+
+/* ---------------- toast ---------------- */
+function toast(msg,cls=''){
+  const d=document.createElement('div');
+  d.className='tst '+cls; d.innerHTML='<b>›</b><span>'+esc(msg)+'</span>';
+  $('#toast').appendChild(d);
+  setTimeout(()=>{d.style.transition='opacity .5s';d.style.opacity=0;setTimeout(()=>d.remove(),520);},2600);
+}
+
+/* ---------------- undo/redo ---------------- */
+function pushUndo(label,fn){
+  S.undo.push({label,fn});
+  if(S.undo.length>40)S.undo.shift();
+  S.redo.length=0; S.dirty=true; syncDirty(); syncUndo();
+}
+function syncUndo(){ $('#btn-undo').disabled=!S.undo.length; $('#btn-redo').disabled=!S.redo.length; }
+function syncDirty(){ $('#projDirty').textContent = S.dirty?'● 未保存':'● 已保存'; $('#projDirty').style.color = S.dirty?'var(--amber)':'var(--meta2)'; }
+function doUndo(){const u=S.undo.pop(); if(!u)return; S.redo.push(u); u.fn(); toast('已撤销 · '+u.label); syncDirty(); syncUndo(); renderAll();}
+function doRedo(){const u=S.redo.pop(); if(!u)return; S.undo.push(u); u.fn(); toast('已重做 · '+u.label); syncDirty(); syncUndo(); renderAll();}
+
+/* ============================================================
+   MODEL WORKSPACE render
+   ============================================================ */
+function filteredRepos(){
+  const q=S.qOnline.trim().toLowerCase();
+  let r=REPOS.filter(x=>(S.fmtFilter==='all'||x.fmt===S.fmtFilter)&&(!q||x.name.toLowerCase().includes(q)||x.desc.toLowerCase().includes(q)));
+  if(S.sort==='dl')r=[...r].sort((a,b)=>b.dl-a.dl);
+  if(S.sort==='like')r=[...r].sort((a,b)=>b.like-a.like);
+  if(S.sort==='upd')r=[...r].sort((a,b)=>b.upd.localeCompare(a.upd));
+  return r;
+}
+function renderOnline(){
+  const rows=filteredRepos();
+  $('#online-count').textContent = rows.length+' 个仓库 · 第 '+S.page+' 页';
+  $('#pg-no').textContent = S.page;
+  $('#pg-prev').disabled = S.page<=1;
+  $('#pg-next').disabled = rows.length<5;
+  $('#online-rows').innerHTML = rows.length? rows.map((r,i)=>`
+    <button class="row ${r.id===S.selRepo?'on':''}" data-repo="${r.id}">
+      <span class="ix">${String(i+1).padStart(2,'0')}</span>
+      <span>
+        <span class="nm"><b>${esc(r.name)}</b></span>
+        <span class="sub">${esc(r.desc)}</span>
+        <span class="sub">更新 ${r.upd} · rev ${esc(r.rev)}</span>
+      </span>
+      <span class="rt">${fmt(r.dl)} 下载<br>${fmt(r.like)} 喜欢<span class="tag">${r.fmt}</span></span>
+    </button>`).join('') : `<div class="empty">没有匹配的仓库 · 调整关键词或筛选</div>`;
+  renderDetail();
+}
+function renderLocal(){
+  const q=S.qLocal.trim().toLowerCase();
+  const rows=LOCAL.filter(x=>(S.lfmt==='all'||x.fmt===S.lfmt)&&(!q||x.name.toLowerCase().includes(q)||x.dir.toLowerCase().includes(q)));
+  $('#local-count').textContent = rows.length+' 套模型包';
+  $('#local-rows').innerHTML = rows.length? rows.map((x,i)=>`
+    <button class="row ${x.id===S.selLocal?'on':''}" data-local="${x.id}">
+      <span class="ix">${String(i+1).padStart(2,'0')}</span>
+      <span>
+        <span class="nm"><b>${esc(x.name)}</b></span>
+        <span class="sub">${esc(x.dir)}</span>
+        <span class="sub">${x.files.length} 个组件 · ${esc(x.upd)}</span>
+      </span>
+      <span class="rt">${x.sz}<span class="tag">${x.fmt}</span></span>
+    </button>`).join('') : `<div class="empty">清单为空 · 输入路径后扫描</div>`;
+  renderDetail();
+}
+function packReport(kind,item){
+  const warn = item.files.some(f=>f.opt&&f.role==='视觉附件') ? '<div class="ln warn">包含可选视觉附件 mmproj，不会混入主体文件集</div>' : '';
+  return `<div class="report">
+    <div class="ln ok">文件组成 · ${item.files.length} 个组件，主体 ${item.files.filter(f=>f.main).length} 个</div>
+    <div class="ln ok">结构预览 · ${kind==='safetensors'?'分片 + index + config 可解析':'张量头可读，层数 36'}</div>
+    <div class="ln ok">读取能力 · 权重可读，无需复制原始权重</div>
+    ${warn}
+    <div class="ln">阻断项 · 无</div>
+  </div>`;
+}
+function renderDetail(){
+  const det=$('#det');
+  if(S.src==='online'){
+    const r=REPOS.find(x=>x.id===S.selRepo);
+    if(!r){det.innerHTML='<div class="empty">选择一个仓库查看详情</div>';$('#det-kind').textContent='未选择';return;}
+    $('#det-kind').textContent='仓库 · '+r.fmt;
+    det.innerHTML=`
+      <div class="eyebrow">仓库详情</div>
+      <h2>${esc(r.name)}</h2>
+      <div class="path">revision · ${esc(r.rev)} · 更新 ${r.upd}</div>
+      <dl class="kv">
+        <dt>描述</dt><dd>${esc(r.desc)}</dd>
+        <dt>格式</dt><dd>${r.fmt.toUpperCase()}</dd>
+        <dt>下载量</dt><dd>${fmt(r.dl)}</dd>
+        <dt>喜欢</dt><dd>${fmt(r.like)}</dd>
+      </dl>
+      <div class="sec">
+        <div class="h"><span>文件清单</span><span class="sp"></span><span>主体文件集 / 可选视觉附件</span></div>
+        <div class="files">${r.files.map((f,i)=>`
+          <button class="file ${i===S.selPack?'on':''}" data-pack="${i}">
+            <span>${esc(f.n)}</span><span class="sz">${f.sz}</span>
+            <span class="role ${f.main?'main':'opt'}">${f.role}</span>
+          </button>`).join('')}
+        </div>
+      </div>
+      <div class="sec">
+        <div class="h"><span>候选模型包</span><span class="sp"></span><span>独立模型与不同量化不混成一套</span></div>
+        ${r.files.filter(f=>f.main).map((f,i)=>`
+          <button class="pack ${i===0?'on':''}" data-packpick="${i}">
+            <span><span class="t">${esc(f.n)}</span><span class="s">${f.role} · ${f.sz} · 独立模型包</span></span>
+            <span class="r">${i===0?'默认主体':'候选'}</span>
+          </button>`).join('')}
+      </div>
+      <div class="sec">
+        <div class="h"><span>检查报告</span><span class="sp"></span><span>文件组成 / 结构预览 / 读取能力 / 警告 / 阻断项</span></div>
+        ${packReport(r.fmt,r)}
+      </div>
+      <div class="actbar">
+        <button class="btn-s" data-act="download">下载</button>
+        <button class="btn-s" data-act="check">检查</button>
+        <button class="btn-s" data-act="exprep">导出检查报告</button>
+        <button class="btn-s pri" data-act="create">创建并打开</button>
+      </div>`;
+  } else {
+    const x=LOCAL.find(l=>l.id===S.selLocal);
+    if(!x){det.innerHTML='<div class="empty">选择一套模型包查看详情</div>';$('#det-kind').textContent='未选择';return;}
+    $('#det-kind').textContent='本机 · '+x.fmt;
+    det.innerHTML=`
+      <div class="eyebrow">本机模型包</div>
+      <h2>${esc(x.name)}</h2>
+      <div class="path">${esc(x.dir)}</div>
+      <dl class="kv">
+        <dt>格式</dt><dd>${x.fmt.toUpperCase()}</dd>
+        <dt>体积</dt><dd>${x.sz}</dd>
+        <dt>修改</dt><dd>${esc(x.upd)}</dd>
+      </dl>
+      <div class="sec">
+        <div class="h"><span>文件清单</span><span class="sp"></span><span>主体文件集 / 可选视觉附件</span></div>
+        <div class="files">${x.files.map(f=>`
+          <div class="file"><span>${esc(f.n)}</span><span class="sz">${f.sz}</span><span class="role ${f.main?'main':'opt'}">${f.role}</span></div>`).join('')}
+        </div>
+      </div>
+      <div class="sec">
+        <div class="h"><span>检查报告</span><span class="sp"></span><span>与在线流程共用同一套检查与创建逻辑</span></div>
+        ${packReport(x.fmt,x)}
+      </div>
+      <div class="actbar">
+        <button class="btn-s" data-act="check">检查</button>
+        <button class="btn-s" data-act="exprep">导出检查报告</button>
+        <button class="btn-s pri" data-act="create">创建并打开</button>
+      </div>`;
+  }
+}
+function renderProjects(){
+  const q=S.qProj.trim().toLowerCase();
+  const rows=PROJECTS.filter(p=>(S.pf==='all'||p.src===S.pf)&&(!q||p.name.toLowerCase().includes(q)||p.model.toLowerCase().includes(q)||p.path.toLowerCase().includes(q)));
+  $('#proj-count').textContent=rows.length+' 个工程';
+  $('#proj-rows').innerHTML = rows.length? rows.map((p,i)=>`
+    <button class="row ${p.id===S.selProj?'on':''}" data-proj="${p.id}">
+      <span class="ix">${String(i+1).padStart(2,'0')}</span>
+      <span>
+        <span class="nm"><b>${esc(p.name)}</b></span>
+        <span class="sub">${esc(p.model)} · ${p.src==='recent'?'最近工程':'本机工程'}</span>
+        <span class="sub">${esc(p.path)}</span>
+      </span>
+      <span class="rt">${esc(p.upd)}<br>
+        <span class="tag" style="color:${p.avail?'var(--ok)':'var(--bad)'}">${p.avail?'可用':'不可用'}</span>
+        ${p.missing?'<span class="tag" style="color:var(--warn)">权重缺失</span>':''}
+      </span>
+    </button>`).join('') : `<div class="empty">没有匹配的工程</div>`;
+  const p=PROJECTS.find(x=>x.id===S.selProj);
+  const pd=$('#pdet');
+  if(!p){pd.innerHTML='<div class="empty">选择一个工程查看详情</div>';$('#pdet-kind').textContent='未选择';return;}
+  $('#pdet-kind').textContent = p.avail?'可用':'不可用';
+  const yn=(b,label)=>`<span class="pill ${b?'':'m'}" style="margin-right:6px">${label} ${b?'存在':'缺失'}</span>`;
+  pd.innerHTML=`
+    <div class="eyebrow">工程详情</div>
+    <h2>${esc(p.name)}</h2>
+    <div class="path">${esc(p.path)}</div>
+    <dl class="kv">
+      <dt>模型</dt><dd>${esc(p.model)}</dd>
+      <dt>修改时间</dt><dd>${esc(p.upd)}</dd>
+      <dt>是否可用</dt><dd style="color:${p.avail?'var(--ok)':'var(--bad)'}">${p.avail?'可用':'不可用（缺少一级数据与清单）'}</dd>
+    </dl>
+    <div class="sec">
+      <div class="h"><span>构成</span><span class="sp"></span><span>拓扑 / 一级数据 / 清单 / 溯源</span></div>
+      <div>${yn(p.topo,'拓扑')}${yn(p.l1,'一级数据')}${yn(p.manifest,'清单')}${yn(p.trace,'溯源')}</div>
+    </div>
+    <div class="sec">
+      <div class="h"><span>原始权重来源</span></div>
+      ${p.missing? `<div class="risk">原始权重来源缺失：打开工程不会复制权重，请先重定位来源。
+        <div class="actbar" style="margin-top:10px"><button class="btn-s" data-pact="reloc">重定位来源</button></div></div>`
+        : `<div class="risk ok">原始权重来源可解析。</div>`}
+    </div>
+    <div class="sec">
+      <div class="h"><span>检查报告</span></div>
+      <div class="report">
+        <div class="ln ok">拓扑与清单可读</div>
+        <div class="ln ${p.l1?'ok':'bad'}">一级数据 ${p.l1?'存在':'缺失'}</div>
+        <div class="ln ${p.trace?'ok':'warn'}">溯源 ${p.trace?'存在':'缺失（可继续，但无法回溯来源）'}</div>
+        <div class="ln">阻断项 · ${p.avail?'无':'一级数据缺失，无法打开'}</div>
+      </div>
+    </div>
+    <div class="actbar">
+      <button class="btn-s" data-pact="adddir">添加其他 .snowglass 目录</button>
+      <button class="btn-s" data-pact="recover">恢复旧 JSON 编辑状态</button>
+      <button class="btn-s pri" data-pact="open" ${p.avail?'':'disabled'}>打开所选模型</button>
+    </div>`;
+}
+function renderModelWs(){
+  $$('.mw-mode').forEach(b=>b.classList.toggle('on',b.dataset.mode===S.mode));
+  $('#mw-import').style.display = S.mode==='import'?'grid':'none';
+  $('#mw-project').style.display = S.mode==='project'?'grid':'none';
+  $$('.src-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.src===S.src));
+  $('#src-online').style.display = S.src==='online'?'flex':'none';
+  $('#src-local').style.display = S.src==='local'?'flex':'none';
+  $$('.filterbar .chip[data-fmt]').forEach(b=>b.classList.toggle('on',b.dataset.fmt===S.fmtFilter));
+  $$('.filterbar .chip[data-lfmt]').forEach(b=>b.classList.toggle('on',b.dataset.lfmt===S.lfmt));
+  $$('.filterbar .chip[data-pf]').forEach(b=>b.classList.toggle('on',b.dataset.pf===S.pf));
+  $('#mwCur').textContent=S.curProj;
+  if(S.mode==='import'){ S.src==='online'?renderOnline():renderLocal(); } else renderProjects();
+}
+
+/* ============================================================
+   TREE render
+   ============================================================ */
+function nodeVisible(n){ return !S.hidden.has(n.id); }
+function renderTree(){
+  const q=$('#tree-q').value.trim().toLowerCase();
+  const out=[];
+  function emit(n,depth){
+    if(n.sec){ out.push(`<div class="tsect"><span>${esc(n.sec)}</span><span class="ln"></span></div>`); return; }
+    if(q && !(n.lbl.toLowerCase().includes(q)||(n.kd||'').toLowerCase().includes(q))) {
+      if(n.children) n.children.forEach(c=>emit(c,depth)); return;
+    }
+    const hasKids=n.children&&n.children.length;
+    const tw = hasKids ? `<span class="tw" data-tw="${n.id}">${n.open?'▾':'▸'}</span>` : `<span class="tw">·</span>`;
+    out.push(`<div class="node ${S.sel.includes(n.id)?'on':''} ${nodeVisible(n)?'':'hidden'}" data-node="${n.id}" style="padding-left:${6+depth*13}px">
+      ${tw}
+      <span class="lbl"><span class="kd">${esc(n.kd||'')}</span>${esc(n.lbl)}${n.stale?' <span class="stale" title="结果需更新">●</span>':''}</span>
+      <span style="display:flex;gap:6px;align-items:center">
+        <span class="meta">${esc(n.meta||'')}</span>
+        <span class="eye" data-eye="${n.id}" title="${nodeVisible(n)?'隐藏':'显示'}">${nodeVisible(n)?'◉':'○'}</span>
+      </span>
+    </div>`);
+    if(hasKids&&(n.open||q)) n.children.forEach(c=>emit(c,depth+1));
+  }
+  TREE.forEach(n=>emit(n,0));
+  $('#tree-list').innerHTML=out.join('');
+  const sel=S.sel.map(id=>NODE_BY_ID[id]).filter(Boolean);
+  $('#tree-sel').textContent = sel.length? (sel.length===1? sel[0].lbl : sel.length+' 个对象') : '未选择';
+  const hasGroup=sel.some(n=>n.kind==='group');
+  $('#tr-group').disabled = !sel.length;
+  $('#tr-ungroup').disabled = !hasGroup;
+  $('#tr-ungroup-keep').disabled = !hasGroup;
+  $('#tr-del').disabled = !sel.length;
+}
+
+/* ============================================================
+   PROPERTIES render
+   ============================================================ */
+function ovr(id,key){ return (OVR[id]||{})[key]; }
+function effState(key){
+  const ids=S.sel.length?S.sel:[];
+  if(!ids.length) return 'g';
+  const os=ids.map(id=>ovr(id,key));
+  const any=os.some(o=>o&&o.state==='o');
+  const all=os.every(o=>o&&o.state==='o');
+  if(!any) return 'i';
+  return all?'o':'m';
+}
+function curVal(key){
+  const d=P[key]; const ids=S.sel.length?S.sel:[];
+  const os=ids.map(id=>ovr(id,key)).filter(o=>o&&o.state==='o');
+  if(os.length===0) return {v:d.v,mode:'i'};
+  const same=os.every(o=>o.v===os[0].v);
+  return {v:same?os[0].v:d.v, mode:same?'o':'m'};
+}
+function setVal(key,val){
+  const d=P[key]; const id=S.sel[0];
+  if(!id){ toast('先选择一个对象'); return; }
+  const prev = ovr(id,key);
+  OVR[id]=OVR[id]||{};
+  OVR[id][key]={state:'o',v:val};
+  pushUndo('修改 '+key, ()=>{ if(prev) OVR[id][key]=prev; else delete OVR[id][key]; });
+  if(d.eff===1){ S.stale.l1=true; }
+  if(d.eff===2){ S.stale.l1=true; S.stale.l2=true; }
+  markStale();
+  renderAll();
+}
+function resetKey(key){
+  const ids=S.sel.length?S.sel:[];
+  const prev=ids.map(id=>[id,ovr(id,key)]);
+  ids.forEach(id=>{ if(OVR[id]) delete OVR[id][key]; });
+  pushUndo('恢复继承 '+key, ()=>{ prev.forEach(([id,o])=>{ if(o){OVR[id]=OVR[id]||{};OVR[id][key]=o;} }); });
+  renderAll();
+}
+function markStale(){
+  const n=NODE_BY_ID['w-l0-down']; if(n) n.stale = S.stale.l2;
+}
+function fld(key,label,unit,controlHtml){
+  const d=P[key]; if(!d) return '';
+  const st=effState(key);
+  const icon = st==='i'?'↧':st==='o'?'◆':st==='m'?'▨':'—';
+  const tip = st==='i'?'继承自全局默认 · 点击固定当前值':st==='o'?'本地覆盖 · 点击恢复继承':st==='m'?'混合值 · 点击恢复继承':'全局默认';
+  return `<div class="fld" data-k="${key}">
+    <span class="lb" title="${esc(label)}">${esc(label)}${unit?`<span class="u">${unit}</span>`:''}</span>
+    <span class="ctl">${controlHtml}</span>
+    <span class="st ${st}" data-st="${key}" title="${tip}">${icon}</span>
+  </div>`;
+}
+function numInp(key,step,cls){
+  const d=P[key]; const {v,mode}=curVal(key);
+  const dis = d.ro?'disabled':'';
+  return `<input class="inp ${mode==='i'?'inh':''} ${mode==='m'?'mix':''}" type="text" data-inp="${key}" value="${esc(v)}" ${dis} ${step?`data-step="${step}"`:''}>`;
+}
+function xyzInp(keys,step){
+  const ax=['X','Y','Z'];
+  return `<div class="xyz">${keys.map((k,i)=>`<div class="ax"><span>${ax[i]}</span>${numInp(k,step)}</div>`).join('')}</div>`;
+}
+function segInp(key){
+  const d=P[key]; const {v}=curVal(key);
+  return `<div class="seg2" data-seg="${key}">${d.opts.map(o=>`<button class="${o===v?'on':''}" data-segv="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+}
+function selInp(key){
+  const d=P[key]; const {v,mode}=curVal(key);
+  return `<select class="inp sel ${mode==='i'?'inh':''}" data-sel="${key}">${d.opts.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+}
+function chkInp(key){
+  const {v}=curVal(key);
+  return `<span class="chk ${v?'on':''}" data-chk="${key}"><i></i>${v?'启用':'停用'}</span>`;
+}
+function effTag(eff){
+  const m={0:['即时生效',''],1:['需一级切片','l1'],2:['需二级切片','l2']}[eff];
+  return `<span class="eff ${m[1]}"><i></i>${m[0]}</span>`;
+}
+function section(catId,title,body,help){
+  return `<div class="sec2" data-sec="${catId}">
+    <button class="hd" data-sechd="${catId}">
+      <span class="tw"><svg viewBox="0 0 8 8" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M1 2.5L4 5.5L7 2.5"/></svg></span>
+      <span>${esc(title)}</span><span class="cnt"></span>
+    </button>
+    <div class="bd">${body}</div>
+  </div>`;
+}
+function renderProps(){
+  const ids=S.sel; const sel=ids.map(i=>NODE_BY_ID[i]).filter(Boolean);
+  const kinds=[...new Set(sel.map(n=>n.kind))];
+  const isBlank = kinds.length===1&&kinds[0]==='blank';
+  const view=S.propView;
+  const cats=CATS.filter(c=>c.views.includes(view)&&(!c.onlyKind||isBlank));
+  if(S.propCat!=='all' && !cats.some(c=>c.id===S.propCat)) S.propCat='all';
+  $('#pCats').innerHTML = `<button class="${S.propCat==='all'?'on':''}" data-cat="all">全部</button>` +
+    cats.map(c=>`<button class="${S.propCat===c.id?'on':''}" data-cat="${c.id}">${esc(c.n)}</button>`).join('');
+  $$('#pViews button').forEach(b=>b.classList.toggle('on',b.dataset.pv===view));
+
+  const sec = (id,title,body,help)=> (S.propCat==='all'||S.propCat===id)? section(id,title,body,help):'';
+  const parts=[];
+
+  if(!sel.length){
+    $('#pScope').textContent='未选择对象';
+    $('#pPills').innerHTML='<span class="pill g">显示全局默认</span>';
+  } else {
+    $('#pScope').textContent = sel.length===1? sel[0].lbl : sel.length+' 个对象（多选）';
+    const st = effState('black');
+    $('#pPills').innerHTML =
+      `<span class="pill">${sel.length===1?esc(sel[0].kd||'OBJ'):'多选'}</span>` +
+      `<span class="pill ${st==='i'?'i':st==='o'?'o':'m'}">${st==='i'?'继承':st==='o'?'本地覆盖':st==='m'?'混合值':'全局默认'}</span>` +
+      `<span class="pill g">视图 · ${view==='general'?'通用':view==='l1c'?'一级 Critical':'二级 Critical'}</span>`;
+  }
+  const multi = sel.length>1;
+
+  if(S.stale.l2 && (view==='general'||view==='l2c')){
+    parts.push(`<div class="stale-note"><span>!</span><span>参数已修改，一级与二级结果需更新。</span><span class="sp"></span><button class="mini pri" data-pact="slice2">二级切片</button></div>`);
+  }
+
+  parts.push(sec('space','空间与变换',
+    fld('offsetX','偏移','mm',xyzInp(['offsetX','offsetY','offsetZ'],0.5)) +
+    fld('rotX','旋转','°',xyzInp(['rotX','rotY','rotZ'],15)) +
+    fld('sclX','缩放','',xyzInp(['sclX','sclY','sclZ'],0.05)) +
+    fld('centerMode','中心基准','',segInp('centerMode')) +
+    fld('worldRead','世界读数','mm',numInp('worldRead')) +
+    `<div style="margin:6px 0 2px">${effTag(0)}</div>`,
+    '偏移 / 旋转 / 缩放是对象在世界中的位姿；世界读数为只读，由上级变换推导。总体中心指整组共用一个中心，各自中心指每个成员各自求中心。'));
+
+  parts.push(sec('space2','中心排布',
+    fld('localSclX','局部缩放','',xyzInp(['localSclX','localSclY','localSclZ'],0.05)) +
+    fld('localRotX','局部旋转','°',xyzInp(['localRotX','localRotY','localRotZ'],15)) +
+    `<div style="margin:6px 0 2px">${effTag(1)}</div>`,
+    '局部排布决定该对象在其所属组内的相对位置与朝向，改动后需要重新做一级切片。'));
+
+  parts.push(sec('m2d','模型到数据 · 一级统计',
+    fld('gridX','局部格数','XYZ',xyzInp(['gridX','gridY','gridZ'],1)) +
+    fld('statSrc','统计来源','',selInp('statSrc')) +
+    fld('diag','额外诊断','',selInp('diag')) +
+    `<div style="margin:6px 0 2px">${effTag(1)}</div>`,
+    '一级统计把权重张量映射为局部 XYZ 格点上的统计量。GGUF 与 HF 的数值约定不同，切换来源会改变全部统计。'));
+
+  parts.push(sec('d2g','数据到灰度 · 灰度映射',
+    fld('winLo','输入窗口','lo/hi',`<div class="xyz" style="grid-template-columns:1fr 1fr">${numInp('winLo',0.01)}${numInp('winHi',0.01)}</div>`) +
+    fld('black','黑端 / 白端','',`<div class="xyz" style="grid-template-columns:1fr 1fr">${numInp('black',0.01)}${numInp('white',0.01)}</div>`) +
+    `<div class="fld" style="grid-template-columns:96px 1fr auto"><span class="lb">非单调曲线</span><span class="ctl"><div class="curve" style="width:100%">
+        <svg id="curveSvg" viewBox="0 0 200 92" preserveAspectRatio="none"></svg>
+        <div class="ft"><button class="mini" data-curve="add">＋ 控制点</button><button class="mini" data-curve="reset">重置</button><span class="mono-s" id="curveInfo"></span></div>
+      </div></span><span class="st i" data-st="curve" title="继承自全局默认">↧</span></div>` +
+    `<div style="margin:6px 0 2px">${effTag(2)}</div>`,
+    '输入窗口裁剪统计值范围，黑端 / 白端决定灰度两端。曲线允许非单调，用于在保留细节的同时压低密集区。'));
+
+  parts.push(sec('posf','位置筛选',
+    fld('posfEn','启用','',chkInp('posfEn')) +
+    fld('posfTh','门槛','',numInp('posfTh',0.01)) +
+    `<div style="margin:6px 0 2px">${effTag(2)}</div>`,
+    '位置筛选按空间位置丢弃低于门槛的 cell，避免毛坯内部出现无效点。'));
+
+  parts.push(sec('cell','cell 尺寸',
+    fld('cellA','a / b / c','mm',xyzInp(['cellA','cellB','cellC'],0.1)) +
+    `<div style="margin:6px 0 2px">${effTag(2)}</div>`,
+    'a / b / c 依次对应对象的 X / Y / Z。cell 尺寸直接决定点间距与成品分辨率。'));
+
+  parts.push(sec('g2m','灰度到加工 · 二级编码',
+    fld('encode','二级编码','',segInp('encode')) +
+    fld('subI','subcell','i/j/k',xyzInp(['subI','subJ','subK'],1)) +
+    fld('solid','实心形状','',segInp('solid')) +
+    fld('ellip','椭球细分','段',numInp('ellip',1)) +
+    fld('shellT','框 / 包络壳 厚度','mm',numInp('shellT',0.1)) +
+    fld('shellG','框 / 包络壳 灰度','',numInp('shellG',0.01)) +
+    fld('pitch','机台点距','mm',numInp('pitch',0.005)) +
+    fld('spot','机台点径','mm',numInp('spot',0.005)) +
+    fld('speed','打点速度','点/秒',numInp('speed',50)) +
+    `<div style="margin:6px 0 2px">${effTag(2)}</div>`,
+    '二级编码把连续灰度离散为可加工的占用：径向按灰度决定点密度，二进制按阈值开关，实心直接填充。机台参照只作估算，不控制机床。'));
+
+  parts.push(sec('shell','框壳与文字 · 排布配方',
+    fld('gap','间隙','mm',numInp('gap',0.1)) +
+    fld('eqW','同组宽度','',segInp('eqW')) +
+    fld('vcomp','纵向压缩','',numInp('vcomp',0.01)) +
+    fld('baseDepth','基础深度','mm',numInp('baseDepth',0.5)) +
+    `<div style="margin:10px 0 4px" class="mono">文字</div>` +
+    fld('font','字体','',selInp('font')) +
+    fld('fsize','统一字号','mm',numInp('fsize',0.5)) +
+    fld('fthick','厚度','mm',numInp('fthick',0.1)) +
+    fld('fgray','灰度','',numInp('fgray',0.01)) +
+    fld('falign','对齐','',segInp('falign')) +
+    fld('srcFollow','源跟随','',chkInp('srcFollow')) +
+    `<div style="margin:10px 0 4px" class="mono">标签生成</div>` +
+    fld('lblAxis','排列轴','',segInp('lblAxis')) +
+    fld('lblAgg','聚合方式','',selInp('lblAgg')) +
+    fld('lblSide','放置侧','',segInp('lblSide')) +
+    fld('lblGap','间距','mm',numInp('lblGap',0.5)) +
+    `<div class="fld" style="grid-template-columns:96px 1fr auto"><span class="lb">文本操作</span><span class="ctl" style="gap:6px">
+        <button class="mini" data-pact="edittext">编辑文本</button><button class="mini" data-pact="unbind">解绑文本</button></span><span></span></div>` +
+    `<div style="margin:6px 0 2px">${effTag(0)}</div>`,
+    '排布配方决定同组对象如何等宽、按参数规模或纵向压缩。文字可跟随其来源对象，标签按轴聚合后放置在指定侧。'));
+
+  parts.push(sec('disp','显示与参照',
+    fld('expo','曝光','',numInp('expo',0.05)) +
+    fld('prec','显示精度','',numInp('prec',1)) +
+    fld('cap','显示点上限','k',numInp('cap',20)) +
+    fld('isoSel','隔离选区','',chkInp('isoSel')) +
+    `<div style="margin:6px 0 2px">${effTag(0)}</div>`,
+    '显示参数只影响视口呈现，不改变已切片的结果；显示精度与点上限用于在预览中降采样。'));
+
+  parts.push(sec('res','结果与边界 · 真实结果',
+    `<div class="resline"><span class="k">来源</span><span class="v">${esc(curVal('rSrc').v)}</span></div>
+     <div class="resline"><span class="k">状态</span><span class="v ${S.stale.l2?'warn':'ok'}" id="rState">${S.stale.l2?'二级需更新':(S.l2done?'二级工作稿最新':'二级未切片')}</span></div>
+     <div class="resline"><span class="k">候选格</span><span class="v num" id="rCand">${fmt(P.rCand.v)}</span></div>
+     <div class="resline"><span class="k">正灰度格</span><span class="v num" id="rPos">${fmt(P.rPos.v)}</span></div>
+     <div class="resline"><span class="k">每格合并量</span><span class="v num" id="rMerge">${fmt(P.rMerge.v)}</span></div>
+     <div class="resline"><span class="k">几何报告</span><span class="v" id="rGeo">${esc(P.rGeo.v)}</span></div>
+     <div class="resline"><span class="k">风险报告</span><span class="v ${S.stale.l2?'warn':''}" id="rRisk">${esc(P.rRisk.v)}</span></div>
+     <div class="actbar" style="margin-top:10px"><button class="mini" data-pact="report">后验报告</button><button class="mini pri" data-pact="slice2">二级切片</button></div>`,
+    '真实结果来自实际切片，不是显示估算。候选格是作品范围内全部 cell，正灰度格是映射后非零的 cell。'));
+
+  if(isBlank){
+    parts.push(sec('blank','毛坯',
+      fld('blShape','形状','',segInp('blShape')) +
+      fld('blX','尺寸','mm',xyzInp(['blX','blY','blZ'],1)) +
+      fld('blIn','向内预留','mm',numInp('blIn',0.5)) +
+      fld('blRef','主参照','',selInp('blRef')) +
+      `<div style="margin:6px 0 2px">${effTag(0)}</div>`,
+      '毛坯是作品的实体参照，用于确定边界与预留量，不会被写入下游实体。'));
+  }
+
+  const legacy = `<div class="legacy"><span>旧 JSON 编辑状态 · 可恢复</span><span class="sp"></span><button class="mini" data-pact="recover">恢复</button></div>`;
+  $('#pScroll').innerHTML = legacy + parts.join('');
+  drawCurve();
+}
+
+/* curve editor */
+let CURVE=[[0,0],[0.25,0.14],[0.6,0.78],[1,1]];
+let CURVE_DRAG=-1, CURVE_BOUND=false;
+function drawCurve(){
+  const svg=$('#curveSvg'); if(!svg) return;
+  const W=200,H=92,pad=6;
+  const px=p=>pad+p[0]*(W-2*pad), py=p=>H-pad-p[1]*(H-2*pad);
+  let d='M'+CURVE.map(p=>px(p).toFixed(1)+' '+py(p).toFixed(1)).join(' L');
+  let area=d+` L${px(CURVE[CURVE.length-1]).toFixed(1)} ${H-pad} L${pad} ${H-pad} Z`;
+  svg.innerHTML=`
+    <defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C69766" stop-opacity=".22"/><stop offset="1" stop-color="#C69766" stop-opacity="0"/></linearGradient></defs>
+    <path d="${area}" fill="url(#cg)"/>
+    <g stroke="rgba(228,223,215,.10)" stroke-width="1">
+      <line x1="${pad}" y1="${H-pad}" x2="${W-pad}" y2="${H-pad}"/><line x1="${pad}" y1="${pad}" x2="${pad}" y2="${H-pad}"/>
+      <line x1="${pad}" y1="${H/2}" x2="${W-pad}" y2="${H/2}"/><line x1="${W/2}" y1="${pad}" x2="${W/2}" y2="${H-pad}"/>
+    </g>
+    <path d="${d}" fill="none" stroke="#C69766" stroke-width="1.2"/>
+    ${CURVE.map((p,i)=>`<rect data-cp="${i}" x="${px(p)-3}" y="${py(p)-3}" width="6" height="6" fill="#0B0A09" stroke="#E0B88C" stroke-width="1" style="cursor:move"/>`).join('')}`;
+  const mono=CURVE.every((p,i)=>i===0||p[1]>=CURVE[i-1][1]);
+  const info=$('#curveInfo'); if(info) info.textContent = CURVE.length+' 点 · '+(mono?'单调':'非单调');
+}
+function bindCurve(){
+  const svg=$('#curveSvg'); if(!svg) return;
+  svg.addEventListener('mousedown',e=>{
+    const t=e.target.closest('[data-cp]'); if(!t) return;
+    CURVE_DRAG=+t.dataset.cp; e.preventDefault();
+  });
+  if(CURVE_BOUND) return;
+  CURVE_BOUND=true;
+  window.addEventListener('mousemove',e=>{
+    if(CURVE_DRAG<0) return;
+    const s=$('#curveSvg'); if(!s){CURVE_DRAG=-1;return;}
+    const r=s.getBoundingClientRect();
+    let x=(e.clientX-r.left)/r.width, y=1-(e.clientY-r.top)/r.height;
+    x=Math.min(1,Math.max(0,x)); y=Math.min(1,Math.max(0,y));
+    if(CURVE_DRAG===0)x=0; if(CURVE_DRAG===CURVE.length-1)x=1;
+    CURVE[CURVE_DRAG]=[x,y];
+    CURVE.sort((a,b)=>a[0]-b[0]);
+    CURVE_DRAG=CURVE.findIndex(p=>p[0]===x&&p[1]===y);
+    S.stale.l1=true;S.stale.l2=true;markStale();drawCurve();
+  });
+  window.addEventListener('mouseup',()=>{ if(CURVE_DRAG>=0){CURVE_DRAG=-1;S.dirty=true;syncDirty();renderAll();} });
+}
+
+/* ============================================================
+   3D VIEWPORT (canvas, projected boxes)
+   ============================================================ */
+const CV=$('#cv'); const ctx=CV.getContext('2d');
+const cam={yaw:-0.62,pitch:0.42,dist:520,tx:0,ty:0};
+let VPOBJ=[];  // generated cells
+let SNOW=[];
+function genSnow(){
+  // deterministic pseudo-random
+  let s=20261228;
+  const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
+  SNOW=[];
+  const add=(cx,cy,cz,nx,ny,nz,tag,nodeId)=>{
+    for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)for(let k=0;k<nz;k++){
+      if(rnd()<0.42) continue;
+      const x=cx+(i-(nx-1)/2)*7.2, y=cy+(j-(ny-1)/2)*7.2, z=cz+(k-(nz-1)/2)*7.2;
+      const g=Math.pow(rnd(),1.6);
+      SNOW.push({x,y,z,g,tag,nodeId,size:3.4});
+    }
+  };
+  add(0,0,0,9,9,5,'blk.0.attn_qkv','w-l0-qkv');
+  add(0,-52,0,9,7,5,'blk.0.attn_output','w-l0-o');
+  add(0,52,0,9,7,5,'blk.0.ffn_gate','w-l0-gate');
+  add(52,0,0,7,9,5,'blk.0.ffn_up','w-l0-up');
+  add(-52,0,0,7,9,5,'blk.0.ffn_down','w-l0-down');
+  add(0,0,46,6,6,4,'blk.1.attn_qkv','w-l1');
+  add(0,0,-46,6,6,4,'blk.15.ffn_up','w-l15');
+  SNOW.sort((a,b)=>a.z-b.z);
+}
+genSnow();
+function proj(p){
+  const cy=Math.cos(cam.yaw), sy=Math.sin(cam.yaw), cp=Math.cos(cam.pitch), sp=Math.sin(cam.pitch);
+  let x=p.x, y=p.y, z=p.z;
+  let x1=x*cy - z*sy, z1=x*sy + z*cy;
+  let y2=y*cp - z1*sp, z2=y*sp + z1*cp;
+  const f=cam.dist/(cam.dist+z2+260);
+  return {X:(x1-cam.tx)*f, Y:(y2-cam.ty)*f, f, z:z2, x:x1, y:y2};
+}
+function amber(g,a=1){
+  const e=Math.min(1,Math.max(0,g))*S.exp;
+  const r=Math.round(40+ (228-40)*e), gg=Math.round(34+(215-34)*e), b=Math.round(28+(200-28)*e);
+  return `rgba(${r},${gg},${b},${a})`;
+}
+function resize(){
+  const r=CV.parentElement.getBoundingClientRect();
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  CV.width=Math.max(1,r.width*dpr); CV.height=Math.max(1,r.height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  draw();
+}
+let SELECT_RECT=null, HOVER=null;
+function draw(){
+  const r=CV.parentElement.getBoundingClientRect();
+  const W=r.width,H=r.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.save(); ctx.translate(W/2,H/2);
+
+  // floor grid
+  ctx.lineWidth=1;
+  ctx.strokeStyle='rgba(228,223,215,.07)';
+  for(let i=-6;i<=6;i++){
+    let a=proj({x:i*28,y:60,z:-180}), b=proj({x:i*28,y:60,z:180});
+    ctx.beginPath();ctx.moveTo(a.X,a.Y);ctx.lineTo(b.X,b.Y);ctx.stroke();
+    a=proj({x:-168,y:60,z:i*28}); b=proj({x:168,y:60,z:i*28});
+    ctx.beginPath();ctx.moveTo(a.X,a.Y);ctx.lineTo(b.X,b.Y);ctx.stroke();
+  }
+  // axes
+  const ax=[[{x:0,y:60,z:0},{x:120,y:60,z:0},'#C8715E','X'],[{x:0,y:60,z:0},{x:0,y:60,z:120},'#8FB08A','Z'],[{x:0,y:60,z:0},{x:0,y:0,z:0},'#7FA3B5','Y']];
+  ax.forEach(([a,b,c,l])=>{
+    const A=proj(a),B=proj(b);
+    ctx.strokeStyle=c;ctx.globalAlpha=.55;ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(A.X,A.Y);ctx.lineTo(B.X,B.Y);ctx.stroke();
+    ctx.fillStyle=c;ctx.font='10px ui-monospace,monospace';ctx.fillText(l,B.X+4,B.Y-3);ctx.globalAlpha=1;
+  });
+
+  const view=S.view;
+  const isolated=S.isolated;
+  const selSet=new Set(S.sel);
+  const step=[1,2,3,4][S.prec-1]||2;
+
+  // blank envelope (prep)
+  if(S.env){
+    const bx=96,by=40,bz=72;
+    const c=[[-bx,-by,-bz],[bx,-by,-bz],[bx,by,-bz],[-bx,by,-bz],[-bx,-by,bz],[bx,-by,bz],[bx,by,bz],[-bx,by,bz]].map(proj);
+    const e=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+    ctx.strokeStyle='rgba(228,223,215,.16)';ctx.lineWidth=1;
+    e.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(c[a].X,c[a].Y);ctx.lineTo(c[b].X,c[b].Y);ctx.stroke();});
+  }
+
+  // snow cells
+  let drawn=0, picked=[];
+  if(view!=='prep'){
+    const items=[];
+    for(let i=0;i<SNOW.length;i+=step){
+      const s=SNOW[i];
+      if(!nodeVisible(s.nodeId)) continue;
+      if(isolated && !selSet.has(s.nodeId)) continue;
+      const p=proj(s);
+      if(p.z<-240) continue;
+      items.push({s,p,i});
+    }
+    items.sort((a,b)=>b.p.z-a.p.z);
+    const lim=Math.min(items.length,Math.max(60,Math.round(items.length*Math.min(1,S.cap/400))));
+    for(let k=0;k<lim;k++){
+      const {s,p}=items[k];
+      const sel=selSet.has(s.nodeId);
+      const size=Math.max(1.4,s.size*p.f*(view==='l2'?0.8:1));
+      let g=s.g;
+      if(view==='l2'){ g = g>0.5?1:0; }
+      if(S.stale.l2 && view==='l2') g=g*0.55+0.2;
+      ctx.fillStyle = sel? `rgba(224,184,140,${0.55+0.45*g})` : amber(g, view==='l2'?0.85:0.62);
+      ctx.fillRect(p.X-size/2,p.Y-size/2,size,size);
+      if(sel){ ctx.strokeStyle='rgba(224,184,140,.55)';ctx.lineWidth=1;ctx.strokeRect(p.X-size/2-.5,p.Y-size/2-.5,size+1,size+1); }
+      picked.push({x:p.X,y:p.Y,s});
+      drawn++;
+    }
+  } else {
+    // prep: block envelopes only
+    const blocks=[['w-l0-qkv',0,0,0,70,70,44],['w-l0-o',0,-52,0,70,52,44],['w-l0-gate',0,52,0,70,52,44],
+      ['w-l0-up',52,0,0,52,70,44],['w-l0-down',-52,0,0,52,70,44],['w-l1',0,0,46,48,48,34],['w-l15',0,0,-46,48,48,34]];
+    blocks.forEach(([id,cx,cy,cz,hx,hy,hz])=>{
+      if(!nodeVisible(id))return;
+      if(isolated && !selSet.has(id)) return;
+      const c=[[-hx,-hy,-hz],[hx,-hy,-hz],[hx,hy,-hz],[-hx,hy,-hz],[-hx,-hy,hz],[hx,-hy,hz],[hx,hy,hz],[-hx,hy,hz]]
+        .map(v=>proj({x:v[0]+cx,y:v[1]+cy,z:v[2]+cz}));
+      const e=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+      const sel=selSet.has(id);
+      ctx.strokeStyle=sel?'rgba(224,184,140,.8)':'rgba(228,223,215,.22)';
+      ctx.lineWidth=1;
+      e.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(c[a].X,c[a].Y);ctx.lineTo(c[b].X,c[b].Y);ctx.stroke();});
+      if(sel){ctx.fillStyle='rgba(198,151,102,.10)';ctx.beginPath();
+        ctx.moveTo(c[0].X,c[0].Y);ctx.lineTo(c[1].X,c[1].Y);ctx.lineTo(c[2].X,c[2].Y);ctx.lineTo(c[3].X,c[3].Y);ctx.closePath();ctx.fill();}
+      picked.push({x:c[0].X,y:c[0].Y,s:{nodeId:id,tag:NODE_BY_ID[id].lbl,g:0}});
+    });
+  }
+  VPOBJ=picked;
+
+  // text object
+  const tp=proj({x:0,y:-92,z:0});
+  ctx.font='500 13px "Outfit","Segoe UI",sans-serif';
+  ctx.fillStyle='rgba(228,223,215,.55)';
+  ctx.textAlign='center';
+  ctx.fillText('Qwen3.5-4B',tp.X,tp.Y);
+  ctx.font='9px ui-monospace,monospace';ctx.fillStyle='rgba(142,136,128,.8)';
+  ctx.fillText('TITLE TEXT · 9mm · 0.74',tp.X,tp.Y+13);
+  ctx.textAlign='left';
+
+  // gizmo
+  if(S.gizmo!=='off' && S.sel.length){
+    const n=NODE_BY_ID[S.sel[0]];
+    if(n && n.kind!=='group'){
+      const c={x:0,y:0,z:0};
+      if(n.id==='w-l0-down')c.x=-52; if(n.id==='w-l0-up')c.x=52;
+      if(n.id==='w-l0-qkv'){c.z=0;} if(n.id==='w-l0-o')c.y=-52; if(n.id==='w-l0-gate')c.y=52;
+      if(n.id==='w-l1')c.z=46; if(n.id==='w-l15')c.z=-46;
+      const O=proj(c);
+      const L=46;
+      if(S.gizmo==='move'||S.gizmo==='scl'){
+        const ends=[[{x:c.x+L,y:c.y,z:c.z},'#C8715E','X'],[{x:c.x,y:c.y-L,z:c.z},'#7FA3B5','Y'],[{x:c.x,y:c.y,z:c.z+L},'#8FB08A','Z']];
+        ends.forEach(([p,col,l])=>{
+          const E=proj(p);
+          ctx.strokeStyle=col;ctx.lineWidth=1.2;
+          ctx.beginPath();ctx.moveTo(O.X,O.Y);ctx.lineTo(E.X,E.Y);ctx.stroke();
+          ctx.fillStyle=col;ctx.fillRect(E.X-3,E.Y-3,6,6);
+          ctx.font='9px ui-monospace,monospace';ctx.fillText(l,E.X+6,E.Y+3);
+        });
+      } else if(S.gizmo==='rot'){
+        ctx.strokeStyle='rgba(224,184,140,.75)';ctx.lineWidth=1.2;
+        [0,1,2].forEach(a=>{
+          ctx.beginPath();
+          for(let t=0;t<=64;t++){
+            const ang=t/64*Math.PI*2;
+            const p = a===0? {x:c.x,y:c.y+Math.cos(ang)*L,z:c.z+Math.sin(ang)*L}
+                  : a===1? {x:c.x+Math.cos(ang)*L,y:c.y,z:c.z+Math.sin(ang)*L}
+                  : {x:c.x+Math.cos(ang)*L,y:c.y+Math.sin(ang)*L,z:c.z};
+            const E=proj(p); t?ctx.lineTo(E.X,E.Y):ctx.moveTo(E.X,E.Y);
+          }
+          ctx.stroke();
+        });
+      }
+      ctx.fillStyle='#E0B88C';ctx.fillRect(O.X-2,O.Y-2,4,4);
+    }
+  }
+
+  // hover highlight
+  if(HOVER){
+    ctx.strokeStyle='rgba(228,223,215,.5)';ctx.lineWidth=1;
+    ctx.strokeRect(HOVER.x-5,HOVER.y-5,10,10);
+  }
+  // box select
+  if(SELECT_RECT){
+    const {x0,y0,x1,y1}=SELECT_RECT;
+    const L=Math.min(x0,x1),T=Math.min(y0,y1),Wd=Math.abs(x1-x0),Hd=Math.abs(y1-y0);
+    const crossing=x1<x0;
+    ctx.setLineDash(crossing?[4,3]:[]);
+    ctx.strokeStyle= crossing?'rgba(127,163,181,.9)':'rgba(224,184,140,.9)';
+    ctx.fillStyle= crossing?'rgba(127,163,181,.07)':'rgba(198,151,102,.08)';
+    ctx.lineWidth=1;
+    ctx.fillRect(L,T,Wd,Hd);ctx.strokeRect(L+.5,T+.5,Wd,Hd);
+    ctx.setLineDash([]);
+    ctx.font='9px ui-monospace,monospace';ctx.fillStyle='rgba(228,223,215,.7)';
+    ctx.fillText(crossing?'相交交叉':'完整包含',L+4,T-4);
+  }
+  ctx.restore();
+
+  // stats
+  $('#stCam').textContent = `yaw ${(cam.yaw*180/Math.PI).toFixed(0)}° · pitch ${(cam.pitch*180/Math.PI).toFixed(0)}° · ${cam.dist.toFixed(0)}`;
+  $('#stPrec').textContent = S.prec+' / 4';
+  $('#stCap').textContent = S.cap+'k';
+  $('#stView').textContent = {prep:'准备',l1:'一级预览',l2:'二级预览'}[S.view];
+  $('#stStale').textContent = S.stale.l2? '二级需更新' : (S.l2done?'结果最新':'二级未切片');
+  $('#stStale').className = S.stale.l2?'warn':'ok';
+}
+function pickAt(mx,my,inside){
+  let best=null,bd=1e9;
+  for(const o of VPOBJ){
+    const dx=Math.abs(o.x-mx), dy=Math.abs(o.y-my);
+    if(inside){ if(dx<10&&dy<10){ const d=dx+dy; if(d<bd){bd=d;best=o;} } }
+    else { const d=Math.hypot(o.x-mx,o.y-my); if(d<bd){bd=d;best=o;} }
+  }
+  return best;
+}
+function selCount(){ return S.sel.length; }
+
+/* viewport mouse */
+let DRAG=null;
+CV.addEventListener('contextmenu',e=>{
+  e.preventDefault();
+  const r=CV.getBoundingClientRect();
+  const o=pickAt(e.clientX-r.left-(r.width/2), e.clientY-r.top-(r.height/2), true);
+  if(o && !S.sel.includes(o.s.nodeId)) S.sel=[o.s.nodeId];
+  renderAll();
+  openNodeMenu(e.clientX,e.clientY);
+});
+CV.addEventListener('mousedown',e=>{
+  const r=CV.getBoundingClientRect();
+  const mx=e.clientX-r.left-(r.width/2), my=e.clientY-r.top-(r.height/2);
+  if(e.button===2){ DRAG={t:'pan',x:e.clientX,y:e.clientY,tx:cam.tx,ty:cam.ty}; CV.classList.add('grabbing'); return; }
+  if(e.shiftKey && e.button===0){ DRAG={t:'box',x0:mx,y0:my,x1:mx,y1:my}; CV.classList.add('cross'); return; }
+  if(e.button===0){ DRAG={t:'rot',x:e.clientX,y:e.clientY,yaw:cam.yaw,pitch:cam.pitch,moved:false}; CV.classList.add('grabbing'); }
+});
+window.addEventListener('mousemove',e=>{
+  if(DRAG){
+    if(DRAG.t==='rot'){
+      const dx=e.clientX-DRAG.x, dy=e.clientY-DRAG.y;
+      if(Math.abs(dx)+Math.abs(dy)>3) DRAG.moved=true;
+      cam.yaw=DRAG.yaw+dx*0.008;
+      let p=DRAG.pitch+dy*0.008;
+      if(e.shiftKey && S.gizmo==='rot' && S.snap){ // 90° snap for rotate handle
+        const q=Math.PI/2; p=Math.round(p/q)*q; cam.yaw=Math.round(cam.yaw/q)*q;
+      }
+      cam.pitch=Math.max(-1.4,Math.min(1.4,p));
+      draw();
+    } else if(DRAG.t==='pan'){
+      cam.tx=DRAG.tx+(e.clientX-DRAG.x); cam.ty=DRAG.ty+(e.clientY-DRAG.y); draw();
+    } else if(DRAG.t==='box'){
+      const r=CV.getBoundingClientRect();
+      DRAG.x1=e.clientX-r.left-(r.width/2); DRAG.y1=e.clientY-r.top-(r.height/2);
+      SELECT_RECT=DRAG; draw();
+    }
+    return;
+  }
+  // hover
+  const r=CV.getBoundingClientRect();
+  if(e.target!==CV) { if(HOVER){HOVER=null;$('#hover').style.display='none';draw();} return; }
+  const o=pickAt(e.clientX-r.left-(r.width/2), e.clientY-r.top-(r.height/2), true);
+  if(o){
+    HOVER=o;
+    const hv=$('#hover'); hv.style.display='block';
+    $('#hoverG').innerHTML=`<span>对象</span><span>${esc(NODE_BY_ID[o.s.nodeId].lbl)}</span>
+      <span>灰度</span><span>${(o.s.g||0).toFixed(3)}</span>
+      <span>世界</span><span>${(o.x||0).toFixed(0)}, ${(o.y||0).toFixed(0)}, ${(o.z||0).toFixed(0)}</span>`;
+  } else if(HOVER){ HOVER=null; $('#hover').style.display='none'; }
+  draw();
+});
+window.addEventListener('mouseup',e=>{
+  if(!DRAG) return;
+  const r=CV.getBoundingClientRect();
+  const mx=e.clientX-r.left-(r.width/2), my=e.clientY-r.top-(r.height/2);
+  if(DRAG.t==='box'){
+    const inside = DRAG.x1>=DRAG.x0;
+    const L=Math.min(DRAG.x0,DRAG.x1),T=Math.min(DRAG.y0,DRAG.y1),W=Math.abs(DRAG.x1-DRAG.x0),H=Math.abs(DRAG.y1-DRAG.y0);
+    const ids=new Set();
+    VPOBJ.forEach(o=>{
+      const in1 = o.x>=L&&o.x<=L+W&&o.y>=T&&o.y<=T+H;
+      if(in1) ids.add(o.s.nodeId);
+    });
+    if(!inside){ // crossing: also include any projected cell intersecting rect (approximate)
+      VPOBJ.forEach(o=>{ if(Math.abs(o.x-(L+W/2))<W/2+6 && Math.abs(o.y-(T+H/2))<H/2+6) ids.add(o.s.nodeId); });
+    }
+    if(ids.size) S.sel=[...ids];
+    SELECT_RECT=null; DRAG=null; CV.classList.remove('cross');
+    renderAll(); toast((inside?'完整包含':'相交交叉')+' · 选中 '+S.sel.length+' 个对象');
+    return;
+  }
+  if(DRAG.t==='rot' && !DRAG.moved && e.button===0){
+    const o=pickAt(mx,my,true);
+    const id=o?o.s.nodeId:null;
+    if(e.ctrlKey||e.metaKey){
+      if(id){ if(S.sel.includes(id)) S.sel=S.sel.filter(x=>x!==id); else S.sel=[...S.sel,id]; }
+    } else {
+      S.sel = id?[id]:[];
+    }
+    DRAG=null; CV.classList.remove('grabbing'); renderAll(); return;
+  }
+  DRAG=null; CV.classList.remove('grabbing'); draw();
+});
+CV.addEventListener('wheel',e=>{
+  e.preventDefault();
+  cam.dist=Math.max(180,Math.min(1400,cam.dist*(e.deltaY>0?1.08:0.92)));
+  draw();
+},{passive:false});
+
+/* ============================================================
+   MENUS / DIALOGS
+   ============================================================ */
+const MENU=$('#menu');
+function openMenu(html,x,y){
+  MENU.innerHTML=html; MENU.classList.add('on');
+  const w=MENU.offsetWidth,h=MENU.offsetHeight;
+  MENU.style.left=Math.min(x,innerWidth-w-8)+'px';
+  MENU.style.top=Math.min(y,innerHeight-h-8)+'px';
+}
+function closeMenu(){ MENU.classList.remove('on'); }
+document.addEventListener('mousedown',e=>{ if(!MENU.contains(e.target)&&!e.target.closest('[data-menu-keep]')) closeMenu(); });
+
+function openNodeMenu(x,y){
+  const sel=S.sel.map(i=>NODE_BY_ID[i]).filter(Boolean);
+  const hasGroup=sel.some(n=>n.kind==='group');
+  openMenu(`
+    <div class="mh">${sel.length===1?esc(sel[0].lbl):sel.length+' 个对象'}</div>
+    <button data-nm="hide">隐藏<span class="kk">H</span></button>
+    <button data-nm="group" ${sel.length?'':'disabled'}>打组<span class="kk">Ctrl+G</span></button>
+    <button data-nm="ungroup" ${hasGroup?'':'disabled'}>解组</button>
+    <button data-nm="ungroupkeep" ${hasGroup?'':'disabled'}>解组但保留当前参数</button>
+    <div class="sep"></div>
+    <button data-nm="focus">聚焦所选<span class="kk">G</span></button>
+    <button data-nm="show">显示全部</button>
+    <div class="sep"></div>
+    <button data-nm="del" class="danger">删除<span class="kk">Del</span></button>`,x,y);
+}
+function dlg(html,wide){
+  const d=$('#dlg'); d.className='dlg'+(wide?' wide':''); d.innerHTML=html;
+  $('#modal').classList.add('on');
+  return d;
+}
+function closeDlg(){ $('#modal').classList.remove('on'); }
+$('#modal').addEventListener('mousedown',e=>{ if(e.target.id==='modal') closeDlg(); });
+
+/* ---------- dialogs ---------- */
+function dlgText(){
+  dlg(`<div class="dh"><span class="k">对话框 · 文本</span><h3>编辑文本</h3><button class="x" data-dx>关闭 ✕</button></div>
+    <div class="db">
+      <div class="frow"><label>内容</label><textarea id="d-txt">Qwen3.5-4B · Q3_K_XL</textarea></div>
+      <div class="grid2">
+        <div class="frow"><label>字体</label><select class="inp sel" id="d-font"><option>思源黑体 CN</option><option>Noto Sans</option><option>JetBrains Mono</option></select></div>
+        <div class="frow"><label>统一字号</label><input class="inp" id="d-size" value="9"></div>
+        <div class="frow"><label>厚度 mm</label><input class="inp" id="d-thick" value="1.2"></div>
+        <div class="frow"><label>灰度</label><input class="inp" id="d-gray" value="0.74"></div>
+        <div class="frow"><label>对齐</label><select class="inp sel" id="d-align"><option>左对齐</option><option selected>居中</option><option>右对齐</option></select></div>
+        <div class="frow"><label>放置位置</label><input class="inp" id="d-pos" value="0, -92, 0"></div>
+      </div>
+    </div>
+    <div class="df"><span class="note">Esc 关闭</span><span class="sp"></span>
+      <button class="btn-s" data-dx>取消</button><button class="btn-s pri" data-dok="text">应用</button></div>`);
+}
+function dlgSaveAs(){
+  dlg(`<div class="dh"><span class="k">对话框 · 另存为</span><h3>另存为</h3><button class="x" data-dx>关闭 ✕</button></div>
+    <div class="db">
+      <div class="frow"><label>工程名称</label><input class="inp" id="d-name" value="A1_qwen_3.5_4B_Q3KXL_v2"></div>
+      <div class="frow"><label>目录</label><input class="inp" id="d-dir" value="E:\\E_Vault\\CC_Formed_Projs2\\snowglass\\projects"></div>
+    </div>
+    <div class="df"><span class="note">未保存的修改会一并写入</span><span class="sp"></span>
+      <button class="btn-s" data-dx>取消</button><button class="btn-s pri" data-dok="saveas">保存</button></div>`);
+}
+function dlgConfirm(title,body,okLabel,onOk){
+  dlg(`<div class="dh"><span class="k">对话框 · 危险操作确认</span><h3>${esc(title)}</h3><button class="x" data-dx>关闭 ✕</button></div>
+    <div class="db">${body}</div>
+    <div class="df"><span class="note">此操作可用撤销恢复</span><span class="sp"></span>
+      <button class="btn-s" data-dx>取消</button><button class="btn-s danger" id="d-ok">${esc(okLabel)}</button></div>`);
+  $('#d-ok').onclick=()=>{closeDlg();onOk();};
+}
+function dlgPlanName(level){
+  dlg(`<div class="dh"><span class="k">对话框 · 另切片为</span><h3>${level==='l1'?'一级':'二级'} · 另切片为</h3><button class="x" data-dx>关闭 ✕</button></div>
+    <div class="db">
+      <div class="frow"><label>方案名称</label><input class="inp" id="d-plan" value="${level==='l1'?'L1_阈值0.21_细密':'L2_径向_子格3x3x2'}"></div>
+    </div>
+    <div class="df"><span class="note">Esc 关闭</span><span class="sp"></span>
+      <button class="btn-s" data-dx>取消</button><button class="btn-s pri" data-dok="plan" data-level="${level}">创建并切片</button></div>`);
+}
+function dlgExport(){
+  dlg(`<div class="dh"><span class="k">对话框 · 导出设置</span><h3>导出</h3><button class="x" data-dx>关闭 ✕</button></div>
+    <div class="db" id="exp-body">
+      <div class="fmt" id="exp-fmt">
+        <button class="on" data-f="3mf"><div class="e">3MF</div><div class="l">一级连续灰度</div></button>
+        <button data-f="ply"><div class="e">PLY</div><div class="l">二级纯点</div></button>
+        <button data-f="obj"><div class="e">OBJ</div><div class="l">二级独立实体</div></button>
+        <button data-f="stl"><div class="e">STL</div><div class="l">二级独立实体</div></button>
+        <button data-f="step"><div class="e">STEP</div><div class="l">二级封闭分面实体</div></button>
+      </div>
+      <div class="frow" style="margin-top:14px"><label>OBJ 对象分组</label>
+        <div class="seg2" id="exp-objgrp"><button class="on">按内容源分组</button><button>每实体一个对象</button></div></div>
+      <div class="frow"><label>输入来源</label>
+        <div class="seg2" id="exp-src"><button class="on">二级工作稿</button><button>一级工作稿</button></div></div>
+      <div class="est">
+        <div><div class="k">候选格</div><div class="v num">1,234,880</div><div class="s">作品范围</div></div>
+        <div><div class="k">正灰度格</div><div class="v num">412,306</div><div class="s">映射后非零</div></div>
+        <div><div class="k">实体数</div><div class="v num">412,306</div><div class="s">每格一个实体</div></div>
+        <div><div class="k">预估体积</div><div class="v num">86.4 MB</div><div class="s">未压缩</div></div>
+      </div>
+      <div class="risk" id="exp-risk">输入核验：二级工作稿存在但结果已过期（参数已修改）。导出将使用最近一次二级切片，请确认。</div>
+    </div>
+    <div class="df"><span class="note">导出不写回工程</span><span class="sp"></span>
+      <button class="btn-s" data-dx>取消</button><button class="btn-s pri" id="exp-go">开始导出</button></div>`,true);
+  $$('#exp-fmt button').forEach(b=>b.onclick=()=>{
+    $$('#exp-fmt button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+    $('#exp-objgrp').parentElement.style.opacity = b.dataset.f==='obj'?1:.35;
+  });
+  $$('#exp-objgrp button').forEach(b=>b.onclick=()=>{$$('#exp-objgrp button').forEach(x=>x.classList.remove('on'));b.classList.add('on');});
+  $$('#exp-src button').forEach(b=>b.onclick=()=>{$$('#exp-src button').forEach(x=>x.classList.remove('on'));b.classList.add('on');});
+  $('#exp-go').onclick=()=>{
+    const f=$('#exp-fmt .on').dataset.f;
+    const grp=$('#exp-objgrp .on').textContent;
+    $('#exp-body').innerHTML=`
+      <div class="mono">导出 · ${f.toUpperCase()}${f==='obj'?' · '+grp:''}</div>
+      <div class="ticks" id="dlg-ticks">${Array.from({length:40},()=>'<i></i>').join('')}</div>
+      <div class="prog-msg" id="dlg-msg">准备中…</div>
+      <div class="dlres" id="dlg-res" style="display:none">
+        <div><div class="n">A1_qwen_3.5_4B_Q3KXL_${f}.${f}</div><div class="s">86.4 MB · 412,306 实体 · 校验通过</div></div>
+        <button class="btn-s pri" id="dlg-dl">下载</button>
+      </div>`;
+    runTicks($('#dlg-ticks'),$('#dlg-msg'),[
+      '核验输入 · 二级工作稿','读取几何 · 412,306 实体','写出 '+(f==='obj'?grp:'实体'),
+      '校验 · 无阻断项','完成'
+    ],()=>{
+      $('#dlg-res').style.display='grid';
+      $('#dlg-dl').onclick=()=>toast('已开始下载 · A1_qwen_3.5_4B_Q3KXL_'+f+'.'+f,'ok');
+    });
+  };
+}
+function runTicks(box,msgEl,msgs,done){
+  const ticks=[...box.children]; let i=0;
+  const step=()=>{
+    if(i<ticks.length){ ticks[i].classList.add('on'); i++;
+      msgEl.textContent = msgs[Math.min(msgs.length-1,Math.floor(i/ticks.length*msgs.length))];
+      S.taskTimer=setTimeout(step,42);
+    } else { msgEl.textContent='完成 · '+msgs[msgs.length-1]; done&&done(); }
+  };
+  step();
+}
+
+/* ============================================================
+   COMMAND PANEL
+   ============================================================ */
+const CMD={
+  blank:{title:'毛坯',steps:['选择构造方式','输入参数','确认放置'],
+    opts:[{t:'长方体',s:'三点构造或中心构造'},{t:'球',s:'球心 + 半径'}],note:''},
+  vis:{title:'隐藏 / 显示',steps:['选择对象','确认动作'],
+    opts:[{t:'隐藏所选',s:'沿用相同选择手势'},{t:'显示全部',s:'恢复全部隐藏对象'}],note:''},
+  group:{title:'组',steps:['选择成员','选择组动作','确认'],
+    opts:[{t:'新建组',s:'以所选对象为成员'},{t:'炸开组',s:'继承上级或保留成员覆盖'},{t:'向组加入',s:'把所选对象加入目标组'},{t:'从组移出',s:'把成员移出当前组'}],
+    note:''},
+  text:{title:'文本',steps:['选择文本类型','输入内容与参数','确认放置'],
+    opts:[{t:'自由文本',s:'内容 / 字体 / 字号 / 厚度 / 灰度 / 位置'},{t:'生成标签文本',s:'轴 / 聚合方式 / 放置侧 / 间距'},{t:'解绑文本',s:'断开源跟随，固定到世界坐标'}],
+    note:''}
+};
+function openCmd(fam){
+  S.cmd=fam; S.cmdStep=0; S.cmdOpt=0;
+  $$('.fam').forEach(f=>f.classList.toggle('active',f.dataset.fam===fam));
+  $('#cmdpanel').classList.add('on');
+  renderCmd();
+}
+function closeCmd(){
+  S.cmd=null; $('#cmdpanel').classList.remove('on');
+  $$('.fam').forEach(f=>f.classList.remove('active'));
+}
+function renderCmd(){
+  if(!S.cmd) return;
+  const c=CMD[S.cmd];
+  $('#cpSteps').innerHTML=`<div class="ttl">命令族</div><h4>${esc(c.title)}</h4>
+    <ol>${c.steps.map((s,i)=>`<li class="${i===S.cmdStep?'cur':(i<S.cmdStep?'done':'')}">${esc(s)}</li>`).join('')}</ol>`;
+  let body='';
+  if(S.cmd==='blank'){
+    body = S.cmdOpt===0? `
+      <div class="ph">步骤 01 · 构造方式与取点平面</div>
+      <div class="grid2">
+        <div class="frow"><label>构造</label><div class="seg2" id="c-build"><button class="on">中心构造</button><button>三点构造</button></div></div>
+        <div class="frow"><label>取点平面</label><div class="seg2" id="c-plane"><button class="on">XY</button><button>XZ</button><button>YZ</button></div></div>
+        <div class="frow"><label>尺寸 mm</label><input class="inp" id="c-size" value="120 × 120 × 80"></div>
+        <div class="frow"><label>向内预留</label><input class="inp" id="c-in" value="4"></div>
+      </div>
+      `
+    : `<div class="ph">步骤 01 · 球心与半径</div>
+      <div class="grid2">
+        <div class="frow"><label>球心</label><input class="inp" id="c-center" value="0, 0, 0"></div>
+        <div class="frow"><label>半径 mm</label><input class="inp" id="c-r" value="60"></div>
+        <div class="frow"><label>向内预留</label><input class="inp" id="c-in2" value="4"></div>
+        <div class="frow"><label>主参照</label><select class="inp sel"><option>主参照</option><option>仅显示</option></select></div>
+      </div>
+      `;
+  } else if(S.cmd==='vis'){
+    body = S.cmdOpt===0? `<div class="ph">步骤 01 · 选择对象</div>
+      <div class="note" style="font-size:11.5px;color:var(--ink2)">当前已选 <b class="num">${S.sel.length}</b> 个对象。</div>
+      <div class="actbar"><button class="mini" data-cmdpick="all">选中全部可见</button><button class="mini" data-cmdpick="none">清空选择</button></div>`
+    : `<div class="ph">步骤 01 · 显示全部</div><div class="note">当前隐藏 <b class="num">${S.hidden.size}</b> 个对象。确认后全部恢复显示。</div>`;
+  } else if(S.cmd==='group'){
+    body = `<div class="ph">步骤 02 · 组动作</div>
+      <div class="grid2">
+        <div class="frow"><label>动作</label><select class="inp sel" id="c-gact"><option>新建组</option><option>炸开组</option><option>向组加入</option><option>从组移出</option></select></div>
+        <div class="frow"><label>目标组</label><select class="inp sel" id="c-gtarget"><option>主体结构组</option><option>L0 注意力组</option><option>L0 MLP 组</option></select></div>
+        <div class="frow"><label>炸开方式</label><div class="seg2" id="c-gkeep"><button class="on">继承上级</button><button>保留成员覆盖</button></div></div>
+        <div class="frow"><label>成员</label><input class="inp" value="${S.sel.length} 个已选对象" disabled></div>
+      </div>
+      <div class="note">炸开组时可选继承上级参数，或保留成员当前覆盖值。组是操作关系，成员对象不会被复制。</div>`;
+  } else {
+    body = S.cmdOpt===0? `<div class="ph">步骤 01 · 自由文本</div>
+      <div class="grid2">
+        <div class="frow"><label>内容</label><input class="inp" id="c-tcontent" value="Qwen3.5-4B"></div>
+        <div class="frow"><label>字体</label><select class="inp sel"><option>思源黑体 CN</option><option>Noto Sans</option><option>JetBrains Mono</option></select></div>
+        <div class="frow"><label>字号 mm</label><input class="inp" value="9"></div>
+        <div class="frow"><label>厚度 mm</label><input class="inp" value="1.2"></div>
+        <div class="frow"><label>灰度</label><input class="inp" value="0.74"></div>
+        <div class="frow"><label>放置位置</label><input class="inp" value="0, -92, 0"></div>
+      </div>`
+    : S.cmdOpt===1? `<div class="ph">步骤 01 · 生成标签文本</div>
+      <div class="grid2">
+        <div class="frow"><label>排列轴</label><div class="seg2"><button class="on">X</button><button>Y</button><button>Z</button></div></div>
+        <div class="frow"><label>聚合方式</label><select class="inp sel"><option>按层</option><option>按功能块</option><option>按量化段</option></select></div>
+        <div class="frow"><label>放置侧</label><div class="seg2"><button class="on">外侧</button><button>内侧</button></div></div>
+        <div class="frow"><label>间距 mm</label><input class="inp" value="3"></div>
+      </div>`
+    : `<div class="ph">步骤 01 · 解绑文本</div>`;
+  }
+  $('#cpBody').innerHTML=body;
+  $('#cpSide').innerHTML=`<div class="mono" style="margin-bottom:2px">选项</div>`+
+    c.opts.map((o,i)=>`<button class="opt ${i===S.cmdOpt?'on':''}" data-cmdopt="${i}"><div class="t">${esc(o.t)}</div><div class="s">${esc(o.s)}</div></button>`).join('')+
+    `<div class="sp"></div>
+     <div class="actbar" style="margin-top:6px">
+       <button class="btn-s" data-cmdact="back">返回</button>
+       <button class="btn-s" data-cmdact="cancel">取消</button>
+       <button class="btn-s pri" data-cmdact="ok">${S.cmdStep>=c.steps.length-1?'确认':'下一步'}</button>
+     </div>`;
+}
+
+/* ============================================================
+   SLICE / TASK
+   ============================================================ */
+let TASK=null;
+function runTask(title,msgs,onDone){
+  const t=$('#task'); t.style.display='block';
+  $('#taskT').textContent=title; $('#taskPc').textContent='0%'; $('#taskMsg').textContent=msgs[0];
+  $('#taskDownload').style.display='none'; $('#taskCancel').style.display='';
+  $('#taskTicks').innerHTML=Array.from({length:48},()=>'<i></i>').join('');
+  const ticks=[...$('#taskTicks').children]; let i=0;
+  if(TASK) clearTimeout(TASK);
+  const step=()=>{
+    if(i<ticks.length){ ticks[i].classList.add('on'); i++;
+      $('#taskPc').textContent=Math.round(i/ticks.length*100)+'%';
+      $('#taskMsg').textContent=msgs[Math.min(msgs.length-1,Math.floor(i/ticks.length*msgs.length))];
+      TASK=setTimeout(step,46);
+    } else {
+      $('#taskMsg').textContent='完成 · '+msgs[msgs.length-1];
+      $('#taskCancel').style.display='none';
+      $('#taskDownload').style.display='';
+      onDone&&onDone();
+    }
+  };
+  step();
+}
+$('#taskCancel').onclick=()=>{ if(TASK){clearTimeout(TASK);TASK=null;} $('#taskMsg').textContent='已取消 · 结果未写入工作稿'; $('#taskCancel').style.display='none'; };
+$('#taskDownload').onclick=()=>toast('已开始下载结果文件','ok');
+
+function sliceL1(mode){
+  runTask('一级切片 · '+(mode==='as'?'另切片为':'覆盖当前工作稿'),
+    ['读取拓扑 · 36 层','计算统计 · GGUF 数值约定','映射灰度 · 窗口 0.04–0.96','写入工作稿','完成'],()=>{
+      S.stale.l1=false; S.stale.l2=true; S.l1done=true;
+      P.rCand.v=1234880; P.rPos.v=412306; P.rMerge.v=1.0;
+      markStale(); renderAll();
+      toast('一级切片完成 · 二级结果需更新','ok');
+    });
+}
+function sliceL2(mode){
+  runTask('二级切片 · '+(mode==='as'?'另切片为':'覆盖当前工作稿'),
+    ['读取一级工作稿','位置筛选 · 门槛 0.21','二级编码 · 径向','subcell 3×3×2','写入工作稿','完成'],()=>{
+      S.stale.l1=false; S.stale.l2=false; S.l2done=true;
+      P.rCand.v=1234880; P.rPos.v=412306; P.rMerge.v=18.0;
+      P.rGeo.v='412,306 实体 · 封闭'; P.rRisk.v='3 处间距低于点距';
+      markStale(); renderAll();
+      toast('二级切片完成 · 结果最新','ok');
+    });
+}
+
+/* ============================================================
+   EVENTS
+   ============================================================ */
+/* workspace switch */
+$$('.seg button').forEach(b=>b.onclick=()=>{
+  S.ws=b.dataset.ws;
+  $$('.seg button').forEach(x=>x.classList.toggle('on',x===b));
+  $('#v-model').classList.toggle('on',S.ws==='model');
+  $('#v-editor').classList.toggle('on',S.ws==='editor');
+  if(S.ws==='editor') setTimeout(resize,20); else renderModelWs();
+});
+$('#tb-open').onclick=()=>{ S.ws='model'; $$('.seg button').forEach(x=>x.classList.toggle('on',x.dataset.ws==='model'));
+  $('#v-model').classList.add('on'); $('#v-editor').classList.remove('on'); renderModelWs(); };
+$('#tb-save').onclick=()=>{ S.dirty=false; syncDirty(); toast('已保存 · A1_qwen_3.5_4B_Q3KXL','ok'); };
+$('#tb-saveas').onclick=dlgSaveAs;
+$('#svcBtn').onclick=()=>{
+  S.svc=!S.svc;
+  $('#svcBtn').classList.toggle('off',!S.svc);
+  $('#svcTxt').textContent = S.svc?'本机服务 · 已连接':'本机服务 · 已断开';
+  $('#railDot').classList.toggle('off',!S.svc);
+  $('#railSvc').textContent = S.svc?'SVC':'SVC OFF';
+  $('#mwSvc').textContent = S.svc?'已连接':'已断开';
+  toast(S.svc?'本机服务已连接':'本机服务已断开，导出不可用', S.svc?'ok':'bad');
+};
+
+/* model workspace */
+$$('.mw-mode').forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;renderModelWs();});
+$$('.src-tabs button').forEach(b=>b.onclick=()=>{S.src=b.dataset.src;renderModelWs();});
+$('#btn-search').onclick=()=>{S.qOnline=$('#q-online').value;S.page=1;renderOnline();toast('检索完成');};
+$('#q-online').addEventListener('keydown',e=>{if(e.key==='Enter')$('#btn-search').click();});
+$$('.filterbar .chip[data-fmt]').forEach(b=>b.onclick=()=>{S.fmtFilter=b.dataset.fmt;S.page=1;renderOnline();});
+$$('.filterbar .chip[data-lfmt]').forEach(b=>b.onclick=()=>{S.lfmt=b.dataset.lfmt;renderLocal();});
+$$('.filterbar .chip[data-pf]').forEach(b=>b.onclick=()=>{S.pf=b.dataset.pf;renderProjects();});
+$('#sort-online').onchange=e=>{S.sort=e.target.value;renderOnline();};
+$('#pg-prev').onclick=()=>{if(S.page>1){S.page--;renderOnline();}};
+$('#pg-next').onclick=()=>{S.page++;renderOnline();};
+$('#btn-manual').onclick=()=>{
+  dlg(`<div class="dh"><span class="k">补充入口</span><h3>手动填写仓库 / Revision</h3><button class="x" data-dx>关闭 ✕</button></div>
+  <div class="db">
+    <div class="frow"><label>仓库</label><input class="inp" id="d-repo" value="Qwen/Qwen3.5-4B-GGUF"></div>
+    <div class="frow"><label>Revision</label><input class="inp" id="d-rev" value="main"></div>
+  </div>
+  <div class="df"><span class="note">Esc 关闭</span><span class="sp"></span>
+    <button class="btn-s" data-dx>取消</button><button class="btn-s pri" data-dok="manual">加入结果</button></div>`);
+};
+$('#btn-scan').onclick=()=>{ $('#local-count').textContent='扫描中…'; setTimeout(()=>{renderLocal();toast('扫描完成 · 4 套模型包','ok');},420); };
+$('#btn-refresh').onclick=()=>{renderLocal();toast('清单已刷新');};
+$('#q-local').addEventListener('input',e=>{S.qLocal=e.target.value;renderLocal();});
+$('#q-proj').addEventListener('input',e=>{S.qProj=e.target.value;renderProjects();});
+$('#btn-adddir').onclick=()=>{
+  dlg(`<div class="dh"><span class="k">添加目录</span><h3>添加其他 .snowglass 目录</h3><button class="x" data-dx>关闭 ✕</button></div>
+  <div class="db">
+    <div class="frow"><label>目录</label><input class="inp" id="d-add" value="E:\\E_Vault\\CC_Formed_Projs2\\snowglass\\projects"></div>
+  </div>
+  <div class="df"><span class="note">Esc 关闭</span><span class="sp"></span>
+    <button class="btn-s" data-dx>取消</button><button class="btn-s pri" data-dok="adddir">检查并加入</button></div>`);
+};
+$('#btn-recover').onclick=()=>toast('已检查旧 JSON 编辑状态 · 可恢复 1 份');
+
+document.addEventListener('click',e=>{
+  const t=e.target;
+  const repo=t.closest('[data-repo]'); if(repo){S.selRepo=repo.dataset.repo;S.selPack=0;renderOnline();return;}
+  const pk=t.closest('[data-pack]'); if(pk){S.selPack=+pk.dataset.pack;renderDetail();return;}
+  const pp=t.closest('[data-packpick]'); if(pp){S.selPack=+pp.dataset.packpick;renderDetail();toast('已选择模型包');return;}
+  const lc=t.closest('[data-local]'); if(lc){S.selLocal=lc.dataset.local;renderLocal();return;}
+  const pj=t.closest('[data-proj]'); if(pj){S.selProj=pj.dataset.proj;renderProjects();return;}
+  const act=t.closest('[data-act]');
+  if(act){
+    const a=act.dataset.act;
+    if(a==='download'){toast('下载已加入队列 · 2.61 GB');}
+    if(a==='check'){toast('检查通过 · 无阻断项','ok');}
+    if(a==='exprep'){toast('检查报告已导出 · report.json','ok');}
+    if(a==='create'){
+      const name = S.src==='online' ? REPOS.find(r=>r.id===S.selRepo).files[S.selPack].n : LOCAL.find(l=>l.id===S.selLocal).name;
+      S.curProj = name.replace(/\.[^.]+$/,'').replace(/[^A-Za-z0-9_]/g,'_').slice(0,28);
+      $('#projName').textContent=S.curProj; $('#projSub').textContent=name+' · 36 层 · 已创建';
+      S.ws='editor'; $$('.seg button').forEach(x=>x.classList.toggle('on',x.dataset.ws==='editor'));
+      $('#v-model').classList.remove('on'); $('#v-editor').classList.add('on');
+      S.dirty=false;syncDirty();setTimeout(resize,20);
+      toast('已创建并打开 · '+S.curProj,'ok');
+    }
+    return;
+  }
+  const pact=t.closest('[data-pact]');
+  if(pact){
+    const a=pact.dataset.pact;
+    if(a==='reloc'){
+      dlg(`<div class="dh"><span class="k">重定位</span><h3>重定位原始权重来源</h3><button class="x" data-dx>关闭 ✕</button></div>
+      <div class="db"><div class="frow"><label>来源路径</label><input class="inp" id="d-reloc" value="E:\\E_Vault\\models\\qwen35\\Qwen3.5-4B-Q3_K_XL.gguf"></div>
+      </div></div>
+      <div class="df"><span class="note">Esc 关闭</span><span class="sp"></span><button class="btn-s" data-dx>取消</button><button class="btn-s pri" data-dok="reloc">重定位</button></div>`);
+    }
+    if(a==='adddir'){$('#btn-adddir').click();}
+    if(a==='recover'){toast('已恢复旧 JSON 编辑状态','ok');}
+    if(a==='open'){
+      const p=PROJECTS.find(x=>x.id===S.selProj);
+      S.curProj=p.name; $('#projName').textContent=p.name; $('#projSub').textContent=p.model+' · 36 层 · 已打开';
+      S.ws='editor'; $$('.seg button').forEach(x=>x.classList.toggle('on',x.dataset.ws==='editor'));
+      $('#v-model').classList.remove('on'); $('#v-editor').classList.add('on');
+      S.dirty=false;syncDirty();setTimeout(resize,20);toast('已打开工程 · '+p.name,'ok');
+    }
+    if(a==='edittext'){dlgText();}
+    if(a==='unbind'){toast('文本已解绑 · 固定到世界坐标');}
+    if(a==='report'){$('#btn-report').click();}
+    if(a==='slice2'){sliceL2('overwrite');}
+    return;
+  }
+  const dok=t.closest('[data-dok]');
+  if(dok){
+    const a=dok.dataset.dok;
+    if(a==='text'){ $('#t-title').meta='已编辑'; S.dirty=true;syncDirty(); closeDlg(); renderTree(); toast('文本已更新','ok'); }
+    if(a==='saveas'){ const n=$('#d-name').value; S.curProj=n; $('#projName').textContent=n; S.dirty=false;syncDirty(); closeDlg(); toast('已另存为 · '+n,'ok'); }
+    if(a==='plan'){ const lv=dok.dataset.level; closeDlg(); (lv==='l1'?sliceL1:sliceL2)('as'); }
+    if(a==='manual'){ closeDlg(); toast('已加入结果 · '+$('#d-repo').value,'ok'); }
+    if(a==='adddir'){ closeDlg(); PROJECTS.push({id:'p'+PROJECTS.length,name:'D1_added_project',model:'Qwen3.5-4B · Q4_K_M',upd:'2026-12-28 09:12',path:$('#d-add').value+'\\added.snowglass',src:'local',avail:true,topo:true,l1:true,manifest:true,trace:true,missing:false}); S.pf='all'; renderProjects(); toast('已检查并加入候选 · 未切换当前工程','ok'); }
+    if(a==='reloc'){ closeDlg(); $('#warnbar').style.display='none'; $('#warnTxt').textContent=''; toast('来源已重定位 · 溯源已更新','ok'); }
+    return;
+  }
+  if(t.closest('[data-dx]')){closeDlg();return;}
+});
+
+/* editor sub toolbar */
+$$('#subbar [data-view]').forEach(b=>b.onclick=()=>{
+  S.view=b.dataset.view;
+  $$('#subbar [data-view]').forEach(x=>x.classList.toggle('on',x===b));
+  $('#subHint').textContent = S.view==='prep'?'准备 · 不显示数据雪花':(S.view==='l1'?'一级预览 · 真实统计映射后的灰度 cell':'二级预览 · 离散化结果 / 占用 / 实体');
+  renderAll();
+});
+$('#btn-env').onclick=()=>{S.env=!S.env;$('#btn-env').classList.toggle('on',S.env);draw();};
+$('#btn-l1plan').onclick=e=>{ e.stopPropagation();
+  openMenu(`<div class="mh">一级 · 方案</div>
+    <button data-plan="l1:当前工作稿">当前工作稿<span class="kk">${S.l1plan==='当前工作稿'?'●':''}</span></button>
+    <button data-plan="l1:L1_阈值0.21_细密">L1_阈值0.21_细密<span class="kk">${S.l1plan==='L1_阈值0.21_细密'?'●':''}</span></button>
+    <div class="sep"></div><button data-plan="l1:new">另切片为…</button>`,e.clientX,e.clientY+18);
+};
+$('#btn-l2plan').onclick=e=>{ e.stopPropagation();
+  openMenu(`<div class="mh">二级 · 方案</div>
+    <button data-plan="l2:当前工作稿">当前工作稿<span class="kk">${S.l2plan==='当前工作稿'?'●':''}</span></button>
+    <button data-plan="l2:L2_径向_子格3x3x2">L2_径向_子格3x3x2<span class="kk">${S.l2plan==='L2_径向_子格3x3x2'?'●':''}</span></button>
+    <div class="sep"></div><button data-plan="l2:new">另切片为…</button>`,e.clientX,e.clientY+18);
+};
+$('#btn-range').onclick=e=>{ e.stopPropagation();
+  openMenu(`<div class="mh">一级切片范围</div>
+    <button data-range="作品范围">作品范围<span class="kk">${S.range==='作品范围'?'●':''}</span></button>
+    <button data-range="所选对象">所选对象<span class="kk">${S.range==='所选对象'?'●':''}</span></button>`,e.clientX,e.clientY+18);
+};
+$('#btn-gmap').onclick=()=>{ toast('灰度映射已保存 · 曲线 4 点','ok'); };
+$('#btn-l1').onclick=e=>{ e.stopPropagation();
+  openMenu(`<div class="mh">一级切片</div>
+    <button data-slice="l1:over">覆盖当前工作稿</button>
+    <button data-slice="l1:as">另切片为…</button>`,e.clientX,e.clientY+18);
+};
+$('#btn-l2').onclick=e=>{ e.stopPropagation();
+  openMenu(`<div class="mh">二级切片</div>
+    <button data-slice="l2:over">覆盖当前工作稿</button>
+    <button data-slice="l2:as">另切片为…</button>`,e.clientX,e.clientY+18);
+};
+$('#btn-export').onclick=dlgExport;
+$('#btn-undo').onclick=doUndo;
+$('#btn-redo').onclick=doRedo;
+$('#btn-report').onclick=()=>{
+  const r=$('#reportHud'); r.style.display = r.style.display==='none'?'block':'none';
+  if(r.style.display==='block'){
+    $('#repBig').textContent=fmt(P.rPos.v);
+    $('#repCand').textContent=fmt(P.rCand.v);
+    $('#repMerge').textContent=P.rMerge.v.toFixed(1);
+    $('#repRisk').textContent = S.stale.l2?'待更新':(P.rRisk.v.split(' ')[0]||'0');
+    $('#repRiskS').textContent = S.stale.l2?'二级结果已过期':'处间距低于点距';
+    $('#repSrc').textContent='GGUF 数值约定';
+    $('#repLog').innerHTML=`
+      <div class="ln ok">一级统计 · 36 层 · 1,234,880 候选格</div>
+      <div class="ln ok">灰度映射 · 窗口 0.04–0.96 · 曲线 4 点</div>
+      <div class="ln ${S.stale.l2?'warn':'ok'}">二级 · ${S.stale.l2?'结果需更新':'径向 · subcell 3×3×2'}</div>
+      <div class="ln ${S.stale.l2?'':'warn'}">风险 · ${S.stale.l2?'未评估':'3 处间距低于点距'}</div>
+      <div class="ln">阻断项 · 无</div>`;
+  }
+};
+$('#reportClose').onclick=()=>$('#reportHud').style.display='none';
+$('#btn-focus').onclick=()=>{
+  S.focus=!S.focus; $('#work').classList.toggle('focus',S.focus);
+  $('#btn-focus').classList.toggle('on',S.focus);
+  $('#railFocus').textContent='专注模式 · '+(S.focus?'开':'关');
+  setTimeout(resize,20);
+};
+
+/* menu actions */
+MENU.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b||b.disabled) return;
+  const d=b.dataset;
+  if(d.plan){
+    const [lv,name]=d.plan.split(':');
+    if(name==='new'){ closeMenu(); dlgPlanName(lv); return; }
+    if(lv==='l1'){S.l1plan=name;$('#l1planTxt').textContent='一级 · '+name;}
+    else {S.l2plan=name;$('#l2planTxt').textContent='二级 · '+name;}
+    closeMenu(); toast('已切换方案 · 显示不等于重新计算'); return;
+  }
+  if(d.range){ S.range=d.range; $('#rangeTxt').textContent='范围 · '+S.range; closeMenu(); toast('一级切片范围 · '+S.range); return; }
+  if(d.slice){ const [lv,mode]=d.slice.split(':'); closeMenu(); if(mode==='as') dlgPlanName(lv); else (lv==='l1'?sliceL1:sliceL2)('over'); return; }
+  if(d.nm){
+    const a=d.nm; closeMenu();
+    if(a==='hide'){ S.sel.forEach(i=>S.hidden.add(i)); pushUndo('隐藏对象',()=>S.sel.forEach(i=>S.hidden.delete(i))); toast('已隐藏 '+S.sel.length+' 个对象'); }
+    if(a==='show'){ S.hidden.clear(); toast('已显示全部'); }
+    if(a==='group'){ doGroup(); }
+    if(a==='ungroup'){ doUngroup(false); }
+    if(a==='ungroupkeep'){ doUngroup(true); }
+    if(a==='focus'){ focusSel(); }
+    if(a==='del'){ doDelete(); }
+    renderAll(); return;
+  }
+  if(d.act){
+    const a=d.act; closeMenu();
+    if(a==='fit'){cam.dist=520;cam.tx=0;cam.ty=0;}
+    if(a==='focus')focusSel();
+    if(a==='front'){cam.yaw=0;cam.pitch=0;}
+    if(a==='top'){cam.yaw=0;cam.pitch=-1.4;}
+    if(a==='side'){cam.yaw=Math.PI/2;cam.pitch=0;}
+    if(a==='iso'){S.isolated=!S.isolated;$('#v-iso').classList.toggle('on',S.isolated);}
+    if(a==='obs'){$('#obsPanel').style.display='block';}
+    if(a==='keys'){$('#keysPanel').style.display='block';}
+    draw();
+  }
+});
+
+/* tree interactions */
+$('#tree-list').addEventListener('click',e=>{
+  const eye=e.target.closest('[data-eye]');
+  if(eye){ const id=eye.dataset.eye; if(S.hidden.has(id))S.hidden.delete(id); else S.hidden.add(id); renderAll(); return; }
+  const tw=e.target.closest('[data-tw]');
+  if(tw){ const n=NODE_BY_ID[tw.dataset.tw]; n.open=!n.open; renderTree(); return; }
+  const nd=e.target.closest('[data-node]'); if(!nd) return;
+  const id=nd.dataset.node;
+  if(e.ctrlKey||e.metaKey){ S.sel = S.sel.includes(id)? S.sel.filter(x=>x!==id) : [...S.sel,id]; }
+  else if(e.shiftKey && S.sel.length){
+    const flat=[]; (function w(l){l.forEach(n=>{if(n.id)flat.push(n.id); if(n.children)w(n.children);});})(TREE);
+    const a=flat.indexOf(S.sel[S.sel.length-1]), b=flat.indexOf(id);
+    const [lo,hi]=a<b?[a,b]:[b,a];
+    S.sel=flat.slice(lo,hi+1);
+  } else S.sel=[id];
+  renderAll();
+});
+$('#tree-list').addEventListener('contextmenu',e=>{
+  const nd=e.target.closest('[data-node]'); if(!nd) return;
+  e.preventDefault();
+  const id=nd.dataset.node;
+  if(!S.sel.includes(id)) S.sel=[id];
+  renderAll(); openNodeMenu(e.clientX,e.clientY);
+});
+$('#tree-q').addEventListener('input',renderTree);
+function doGroup(){
+  if(!S.sel.length){toast('先选择对象');return;}
+  const gid='g-'+Date.now().toString(36).slice(-4);
+  const members=S.sel.slice();
+  const g={id:gid,kind:'group',lbl:'新建组',kd:'GROUP',meta:members.length+' 成员',open:true,children:[]};
+  NODE_BY_ID[gid]=g;
+  TREE.push(g);
+  g.children=members.map(id=>NODE_BY_ID[id]);
+  pushUndo('打组',()=>{ const i=TREE.indexOf(g); if(i>=0)TREE.splice(i,1); delete NODE_BY_ID[gid]; });
+  S.sel=[gid]; toast('已打组 · '+members.length+' 个成员（组是操作关系，未复制对象）','ok');
+}
+function doUngroup(keep){
+  const g=S.sel.map(i=>NODE_BY_ID[i]).filter(n=>n&&n.kind==='group');
+  if(!g.length){toast('当前选择不包含组');return;}
+  g.forEach(n=>{
+    const p=(n.parent&&n.parent.children)?n.parent.children:TREE;
+    const idx=p.indexOf(n);
+    const kids=n.children||[];
+    if(idx>=0) p.splice(idx,1,...kids);
+    kids.forEach(k=>k.parent=null);
+    if(keep){ kids.forEach(k=>{ OVR[k.id]=OVR[k.id]||{}; OVR[k.id].black={state:'o',v:P.black.v}; }); }
+    delete NODE_BY_ID[n.id];
+    S.sel=kids.map(k=>k.id);
+  });
+  pushUndo(keep?'解组保留参数':'解组',()=>{});
+  toast(keep?'已解组 · 保留成员当前参数':'已解组 · 继承上级参数','ok');
+}
+function doDelete(){
+  if(!S.sel.length){toast('先选择对象');return;}
+  const ids=S.sel.slice();
+  dlgConfirm('删除所选对象',
+    `<p>将删除 <b class="num">${ids.length}</b> 个对象：${ids.slice(0,4).map(i=>esc(NODE_BY_ID[i]?.lbl||i)).join('、')}${ids.length>4?' 等':''}。</p>
+     <div class="risk">删除只移除对象与组关系，不会删除原始权重文件。可用撤销恢复。</div>`,
+    '删除',()=>{
+      const removed=[];
+      (function w(list){ for(let i=list.length-1;i>=0;i--){ const n=list[i];
+        if(n.id&&ids.includes(n.id)){ removed.push([list,i,n]); list.splice(i,1); delete NODE_BY_ID[n.id]; }
+        else if(n.children) w(n.children); } })(TREE);
+      pushUndo('删除对象',()=>{ removed.reverse().forEach(([list,i,n])=>{ list.splice(i,0,n); if(n.id)NODE_BY_ID[n.id]=n; }); });
+      S.sel=[]; renderAll(); toast('已删除 '+ids.length+' 个对象');
+    });
+}
+$('#tr-group').onclick=doGroup;
+$('#tr-ungroup').onclick=()=>doUngroup(false);
+$('#tr-ungroup-keep').onclick=()=>doUngroup(true);
+$('#tr-del').onclick=doDelete;
+
+/* gizmo + view buttons */
+$$('#gizmo button').forEach(b=>b.onclick=()=>{
+  S.gizmo=b.dataset.g; $$('#gizmo button').forEach(x=>x.classList.toggle('on',x===b)); draw();
+});
+function focusSel(){
+  if(!S.sel.length){toast('先选择对象');return;}
+  cam.tx=0;cam.ty=0;cam.dist=380; draw(); toast('已聚焦所选');
+}
+$('#v-fit').onclick=()=>{cam.dist=520;cam.tx=0;cam.ty=0;draw();};
+$('#v-focus').onclick=focusSel;
+$('#v-front').onclick=()=>{cam.yaw=0;cam.pitch=0;draw();};
+$('#v-iso').onclick=()=>{S.isolated=!S.isolated;$('#v-iso').classList.toggle('on',S.isolated);draw();toast(S.isolated?'隔离选区 · 开':'隔离选区 · 关');};
+$('#v-obs').onclick=()=>{const p=$('#obsPanel');p.style.display=p.style.display==='none'?'block':'none';};
+$('#obsClose').onclick=()=>$('#obsPanel').style.display='none';
+$('#v-keys').onclick=()=>{const p=$('#keysPanel');p.style.display=p.style.display==='none'?'block':'none';};
+$('#keysClose').onclick=()=>$('#keysPanel').style.display='none';
+$('#v-menu').onclick=e=>{ e.stopPropagation(); const p=$('#vmenu'); p.style.display=p.style.display==='none'?'block':'none'; };
+$('#vmenu').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  $('#vmenu').style.display='none';
+  const a=b.dataset.act;
+  if(a==='fit'){cam.dist=520;cam.tx=0;cam.ty=0;}
+  if(a==='focus')focusSel();
+  if(a==='front'){cam.yaw=0;cam.pitch=0;}
+  if(a==='top'){cam.yaw=0;cam.pitch=-1.4;}
+  if(a==='side'){cam.yaw=Math.PI/2;cam.pitch=0;}
+  if(a==='iso'){S.isolated=!S.isolated;$('#v-iso').classList.toggle('on',S.isolated);}
+  if(a==='obs')$('#obsPanel').style.display='block';
+  if(a==='keys')$('#keysPanel').style.display='block';
+  draw();
+});
+$('#obs-exp').oninput=e=>{S.exp=+e.target.value;$('#obs-exp-v').textContent=S.exp.toFixed(2);draw();};
+$('#obs-prec').oninput=e=>{S.prec=+e.target.value;$('#obs-prec-v').textContent=S.prec+' / 4';draw();};
+$('#obs-cap').oninput=e=>{S.cap=+e.target.value;$('#obs-cap-v').textContent=S.cap+'k';draw();};
+$$('#obs-amb button').forEach(b=>b.onclick=()=>{$$('#obs-amb button').forEach(x=>x.classList.remove('on'));b.classList.add('on');S.amb=b.textContent;draw();});
+$('#btn-reloc').onclick=()=>{
+  dlg(`<div class="dh"><span class="k">重定位</span><h3>重定位原始权重来源</h3><button class="x" data-dx>关闭 ✕</button></div>
+  <div class="db"><div class="frow"><label>来源路径</label><input class="inp" id="d-reloc" value="E:\\E_Vault\\models\\qwen35\\Qwen3.5-4B-Q3_K_XL.gguf"></div>
+  </div></div>
+  <div class="df"><span class="note">Esc 关闭</span><span class="sp"></span><button class="btn-s" data-dx>取消</button><button class="btn-s pri" data-dok="reloc">重定位</button></div>`);
+};
+
+/* command rail */
+$$('.fam .main').forEach(b=>b.onclick=()=>openCmd(b.dataset.cmd));
+$$('.fam .chev').forEach(b=>b.onclick=e=>{e.stopPropagation();openCmd(b.dataset.chev);});
+$('#cmdpanel').addEventListener('click',e=>{
+  const o=e.target.closest('[data-cmdopt]');
+  if(o){ S.cmdOpt=+o.dataset.cmdopt; renderCmd(); return; }
+  const a=e.target.closest('[data-cmdact]');
+  if(a){
+    const act=a.dataset.cmdact;
+    if(act==='cancel'){closeCmd();toast('命令已取消');return;}
+    if(act==='back'){ if(S.cmdStep>0){S.cmdStep--;renderCmd();} else closeCmd(); return; }
+    if(act==='ok'){
+      const c=CMD[S.cmd];
+      if(S.cmdStep<c.steps.length-1){S.cmdStep++;renderCmd();return;}
+      commitCmd();
+    }
+  }
+  const pk=e.target.closest('[data-cmdpick]');
+  if(pk){
+    if(pk.dataset.cmdpick==='all'){
+      const ids=[];(function w(l){l.forEach(n=>{if(n.id&&!S.hidden.has(n.id))ids.push(n.id);if(n.children)w(n.children);});})(TREE);
+      S.sel=ids;
+    } else S.sel=[];
+    renderAll(); renderCmd();
+  }
+});
+function commitCmd(){
+  const f=S.cmd; closeCmd();
+  if(f==='blank'){
+    const isSphere=S.cmdOpt===1;
+    const id='b-'+Date.now().toString(36).slice(-4);
+    const n={id,kind:'blank',lbl:isSphere?'毛坯 · 球':'毛坯 · 长方体',kd:'BLANK',meta:isSphere?'R 60':'120×120×80'};
+    TREE.splice(TREE.findIndex(x=>x.sec==='毛坯参照')+1,0,n); NODE_BY_ID[id]=n;
+    pushUndo('创建毛坯',()=>{const i=TREE.indexOf(n);if(i>=0)TREE.splice(i,1);delete NODE_BY_ID[id];});
+    S.sel=[id]; toast('已创建毛坯 · '+(isSphere?'球':'长方体'),'ok');
+  }
+  if(f==='vis'){
+    if(S.cmdOpt===0){ S.sel.forEach(i=>S.hidden.add(i)); pushUndo('隐藏对象',()=>S.sel.forEach(i=>S.hidden.delete(i))); toast('已隐藏 '+S.sel.length+' 个对象','ok'); }
+    else { S.hidden.clear(); toast('已显示全部','ok'); }
+  }
+  if(f==='group'){
+    const act=$('#c-gact')?.value;
+    if(act==='新建组') doGroup();
+    else if(act==='炸开组') doUngroup($('#c-gkeep .on')?.textContent==='保留成员覆盖');
+    else toast(act+' · 已应用到 '+S.sel.length+' 个对象','ok');
+  }
+  if(f==='text'){
+    const id='t-'+Date.now().toString(36).slice(-4);
+    const n={id,kind:'text',lbl:S.cmdOpt===1?'标签 · 新生成':(S.cmdOpt===2?'文本 · 已解绑':'自由文本'),kd:S.cmdOpt===1?'LABEL':'TEXT',meta:S.cmdOpt===1?'按层':'已放置'};
+    TREE.splice(TREE.findIndex(x=>x.sec==='文本与标注')+1,0,n); NODE_BY_ID[id]=n;
+    pushUndo('创建文本',()=>{const i=TREE.indexOf(n);if(i>=0)TREE.splice(i,1);delete NODE_BY_ID[id];});
+    S.sel=[id]; toast('文本命令已完成','ok');
+  }
+  renderAll();
+}
+
+/* properties events */
+$('#pViews').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  S.propView=b.dataset.pv; renderProps();
+});
+$('#pCats').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  S.propCat=b.dataset.cat; renderProps();
+});
+$('#pScroll').addEventListener('click',e=>{
+  const st=e.target.closest('[data-st]');
+  if(st){
+    const key=st.dataset.st;
+    if(key==='curve'){ toast('曲线当前继承自全局默认 · 拖动控制点后变为本地覆盖'); return; }
+    const s=effState(key);
+    if(s==='i'){ setVal(key, curVal(key).v); toast('已固定当前值 · 本地覆盖'); }
+    else { resetKey(key); toast('已恢复继承'); }
+    return;
+  }
+  const hd=e.target.closest('[data-sechd]');
+  if(hd){
+    if(e.target.closest('[data-help]')){
+      const id=e.target.closest('[data-help]').dataset.help;
+      const el=$(`[data-helptxt="${id}"]`); if(el) el.style.display = el.style.display==='none'?'block':'none';
+      return;
+    }
+    hd.parentElement.classList.toggle('closed'); return;
+  }
+  const sg=e.target.closest('[data-segv]');
+  if(sg){ setVal(sg.parentElement.dataset.seg, sg.dataset.segv); return; }
+  const ck=e.target.closest('[data-chk]');
+  if(ck){ setVal(ck.dataset.chk, !curVal(ck.dataset.chk).v); return; }
+  const cv=e.target.closest('[data-curve]');
+  if(cv){
+    if(cv.dataset.curve==='add'){ CURVE.splice(CURVE.length-1,0,[0.8,0.5]); CURVE.sort((a,b)=>a[0]-b[0]); }
+    else CURVE=[[0,0],[0.25,0.14],[0.6,0.78],[1,1]];
+    S.stale.l1=true;S.stale.l2=true;markStale();renderAll();return;
+  }
+});
+$('#pScroll').addEventListener('input',e=>{
+  const k=e.target.dataset.inp; if(!k)return;
+  const d=P[k]; if(d.ro)return;
+  const raw=e.target.value; const v = isNaN(parseFloat(raw))? raw : parseFloat(raw);
+  if(!S.sel.length){ d.v=v; }
+  else { OVR[S.sel[0]]=OVR[S.sel[0]]||{}; OVR[S.sel[0]][k]={state:'o',v}; }
+  if(d.eff===1)S.stale.l1=true; if(d.eff===2){S.stale.l1=true;S.stale.l2=true;}
+  S.dirty=true; syncDirty(); markStale();
+  renderTree(); draw();
+  const rs=$('#rState'); if(rs){ rs.textContent=S.stale.l2?'二级需更新':(S.l2done?'二级工作稿最新':'二级未切片'); rs.className='v '+(S.stale.l2?'warn':'ok'); }
+  const sn=$('#stStale'); if(sn){ sn.textContent=S.stale.l2?'二级需更新':(S.l2done?'结果最新':'二级未切片'); sn.className=S.stale.l2?'warn':'ok'; }
+});
+$('#pScroll').addEventListener('change',e=>{
+  const k=e.target.dataset.inp||e.target.dataset.sel;
+  if(!k)return;
+  const raw=e.target.value; const v=isNaN(parseFloat(raw))?raw:parseFloat(raw);
+  const d=P[k]; const id=S.sel[0];
+  const prev=id?ovr(id,k):null;
+  if(id){ OVR[id]=OVR[id]||{}; OVR[id][k]={state:'o',v}; }
+  pushUndo('修改 '+k,()=>{ if(!id)return; if(prev)OVR[id][k]=prev; else delete OVR[id][k]; });
+  renderAll();
+});
+$('#pScroll').addEventListener('mousemove',e=>{
+  const t=e.target.closest('[data-cp]');
+  if(t){ t.setAttribute('fill','#E0B88C'); }
+});
+$('#pResetAll').onclick=()=>{
+  if(!S.sel.length){toast('先选择对象');return;}
+  const prev={}; S.sel.forEach(id=>{prev[id]=OVR[id]?{...OVR[id]}:undefined; delete OVR[id];});
+  pushUndo('全部恢复继承',()=>{S.sel.forEach(id=>{if(prev[id])OVR[id]=prev[id];});});
+  toast('已全部恢复继承','ok'); renderAll();
+};
+
+/* keyboard */
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,textarea,select')) return;
+  if(e.key==='Escape'){ closeMenu(); if($('#modal').classList.contains('on'))closeDlg(); else if(S.cmd)closeCmd(); $('#vmenu').style.display='none'; return; }
+  const k=e.key.toLowerCase();
+  if(k==='w'||k==='e'||k==='r'||k==='q'){ S.gizmo={w:'move',e:'rot',r:'scl',q:'off'}[k]; $$('#gizmo button').forEach(x=>x.classList.toggle('on',x.dataset.g===S.gizmo)); draw(); }
+  if(k==='f'){$('#v-fit').click();}
+  if(k==='g'){focusSel();}
+  if(k==='1'){cam.yaw=0;cam.pitch=0;draw();}
+  if(k==='i'){$('#v-iso').click();}
+  if(k==='o'){$('#v-obs').click();}
+  if(k==='?'){$('#v-keys').click();}
+  if(k==='h'&&S.sel.length){ S.sel.forEach(i=>S.hidden.add(i)); renderAll(); }
+  if(k==='delete'){ doDelete(); }
+  if((e.ctrlKey||e.metaKey)&&k==='z'){ e.preventDefault(); doUndo(); }
+  if((e.ctrlKey||e.metaKey)&&k==='y'){ e.preventDefault(); doRedo(); }
+});
+
+/* ============================================================
+   RENDER ALL
+   ============================================================ */
+function renderIdent(){
+  const sel=S.sel.map(i=>NODE_BY_ID[i]).filter(Boolean);
+  if(!sel.length){ $('#identT').textContent='未选择'; $('#identS').textContent='点击对象或树节点'; $('#identKind').textContent='—'; $('#identState').textContent='—'; return; }
+  const n=sel[0];
+  $('#identT').textContent = sel.length===1? n.lbl : sel.length+' 个对象';
+  $('#identS').textContent = sel.length===1? (n.meta||'') : sel.map(x=>x.kd||'OBJ').join(' · ');
+  $('#identKind').textContent = sel.length===1? (n.kd||'OBJ') : '多选';
+  $('#identState').textContent = S.stale.l2? '结果需更新' : '结果最新';
+  $('#identState').style.color = S.stale.l2? 'var(--warn)':'var(--ok)';
+}
+function renderAll(){
+  markStale();
+  renderTree(); renderProps(); renderIdent(); draw();
+  bindCurve();
+  syncUndo(); syncDirty();
+}
+/* seed overrides */
+Object.keys(OVR_SEED).forEach(id=>{OVR[id]=OVR_SEED[id];});
+P.rCand.v=1234880; P.rPos.v=412306; P.rMerge.v=1.0;
+
+renderModelWs();
+renderAll();
+window.addEventListener('resize',resize);
+setTimeout(resize,30);
+setTimeout(()=>$('#boot').classList.add('off'),700);
+setTimeout(()=>$('#boot').remove(),1800);
+</script>
+</body>
+</html>

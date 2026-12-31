@@ -2,7 +2,7 @@
  "kind": "snowglass.project.v1",
  "name": "A1_qwen_3.5_4B_Q3KXL",
  "created_at": "2026-12-26T03:52:19",
- "modified_at": "2026-12-28T05:46:29",
+ "modified_at": "2026-12-31T00:37:13",
  "models": [
   {
    "id": "m1",
