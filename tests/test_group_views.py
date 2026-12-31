@@ -34,7 +34,7 @@ class FrontendTests(unittest.TestCase):
         cls.page.add_style_tag(content=(BUNDLE / "assets/editor.css").read_text(encoding="utf-8"))
         cls.page.add_script_tag(url="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js")
         for name in ("curve_math", "coordinates", "layout", "model", "annotation_math",
-                     "annotation_state", "annotation_ui", "tree", "curve_ui", "inspector", "data", "rotation_snap", "scene", "progressive_snow", "slicing", "production"):
+                     "annotation_state", "glyph_geometry", "annotation_view", "annotation_ui", "tree", "curve_ui", "inspector", "data", "rotation_snap", "scene", "edit_geometry", "progressive_snow", "slicing", "production"):
             cls.page.add_script_tag(path=str(BUNDLE / "assets" / (name + ".js")))
         topology = json.loads((ROOT / "prototype/data/qwen35_9b.topo.json").read_text(encoding="utf-8"))
         cls.page.evaluate("topo => window.testTopo = topo", topology)
@@ -578,6 +578,60 @@ class FrontendTests(unittest.TestCase):
           m.set('embed','black',.2);H.assert(b2.classList.contains('needs-attention')&&!b1.classList.contains('needs-attention'),'灰度变化没有只提示二级');
           m.set('embed','black',0);H.assert(!b2.classList.contains('needs-attention')&&s.active===null,'调回灰度未消退或自动启动任务');
           document.getElementById('slice-scope').value='work';
+        }""")
+
+    def test_label_pick_proxy_is_shared_without_changing_visible_geometry(self):
+        scene = (BUNDLE / 'assets/scene.js').read_text(encoding='utf-8')
+        self.assertIn('intersectObjects(this.annotationView.hits.filter', scene)
+        self.assertNotIn('intersectObjects([...this.annotationView.meshes.values()]', scene)
+        self.js("""() => {
+          const H=testHelpers,T=THREE,m=H.fresh(),group=m.createLabels(m.planLabels('embed')),labels=m.children(group).map(n=>n.id),id=labels[0];
+          labels.slice(1).forEach(other=>m.setHidden([other],true));m.set(id,'labelDepth',0);
+          const owner={scene:new T.Scene(),model:m,selected:[id],secondaryView:false,exposure:1,highlights:new T.Group(),renderer:{capabilities:{maxTextureSize:4096}}};
+          const view=new UXAnnotationView(owner),before=m.snapshot();view.update();const hit=view.pickMeshes.get(id);
+          H.assert(hit&&view.hits.includes(hit)&&hit.material.visible===false,'文字没有统一的不可见拾取代理');
+          H.assert(JSON.stringify(m.snapshot())===JSON.stringify(before),'初次建立拾取代理改写了工程');
+          const depth=()=>new T.Vector3().setFromMatrixColumn(hit.matrix,2).length();
+          H.assert(Math.abs(depth()-.1)<1e-7,'零厚度文字没有使用视图最小拾取厚度');
+          const center=new T.Vector3().setFromMatrixPosition(hit.matrix),axis=new T.Vector3().setFromMatrixColumn(hit.matrix,0).normalize(),normal=new T.Vector3().setFromMatrixColumn(hit.matrix,2).normalize();
+          for(const [from,to] of [[axis,axis.clone().negate()],[normal,normal.clone().negate()],[normal.clone().negate(),normal]]){
+            const ray=new T.Raycaster(center.clone().addScaledVector(from,5),to);H.assert(ray.intersectObject(hit,false).length>0,'文字包络在正面／背面／面内方向不可命中');
+          }
+          for(const mode of ['always','settle','light']){view.applyDetail(mode,false);H.assert(view.hits.includes(hit),'显示精度切换改变了文字拾取目标');}
+          m.set(id,'labelDepth',.35);const extruded=m.snapshot();view.update();H.assert(Math.abs(depth()-.35)<1e-7,'真实挤出厚度没有进入拾取体');
+          H.assert(m.resolve(id,'labelDepth').value===.35&&JSON.stringify(m.snapshot())===JSON.stringify(extruded),'拾取代理改写了真实文字或工程状态');
+          H.assert(owner.highlights.children.length>0&&owner.highlights.children.every(edge=>edge.geometry.attributes.position.count===8),'文字平面高亮被改成了立体盒');
+        }""")
+
+    def test_show_command_hidden_pick_and_selection_highlight(self):
+        source = (BUNDLE / 'assets/edit_geometry.js').read_text(encoding='utf-8')
+        self.assertIn('targets=this.hidden.children.filter', source)
+        self.assertNotIn('return [...new Set(this.hits.filter', source)
+        self.js("""() => {
+          const H=testHelpers,T=THREE,m=H.fresh(),group=m.createLabels(m.planLabels('embed')),label=m.children(group)[0].id;
+          m.set(label,'labelDepth',0);m.setHidden([label,'embed'],true);const before=JSON.stringify(m.snapshot()),canvas=document.createElement('canvas');
+          canvas.getBoundingClientRect=()=>({left:0,top:0,width:100,height:100});
+          const scene={scene:new T.Scene(),camera:new T.PerspectiveCamera(42,1,.001,2000),renderer:{domElement:canvas},render:()=>{},clear:group=>group.clear()};
+          const geometry=new UXEditGeometry.Geometry(scene);geometry.reveal(m);
+          const cross=id=>geometry.hidden.children.find(mesh=>mesh.userData.id===id&&mesh.userData.proxyRole==='cross'),outline=id=>geometry.hidden.children.find(mesh=>mesh.userData.id===id&&mesh.userData.proxyRole==='outline');
+          const hit=geometry.hits.find(mesh=>mesh.userData.id===label),visual=cross(label);
+          H.assert(hit&&hit!==visual&&hit.geometry.type==='BoxGeometry'&&visual.geometry.type==='PlaneGeometry','显示命令没有分离文字平面线框与实体拾取体');
+          H.assert(visual.material.visible&&!outline(label).material.visible,'未选隐藏文字没有显示叉框');
+          H.assert(outline(label).isLineSegments&&outline(label).geometry.attributes.position.count===8,'待显示文字不是纯平面外框');
+          H.assert(Math.abs(new T.Vector3().setFromMatrixColumn(hit.matrix,2).length()-.1)<1e-7,'隐藏文字拾取体没有最小厚度');
+          const center=new T.Vector3().setFromMatrixPosition(hit.matrix),axis=new T.Vector3().setFromMatrixColumn(hit.matrix,0).normalize();
+          scene.camera.position.copy(center).addScaledVector(axis,5);scene.camera.lookAt(center);scene.camera.updateMatrixWorld(true);
+          const others=geometry.hits.slice();geometry.hits=[hit];const picked=geometry.hiddenPick({clientX:50,clientY:50});geometry.hits=others;
+          H.assert(picked===label,'显示命令面内方向仍点不到隐藏文字');
+          geometry.select([label,'embed']);for(const id of [label,'embed']){
+            H.assert(!cross(id).material.visible&&outline(id).material.visible&&outline(id).material.color.getHex()===0xffd24a,'待显示对象没有从叉框切换为琥珀色空框：'+id);
+          }
+          H.assert(geometry.hits.includes(cross('embed')),'待显示切换移除了权重块拾取目标');
+          geometry.select([label]);H.assert(cross('embed').material.visible&&!outline('embed').material.visible,'取消待显示后权重块没有恢复叉框');
+          H.assert(!cross(label).material.visible&&outline(label).material.visible,'保留待显示的文字状态被误清');
+          geometry.select([]);H.assert(geometry.hidden.children.filter(mesh=>mesh.userData.proxyRole==='cross').every(mesh=>mesh.material.visible),'清空命令选区后仍有对象缺少叉框');
+          H.assert(geometry.hidden.children.filter(mesh=>mesh.userData.proxyRole==='outline').every(mesh=>!mesh.material.visible),'清空命令选区后仍有空框高亮');
+          H.assert(JSON.stringify(m.snapshot())===before,'显示代理或高亮改写了工程');
         }""")
 
     def test_existing_label_pivots_unchanged(self):

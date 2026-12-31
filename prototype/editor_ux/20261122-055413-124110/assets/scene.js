@@ -154,7 +154,7 @@
         const tool=this.commandTool;
         accept||=tool?.active&&!tool.parameter&&tool.step().type==='objects'?id=>tool.selectionId(id)!==null:()=>true;
         // 命令拾取不收毛坯碰撞体；恢复隐藏对象另走显示命令的临时代理。
-        const labels=this.ray.intersectObjects([...this.annotationView.meshes.values()].filter(m=>m.userData.enabled&&accept(m.userData.id)),false);
+        const labels=this.ray.intersectObjects(this.annotationView.hits.filter(m=>accept(m.userData.id)),false);
         const blocks=this.ray.intersectObject(this.proxy,false);
         const candidates=labels.map(h=>({id:h.object.userData.id,d:h.distance}));
         candidates.push(...blocks.map(h=>({id:this.blockIds[h.instanceId],d:h.distance})).filter(h=>accept(h.id)));

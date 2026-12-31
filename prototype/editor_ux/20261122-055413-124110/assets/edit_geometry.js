@@ -75,13 +75,24 @@
     reveal(model){this.clear(this.hidden);this.hits=[];
       for(const id of model.leaves(['work','refs','annotations'])){const n=model.nodes.get(id);if(model.active(id))continue;let target=id;
         for(const ancestor of model.ancestors(id))if(model.canHide(ancestor)&&!model.active(ancestor))target=ancestor;
-        let geometry,matrix=model.world(id);
+        let geometry,pickGeometry,matrix=model.world(id);
         if(n.type==='ghost'){const d=n.data;geometry=d.shape==='box'?new THREE.BoxGeometry(...d.dims):d.shape==='sphere'?new THREE.SphereGeometry(d.radius,24,16):new THREE.CylinderGeometry(d.radius,d.radius,d.height,24);matrix=model.geometryFrame(id);}
-        else geometry=n.type==='label'?new THREE.PlaneGeometry(1,1):new THREE.BoxGeometry(1,1,1);
-        const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:tint(),wireframe:true,side:THREE.DoubleSide,depthTest:false}));mesh.matrixAutoUpdate=false;mesh.matrix.copy(matrix);mesh.userData.id=target;this.hidden.add(mesh);this.hits.push(mesh);
+        else if(n.type==='label'){geometry=new THREE.PlaneGeometry(1,1);pickGeometry=new THREE.BoxGeometry(1,1,UXAnnotationView.hitDepth(model.resolve(id,'labelDepth').value));}
+        else geometry=new THREE.BoxGeometry(1,1,1);
+        const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:tint(),wireframe:true,side:THREE.DoubleSide,depthTest:false}));mesh.matrixAutoUpdate=false;mesh.matrix.copy(matrix);mesh.userData={id:target,proxyRole:'cross'};
+        const outline=new THREE.LineSegments(new THREE.EdgesGeometry(geometry),new THREE.LineBasicMaterial({color:0xffd24a,depthTest:false,visible:false}));outline.matrixAutoUpdate=false;outline.matrix.copy(matrix);outline.userData={id:target,proxyRole:'outline'};this.hidden.add(mesh,outline);
+        let hit=mesh;
+        if(pickGeometry){hit=new THREE.Mesh(pickGeometry,new THREE.MeshBasicMaterial({visible:false}));hit.matrixAutoUpdate=false;hit.matrix.copy(matrix);hit.userData.id=target;this.hidden.add(hit);}
+        this.hits.push(hit);
+      }this.scene.render();}
+    select(ids){const chosen=new Set(ids);
+      for(const mesh of this.hidden.children){const selected=chosen.has(mesh.userData.id);
+        if(mesh.userData.proxyRole==='cross')mesh.material.visible=!selected;
+        else if(mesh.userData.proxyRole==='outline')mesh.material.visible=selected;
       }this.scene.render();}
     hiddenPick(e){this.hidden.updateMatrixWorld(true);return this.ray(e).intersectObjects(this.hits,false)[0]?.object.userData.id||null;}
-    hiddenBox(rect,crossing=false){this.hidden.updateMatrixWorld(true);const r=this.scene.renderer.domElement.getBoundingClientRect();return [...new Set(this.hits.filter(m=>{
+    hiddenBox(rect,crossing=false){this.hidden.updateMatrixWorld(true);const r=this.scene.renderer.domElement.getBoundingClientRect(),targets=this.hidden.children.filter(m=>m.material.visible!==false);return [...new Set(targets.filter(m=>{
+      // 点选厚盒只扩大单击命中；左右框选仍按原可见平面／线框计算。
       m.geometry.computeBoundingBox();const b=m.geometry.boundingBox,p=new THREE.Vector3();let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
       for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z]){p.set(x,y,z).applyMatrix4(m.matrixWorld).project(this.scene.camera);const sx=r.left+(p.x+1)*r.width/2,sy=r.top+(1-p.y)*r.height/2;left=Math.min(left,sx);right=Math.max(right,sx);top=Math.min(top,sy);bottom=Math.max(bottom,sy);}
       return crossing?right>=rect.left&&left<=rect.right&&bottom>=rect.top&&top<=rect.bottom:left>=rect.left&&right<=rect.right&&top>=rect.top&&bottom<=rect.bottom;

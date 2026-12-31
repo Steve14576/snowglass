@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   class AnnotationView {
-    constructor(scene){this.owner=scene;this.group=new THREE.Group();scene.scene.add(this.group);this.geometry=new THREE.PlaneGeometry(1,1);this.meshes=new Map();this.solids=new Map();this.textures=new Map();this.hits=[];this.detail='settle';this.moving=false;}
+    constructor(scene){this.owner=scene;this.group=new THREE.Group();scene.scene.add(this.group);this.geometry=new THREE.PlaneGeometry(1,1);this.pickGeometry=new THREE.BoxGeometry(1,1,1);this.meshes=new Map();this.solids=new Map();this.pickMeshes=new Map();this.textures=new Map();this.hits=[];this.detail='settle';this.moving=false;}
     // 三档显示精度：始终轻量只画贴图；停下后细化在拖动时贴图、静止时实体；始终完整始终实体。
     applyDetail(mode='settle',interacting=false){
       this.detail=mode;this.moving=!!interacting;
@@ -13,14 +13,16 @@
         for(const item of this.solids.values())item.mesh.visible=false;
         return;
       }
-      const solid=mode==='always'||(mode==='settle'&&!this.moving);this.solidVisible=solid;this.hits=[];
-      for(const mesh of this.meshes.values()){const on=!!mesh.userData.enabled&&!solid;mesh.visible=on;if(on)this.hits.push(mesh);}
+      const solid=mode==='always'||(mode==='settle'&&!this.moving);this.solidVisible=solid;
+      for(const mesh of this.meshes.values())mesh.visible=!!mesh.userData.enabled&&!solid;
       for(const item of this.solids.values()){
         const on=!!item.mesh.userData.enabled&&solid;
         // 几何惰性构建：只有真需要显示实体时才做轮廓与挤出，始终轻量档不付这份成本。
         if(on&&item.pendingKey&&item.key!==item.pendingKey){const built=UXGlyph.geometry(item.metric,item.depth);item.mesh.geometry.dispose();item.mesh.geometry=built.geometry||new THREE.BufferGeometry();item.key=item.pendingKey;}
-        const usable=on&&!!item.mesh.geometry?.attributes?.position;item.mesh.visible=usable;if(usable)this.hits.push(item.mesh);
+        item.mesh.visible=on&&!!item.mesh.geometry?.attributes?.position;
       }
+      // 点选不随显示精度改变：统一命中文字包络的不可见薄盒，而非笔画或零厚度平面。
+      this.hits=[...this.pickMeshes.values()].filter(mesh=>mesh.userData.enabled);
     }
     release(key){const item=this.textures.get(key);if(item&&--item.users===0){item.texture.dispose();this.textures.delete(key);}}
     texture(metric){
@@ -53,13 +55,19 @@
         solid.mesh.material.color.setRGB(gray,gray,gray);
         solid.mesh.matrix.copy(mesh.matrix);solid.mesh.matrixWorldNeedsUpdate=true;
         solid.mesh.userData.enabled=mesh.userData.enabled;
+        let hit=this.pickMeshes.get(n.id);
+        if(!hit){hit=new T.Mesh(this.pickGeometry,new T.MeshBasicMaterial({visible:false}));hit.matrixAutoUpdate=false;hit.frustumCulled=false;hit.userData.id=n.id;this.pickMeshes.set(n.id,hit);this.group.add(hit);}
+        hit.matrix.copy(mesh.matrix).multiply(new T.Matrix4().makeScale(1,1,AnnotationView.hitDepth(depth)));hit.matrixWorldNeedsUpdate=true;hit.userData.enabled=mesh.userData.enabled;
         if(selected.has(n.id)&&mesh.userData.enabled){const edge=new T.LineSegments(new T.EdgesGeometry(this.geometry),new T.LineBasicMaterial({color:0xffd24a,depthTest:false}));edge.matrixAutoUpdate=false;edge.matrix.copy(M.world(n.id));s.highlights.add(edge);}
       }
       for(const [id,mesh] of this.meshes)if(!used.has(id)){this.group.remove(mesh);mesh.material.dispose();this.release(mesh.userData.textureKey);this.meshes.delete(id);}
       for(const [id,item] of this.solids)if(!used.has(id)){this.group.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();this.solids.delete(id);}
+      for(const [id,mesh] of this.pickMeshes)if(!used.has(id)){this.group.remove(mesh);mesh.material.dispose();this.pickMeshes.delete(id);}
       this.applyDetail(this.detail,this.moving);
     }
     pick(ray){this.group.updateMatrixWorld(true);return ray.intersectObjects(this.hits,false)[0]||null;}
   }
+  // 以默认文字厚度作为视图拾取下限；不是加工参数，不写回 labelDepth。
+  AnnotationView.hitDepth=depth=>Math.max(.1,Number(depth)||0);
   window.UXAnnotationView=AnnotationView;
 })();

@@ -82,7 +82,7 @@
       const valid=[...new Set(ids.map(id=>this.selectionId(id)).filter(id=>id!==null))];
       if(ids.length&&!valid.length){this.error='对象不适用于当前步骤';this.errorElement.textContent=this.error;return false;}
       if(s.single)this.ids=mode==='remove'?[]:valid.slice(-1);else if(mode==='replace')this.ids=valid;else{const set=new Set(this.ids);valid.forEach(id=>mode==='remove'||mode==='toggle'&&set.has(id)?set.delete(id):set.add(id));this.ids=[...set];}
-      this.error='';this.callbacks.select(this.ids);this.readout();return true;}
+      this.error='';this.callbacks.select(this.ids);if(this.id==='show')this.geometry.select(this.ids);this.readout();return true;}
     pickIds(text){const tokens=text.trim().split(/[,，;；]+/).map(v=>v.trim()).filter(Boolean),ids=[];for(const token of tokens){const matches=[...this.model.nodes.values()].filter(n=>n.id===token||n.name===token);if(matches.length!==1)throw Error('对象名不唯一或不存在：'+token);ids.push(matches[0].id);}return this.offer(ids);}
     advance(){if(this.parameter||this.drag)return;try{if(!this.active){this.executeInput();return;}if(this.step().type==='objects'&&this.input.trim()&&!this.pickIds(this.input))return;this.next();}catch(e){this.error=e.message;this.errorElement.textContent=this.error;}}
     executeInput(){const raw=this.input.trim();if(!raw)return;const key=raw.toLowerCase(),id=Object.keys(commands).find(id=>id===key||commands[id].name===raw||(commands[id].aliases||[]).some(a=>a.toLowerCase()===key));if(!id)throw Error('未知命令：'+raw);this.start(id);}
